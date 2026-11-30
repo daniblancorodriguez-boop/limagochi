@@ -231,19 +231,20 @@ function openBugs(back) {
 function openAlbum(back) {
   const a = A(), m = meta();
   const n = Object.keys(m.album).length;
+  const info = a.p('Toca una forma para ver cómo conseguirla.');
   const grid = el('div', 'album');
   ALBUM.forEach(id => {
     const seen = !!m.album[id];
     const b = el('button', 'cell' + (seen ? ' seen' : ''));
     b.type = 'button';
     b.append(formCanvas(id, seen), el('span', '', seen ? ((L.META[id] || {}).name || id) : '???'));
-    b.addEventListener('click', () => { a.sound.play('click'); a.setMsg(seen ? `${L.META[id].name} · descubierto` : (HINT[id] || L.forms.HINT[id]), 5000); });
+    b.addEventListener('click', () => { a.sound.play('click'); const how = HINT[id] || L.forms.HINT[id] || ''; info.textContent = seen ? `${L.META[id].name} · descubierto${how ? '. ' + how : ''}` : `??? · ${how}`; });
     grid.append(b);
   });
   a.openPanel([
     a.p(`📖 Álbum ${n}/${ALBUM.length}`),
     grid,
-    a.p('Toca una forma para ver cómo conseguirla.'),
+    info,
     a.btn('Atrás', back || a.closePanel, 'ghost')
   ], { full: true });
 }
