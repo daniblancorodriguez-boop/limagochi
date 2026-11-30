@@ -139,6 +139,24 @@ test('vida abandonada: muere por descuido y queda en el historial', async () => 
   noErrors(p);
 });
 
+test('Lima Sumo: muy obeso evoluciona a sumo y rechaza deporte y juegos de moverse', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const a = LIMA.api, s = a.S(), out = {};
+    const grow = w => { s.stage = 'teen'; s.form = 'teen_good'; s.mistakes = 4; s.discipline = 20; s.weight = w; s.stageMin = a.CFG.stageMin.teen + 5; s.food = { veg: 1, meat: 1, candy: 9 }; a.sim(1, Date.now()); return s.form; };
+    out.normal = grow(45) !== 'sumo';
+    out.sumo = grow(75) === 'sumo';
+    s.sick = false; s.sleeping = false; s.energy = 100; s.hunger = 80; s.weight = 70; s.form = 'sumo'; s.stage = 'adult';
+    out.lazy = a.lazy();
+    out.sprites = ['idle', 'happy', 'sad', 'sleep', 'eat', 'angry', 'sick', 'shock', 'bored', 'hungry'].every(k => LIMA.SPR.sumo[k] && LIMA.SPR.sumo[k].length === 24);
+    const e0 = s.energy; a.setMsg(''); out.refuses = a.lazyNo() === true && s.energy === e0;
+    s.weight = 30; out.slim = !a.lazy();
+    return out;
+  });
+  ok(r.normal && r.sumo && r.lazy && r.sprites && r.refuses && r.slim, 'Lima Sumo: ' + JSON.stringify(r));
+  await p.close();
+});
+
 test('comida y café: ningún alimento rompe las barras', async () => {
   const p = await fresh();
   const bad = await p.evaluate(() => {
@@ -698,7 +716,7 @@ test('temporada: 3 platos del evento disfrazan al Limagochi, se apunta en el ál
     out.notYet = !LIMA.season.active(s) && s.season.n === 2;
     s.hunger = 30; a.feed(f); out.on = LIMA.season.active(s) === 'navidad' && !!s.meta.album.cos_navidad;
     out.drawn = count() > before + 20;
-    out.album = LIMA.progress.ALBUM.length === 32;
+    out.album = LIMA.progress.ALBUM.length === 33;
     s.season.ev = 'verano'; out.ends = !LIMA.season.active(s);
     return out;
   });

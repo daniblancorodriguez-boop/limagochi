@@ -11,7 +11,7 @@ const A = () => L.api;
 /* las 15 formas coleccionables: bebé, 2 de niño, 2 de adolescente, 10 adultas */
 const ALBUM = ['baby', 'child_good', 'child_naughty', 'teen_good', 'teen_naughty',
   'estrella', 'flor', 'brote', 'marchita', 'guerrera', 'grunona', 'rebelde', 'piruleta', 'glotona', 'gominola',
-  'teen_estudiosa', 'teen_juguetona', 'teen_mimosa', 'teen_dormilona', 'artista', 'sabia', 'bardo', 'chef', 'atleta', 'jardinera', 'pescadora', 'maestra',
+  'teen_estudiosa', 'teen_juguetona', 'teen_mimosa', 'teen_dormilona', 'artista', 'sabia', 'bardo', 'chef', 'atleta', 'jardinera', 'pescadora', 'maestra', 'sumo',
   ...L.season.IDS];                                      // disfraces de temporada (cos_halloween…)
 
 const HINT = {

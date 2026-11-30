@@ -19,7 +19,8 @@ const CFG = {
   /* tiempos como el Tamagotchi original: bebé 65 min · niño hasta el día 3 · adolescente hasta el día 6 · adulto 16 días (más que el original) */
   stageMin: { egg: 5, baby: 65, child: 3 * 1440 - 70, teen: 3 * 1440 },     // niño hasta el día 3 · adolescente hasta el día 6
   minWeight: { egg: 3, baby: 3, child: 8, teen: 12, adult: 15 },
-  obese: { baby: 10, child: 22, teen: 30, adult: 40 },   // peso a partir del cual está obeso
+  obese: { baby: 10, child: 22, teen: 30, adult: 40 },
+  sumoWeight: 60,                                  // peso al hacerse adulto a partir del cual nace Lima Sumo   // peso a partir del cual está obeso
   /* por minuto (despierto): hambre vacía en ~8 h, felicidad en ~10 h, energía en ~14 h; dormir recupera en ~8 h */
   rate: { hunger: 0.21, happy: 0.17, energy: 0.09, discipline: 0.008, sleep: 0.21, dirt: 0.06 },   // dirt: sucio del todo en ~28 h despierto
   poopEvery: [90, 180],               // minutos entre caquitas (adulto)
@@ -278,6 +279,10 @@ const minW = () => CFG.minWeight[state.stage] || 3;
 const need = () => CFG.needMult[state.stage] || { hunger: 1, happy: 1 };
 const poopRange = () => CFG.poopByStage[state.stage] || CFG.poopEvery;
 const isObese = () => state.weight > (CFG.obese[state.stage] || 99);
+/** Lima Sumo (o cualquier adulto aún obeso) tiene pereza: rechaza el deporte y los juegos de moverse. */
+const lazy = () => state.form === 'sumo' && state.weight > CFG.obese.adult;
+function lazyNo() { if (!lazy()) return false; if (!quiet) { setMsg('😮‍💨 ¡A tu Limagochi le da pereza moverse!', 4500); Sound.play('sad'); } return true; }
+const MOVE_GAMES = ['flappy', 'penalty', 'dodge', 'race'];
 /** Posición 0..1 en la barra de obesidad: 0 = peso mínimo, 1 = obeso (límite de obesidad de su etapa). */
 const fatPos = () => { const lo = minW(), hi = CFG.obese[state.stage] || 99; return Math.max(0, Math.min(1, (state.weight - lo) / Math.max(1, hi - lo))); };
 const formName = id => (META[id] && META[id].name) || '—';
@@ -324,6 +329,7 @@ function adultForm() {
   const balanced = Math.max(share('veg'), share('meat'), share('candy')) <= 0.5;
   const tf = L.forms.talentForm(s); if (tf) return tf;                         // destaca en un talento
   if (s.mistakes <= 1 && s.discipline >= 80 && balanced && tot >= 8) return 'estrella';
+  if (s.weight >= CFG.sumoWeight) return 'sumo';                                 // obesidad extrema: Lima Sumo
   let diet = 'veg';
   if (f.meat > f[diet]) diet = 'meat';
   if (f.candy > f[diet]) diet = 'candy';
@@ -1000,7 +1006,7 @@ function openObject(id) {
   }
   if (id === 'ball') {
     ask('⚽ Pelota', btn('Jugar con la pelota', () => {
-      closePanel();
+      closePanel(); if (lazyNo()) return;
       if (Date.now() - (r.ball || 0) < 10 * 60000) { setMsg('Ya ha jugado hace poco ⚽'); return; }
       r.ball = Date.now(); ballUntil = Date.now() + 5000; s.happy = clamp(s.happy + 6); s.energy = clamp(s.energy - 3); L.studio.xp('sport', here() === 'garden' ? 1.2 : 0.8); s.track.play++;
       Sound.play('happy'); setMsg('⚽ ¡Qué divertido! +felicidad'); Store.save(); render();
@@ -1036,7 +1042,7 @@ function openObject(id) {
     if (!r.tv) opts.push(btn('Encender', () => { r.tv = true; Sound.play('lightOn'); setMsg('📺 Tele encendida'); Store.save(); render(); closePanel(); }));
     else {
       opts.push(r.use === 'tv' || r.use === 'fit' ? btn('Dejar de ver', () => setUse(null, 'Deja de ver la tele')) : btn('Ver la tele', () => setUse('tv', '📺 Ve la tele')));
-      if (r.use !== 'fit') opts.push(btn('🏋️ Programa de ejercicio', () => { if (s.energy < 30) { closePanel(); setMsg('Está muy cansado para hacer ejercicio'); return; } setUse('fit', '🏋️ Hace ejercicio con la tele'); }));
+      if (r.use !== 'fit') opts.push(btn('🏋️ Programa de ejercicio', () => { if (lazyNo()) { closePanel(); return; } if (s.energy < 30) { closePanel(); setMsg('Está muy cansado para hacer ejercicio'); return; } setUse('fit', '🏋️ Hace ejercicio con la tele'); }));
       opts.push(btn('Apagar', () => { r.tv = false; if (r.use === 'tv') r.use = null; Sound.play('lightOff'); setMsg('📺 Tele apagada'); Store.save(); render(); closePanel(); }));
     }
     ask('📺 Tele', ...opts);
@@ -1186,7 +1192,7 @@ function startPlay() {
     btn('Cancelar', closePanel, 'ghost')
   ], { full: true });
 }
-function launch(kind) { closePanel(); if (canPlay()) L.mini.start(kind); }
+function launch(kind) { closePanel(); if (canPlay()) { if (MOVE_GAMES.includes(kind) && lazyNo()) return; L.mini.start(kind); } }
 
 function reward({ happy = 0, energy = 0, hunger = 0, weight = 0, lp = 0, game, win = false, score = 0 } = {}, msg = '') {
   const s = state;
@@ -2332,7 +2338,7 @@ function sim(min, fromTs) {
 }
 
 L.drawItem = drawItem;
-L.api = { petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
+L.api = { lazy, lazyNo, petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
   ctx: g, W, H, colors: C, S: () => state, setMsg, fx, peek, hud, reward, render, canPlay,
   openPanel, closePanel, p, btn, row, line, clamp, rand, save: Store.save, sound: Sound, drawSprite, petRows,
   tint, isQuiet: () => quiet, startVacation, showered, drawHeart, getSave: () => JSON.stringify(state), replaceState,

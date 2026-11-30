@@ -142,6 +142,11 @@ Mira `worker/README.md`: el servidor de avisos también funciona gratis como Clo
 ## v3.38.7 · regalos de carcasa
 - Los regalos especiales también pueden traer las carcasas Sakura y Navidad (`skin_sakura`, `skin_navidad`).
 
+## v3.49.0 · Lima Sumo
+- Nueva forma adulta (33 en el álbum): si llega a adulto con 60 g o más, evoluciona a **Lima Sumo** (moño y cinturón dorado, 5 caras + las extra). Va después de talento y Estrella, antes de las formas de dieta.
+- Le da pereza moverse mientras siga obeso: rechaza la pelota, el programa de ejercicio y los juegos Lima Vuela, Penaltis, Esquiva y Carrera con el aviso «¡A tu Limagochi le da pereza moverse!» (sin gastar energía ni sumar errores). Los juegos tranquilos los acepta. Si adelgaza, vuelve a moverse (conserva la forma).
+- Archivo nuevo `docs/sumo.js`; prueba nueva.
+
 ## v3.48.0 · se retira la personalización
 - Se quitan los Limagochi personalizados (nombre y aspecto niño/perro/gato): quedan archivados fuera del repositorio. Se limpia el ajuste guardado en los dispositivos que abrieron un enlace.
 

@@ -141,6 +141,7 @@ const TOPICS = [
     LI('😎 Adolescente: hasta el día 6.'),
     LI('🌟 Adulto: unos 16 días de vida (menos si está obeso).'),
     H('Qué forma tendrá'),
+    LI('🥋 Lima Sumo: si llega a adulto con 60 g o más (obesidad extrema), se hace Lima Sumo. Le da pereza moverse: rechaza el deporte, la pelota y los juegos de correr o esquivar hasta que adelgace.'),
     LI('De bebé a niño: con 0–1 errores sale Niño bueno; con más, Niño travieso.'),
     LI('De niño a adolescente: con 0–2 errores sale Lima Joven; con más, Lima Macarra.'),
     LI('De adolescente a adulto cuenta su dieta dominante (verduras, carne o dulces) y los errores: 0–1 errores = forma excelente, 2–5 = normal, 6 o más = descuidada.'),
