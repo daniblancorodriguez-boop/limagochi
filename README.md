@@ -142,6 +142,9 @@ Mira `worker/README.md`: el servidor de avisos también funciona gratis como Clo
 ## v3.38.7 · regalos de carcasa
 - Los regalos especiales también pueden traer las carcasas Sakura y Navidad (`skin_sakura`, `skin_navidad`).
 
+## v3.49.2 · versión en pantalla
+- La versión del software (`v3.49.2`) se muestra arriba de la pantalla. Se define en `docs/version.js` y `npm test` comprueba que coincida con la de `sw.js`.
+
 ## v3.49.1 · pistas del álbum
 - Al tocar una forma del álbum, la pista se muestra dentro del panel (antes salía detrás y no se veía).
 

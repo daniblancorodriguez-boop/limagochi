@@ -157,6 +157,14 @@ test('Lima Sumo: muy obeso evoluciona a sumo y rechaza deporte y juegos de mover
   await p.close();
 });
 
+test('versión: la de la pantalla coincide con la del service worker', async () => {
+  const p = await fresh();
+  const v = await p.evaluate(() => ({ v: LIMA.VERSION, t: (document.querySelector('.ver') || {}).textContent }));
+  const sw = fs.readFileSync(path.join(DOCS, 'sw.js'), 'utf8').match(/const VERSION = 'limagochi-v([^']+)'/)[1];
+  eq(v.v, sw, 'LIMA.VERSION vs sw.js'); eq(v.t, 'v' + sw, 'texto en pantalla');
+  await p.close();
+});
+
 test('comida y café: ningún alimento rompe las barras', async () => {
   const p = await fresh();
   const bad = await p.evaluate(() => {
