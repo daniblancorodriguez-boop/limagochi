@@ -266,13 +266,14 @@ function viewOrders() {
     customer: h('input', { value: cur ? cur.customer : '', maxlength: 60, placeholder: 'Quién lo compra' }),
     price: h('input', { value: cur ? (cur.price_cents / 100).toFixed(2) : '39,90', disabled: !!cur }),
     name: h('input', { value: c.name || '', maxlength: 24, placeholder: 'Nombre del Limagochi' }),
-    look: h('input', { value: c.look || '', placeholder: 'Forma / aspecto' }),
-    shell: h('input', { value: c.shell || '', placeholder: 'Carcasa (nombre o descripción)' }),
+    look: h('select', {}, [['', 'Normal (sin aspecto especial)'], ['kid', 'Niño'], ['dog', 'Perro'], ['cat', 'Gato']].map(([v, t]) => h('option', { value: v, selected: v === (c.look || '') }, t))),
+    shell: h('input', { value: c.shell || '', list: 'shells', placeholder: 'Id de la carcasa (p. ej. galaxia)' }),
     words: h('textarea', { placeholder: 'Palabras o habilidades nuevas, separadas por comas' }, (c.words || []).join(', ')),
     notes: h('textarea', { placeholder: 'Notas internas (juegos a medida, detalles…)' }, c.notes || '')
   };
   return [
     h('div', { class: 'card' }, h('h2', {}, cur ? `Editar pedido de ${cur.customer}` : 'Nuevo pedido a medida'),
+      h('datalist', { id: 'shells' }, ['estrellas_lila', 'galaxia', 'navidad', 'dragon_rojo_verde', 'sakura', 'dragon_rojo', 'dragon_violeta'].map(v => h('option', { value: v }))),
       h('div', { class: 'form' }, field('Cliente', f.customer), field('Precio (€)', f.price), field('Nombre', f.name), field('Forma', f.look), field('Carcasa', f.shell), field('Palabras / habilidades', f.words, 'wide'), field('Notas', f.notes, 'wide'),
         h('div', { class: 'row' }, h('button', { class: 'b p', onclick: () => saveOrder(f) }, cur ? 'Guardar cambios' : 'Crear pedido'), cur ? h('button', { class: 'b', onclick: () => { editing = null; render(); } }, 'Cancelar') : null))),
     h('div', { class: 'card' }, h('h2', {}, 'Pedidos'),
@@ -281,7 +282,7 @@ function viewOrders() {
         const [lbl, cls] = ORDER[o.status] || [o.status, ''], k = o.config || {};
         return h('tr', {}, h('td', {}, h('b', {}, o.customer), h('div', { class: 'mut' }, fmtD(o.created_at))),
           h('td', {}, h('span', { class: 'chip ' + cls }, lbl)),
-          h('td', { class: 'mut' }, [k.name && `Nombre: ${k.name}`, k.look && `Forma: ${k.look}`, k.shell && `Carcasa: ${k.shell}`, (k.words || []).length && `${k.words.length} palabras`].filter(Boolean).join(' · ') || '—'),
+          h('td', { class: 'mut' }, [k.name && `Nombre: ${k.name}`, k.look && `Aspecto: ${k.look}`, k.shell && `Carcasa: ${k.shell}`, (k.words || []).length && `${k.words.length} palabras`].filter(Boolean).join(' · ') || '—'),
           h('td', {}, o.price_cents != null ? eur(o.price_cents) : '—'),
           h('td', { class: 'mut' }, inv ? `Activo hasta ${fmtD(inv.expires_at)}` : '—'),
           h('td', { class: 'acts' }, h('button', { class: 'b p', onclick: () => publish(o) }, o.status === 'delivered' ? 'Nuevo enlace' : (inv ? 'Regenerar enlace' : 'Publicar y generar enlace')),

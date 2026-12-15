@@ -406,7 +406,7 @@ test('nube: guardar, recuperar en otro móvil y aviso de conflicto', async () =>
 /** Servidor de cuentas falso (Supabase) para las pruebas: usuarios, invitaciones, pedidos y partidas en memoria. */
 const SUPA = 'https://roqxpemulkyxnouxddqq.supabase.co';
 async function fakeSupabase(ctx, db) {
-  db = db || { users: {}, saves: {}, clock: 0, invites: { GRP00001: { kind: 'group', left: 2 }, ORD00001: { kind: 'order', left: 1, config: { name: 'Bobby', shell: 'galaxia' } } } };
+  db = db || { users: {}, saves: {}, clock: 0, invites: { GRP00001: { kind: 'group', left: 2 }, ORD00001: { kind: 'order', left: 1, config: { name: 'Bobby', look: 'dog', shell: 'galaxia', words: ['guau', 'pelota rosa'] } } } };
   await ctx.route(SUPA + '/**', async route => {
     const q = route.request(), h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, PUT, OPTIONS', 'Content-Type': 'application/json' };
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: h });
@@ -479,6 +479,12 @@ test('cuentas: invitación, entrar, partida en la cuenta, conflicto y pedido a m
   eq(await a.evaluate(() => LIMA.account.state().plan), 'custom', 'pasa a plan a medida');
   eq(await a.evaluate(() => LIMA.account.custom().shell), 'galaxia', 'trae la configuración del pedido');
   ok(!(await a.evaluate(() => LIMA.account.claim('ORD00001'))).ok, 'el enlace de pedido solo vale una vez');
+  const cz = await a.evaluate(() => ({ brand: document.querySelector('.brand').textContent, look: LIMA.custom.get().look, owned: LIMA.api.S().owned.includes('skin_galaxia'), skin: LIMA.api.S().skin,
+    word: LIMA.voice.words.some(w => w.id === 'c_pelota_rosa' && w.say === 'pelota rosa' && w.keys[0] === 'pelota rosa') && LIMA.voice.words.some(w => w.id === 'c_guau') }));
+  eq(cz.brand, 'Bobby', 'el nombre del pedido sale en la carcasa'); eq(cz.look, 'dog', 'el aspecto del pedido se aplica');
+  ok(cz.owned && cz.skin === 'galaxia', 'la carcasa del pedido se desbloquea y se pone'); ok(cz.word, 'las palabras del pedido aparecen para enseñarlas');
+  await a.evaluate(() => LIMA.account.logout());
+  eq(await a.evaluate(() => document.querySelector('.brand').textContent), 'Limagochi', 'al salir vuelve el nombre normal');
 
   await c.evaluate(() => { location.hash = '#invitacion=GRP00001'; });
   await c.waitForFunction(() => /Crear cuenta/.test(document.querySelector('#panel').textContent));

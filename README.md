@@ -142,6 +142,15 @@ Mira `worker/README.md`: el servidor de avisos también funciona gratis como Clo
 ## v3.38.7 · regalos de carcasa
 - Los regalos especiales también pueden traer las carcasas Sakura y Navidad (`skin_sakura`, `skin_navidad`).
 
+## v3.52.0 · el pedido a medida se aplica en el juego
+- Al canjear el enlace `#pedido=` (o al abrir el juego con la cuenta) se aplica la configuración del pedido (`profile.custom`):
+  - `name`: etiqueta con el nombre sobre la carcasa (máx. 14 letras) · `look`: `kid`, `dog` o `cat` (recolorea y decora los sprites; `body` opcional con 3 colores hex) → `docs/custom.js` (recuperado de la v3.47, ahora alimentado por la cuenta).
+  - `shell`: id de una carcasa que ya existe en `skins.js` (se desbloquea y se pone una sola vez; luego puede cambiarla).
+  - `words`: palabras nuevas que se pueden enseñar con el micro (aparecen en la lista de la voz como `c_…`).
+  - `notes`: solo para el dueño (juegos o habilidades a medida: se programan aparte).
+- Al salir de la cuenta vuelve el nombre y el aspecto normales. Carcasas o formas nuevas exclusivas: se añaden a `skins.js`/`docs/skins/` y se piden por id en el pedido.
+- Se restaura la regla `body.custom .brand` de `style.css` y los colores de enfermo del aspecto en `game.js` (`SICK`).
+
 ## v3.51.1 · panel en el móvil
 - En pantallas estrechas las tablas del panel de administración se muestran como tarjetas, sin desplazamiento lateral.
 

@@ -100,13 +100,36 @@ async function join({ code, username, password, email, consent }) {
 function logout() {
   const c = cfg(), t = sess && sess.access;
   sess = null; persist(); note = '';
+  applyCustom();
   if (c && t) fetch(`${c.url}/auth/v1/logout`, { method: 'POST', headers: { apikey: c.key, Authorization: 'Bearer ' + t } }).catch(() => {});
 }
 
-/** Aplica a esta partida lo que trae el pedido a medida (nombre, aspecto, carcasa…). Se completa en otra versión. */
+const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+/** Aplica a esta partida lo que trae el pedido a medida: nombre y aspecto, carcasa (se desbloquea y se pone una vez) y palabras nuevas. */
 function applyCustom() {
-  try { if (L.custom && L.custom.apply && sess) L.custom.apply(sess.profile.custom || {}); } catch { /* */ }
+  const c = (sess && sess.profile && sess.profile.custom) || {};
+  try {
+    L.custom && L.custom.apply(sess ? c : null);
+    const a = A();
+    if (!sess || !a || !a.S()) return;
+    const s = a.S();
+    if (c.shell && L.skins && L.skins.list.some(k => k.id === c.shell)) {
+      if (!s.owned.includes('skin_' + c.shell)) s.owned.push('skin_' + c.shell);
+      let done = null; try { done = localStorage.getItem('limagochi.customShell'); } catch { /* */ }
+      if (done !== c.shell) { L.skins.set(c.shell); try { localStorage.setItem('limagochi.customShell', c.shell); } catch { /* */ } }
+      L.skins.apply();
+    }
+    if (Array.isArray(c.words) && L.voice && L.voice.words) {
+      for (const w of c.words.slice(0, 30)) {
+        const say = String(w || '').trim().slice(0, 24), key = plain(say), id = 'c_' + key.replace(/ /g, '_');
+        if (key && !L.voice.words.some(x => x.id === id)) L.voice.words.push({ id, icon: '💬', say, keys: [key] });
+      }
+    }
+    a.render();
+  } catch { /* */ }
 }
+let bootTries = 0;
+const boot = setInterval(() => { if (A() && A().S()) { clearInterval(boot); applyCustom(); } else if (++bootTries > 50) clearInterval(boot); }, 200);
 
 async function claim(text) {
   const c = codeFrom(text);
