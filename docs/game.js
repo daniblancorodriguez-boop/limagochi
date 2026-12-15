@@ -1568,6 +1568,7 @@ function drawPet(now, frame, f) {
     const cos = !small && L.season.active(s);                                 // disfraz de temporada, encima de su forma (sin versión HD: usa el sprite clásico)
     const hd = !small && !oldOnly && !cos && hdSet(id);
     if (hd) drawHD(hd, t === 't_yawn' ? 'yawn' : t === 't_kiss' ? 'kiss' : face, now, x, y, { flip });
+    else if (small && hdSet(id) && !oldOnly && !L.season.active(s) && drawProp(u === 'sun' ? 'g_pet_sun' : 'g_pet_pool', Math.floor(now / 700) % 2, u === 'sun' ? 33.5 : 33.7, u === 'sun' ? 25 : 15.7)) { /* tumbado en la tumbona / flotando en la piscina (HD) */ }
     else drawSprite(rows, x, y, { flip, sick: s.sick, scale: small ? 0.6 : 1 });
     if (cos) L.season.pixels(cos, rows).forEach(([dx, dy, w, h, c]) => R1(x + (flip ? 24 - dx - w : dx), y + dy, w, h, c));
     if (!small) {
@@ -1622,9 +1623,9 @@ function hdItem(id) {                                                       // o
   return im.complete && im.naturalWidth ? { m: d, im } : null;
 }
 /** Objeto HD suelto (cocina, cacas…) en coordenadas lógicas. Devuelve false si no hay HD (el llamador dibuja el clásico). */
-function drawProp(id, v, x, y) {
+function drawProp(id, v, x, y, k = 1) {
   const h = hdItem(id); if (!h) return false;
-  const m = h.m, q = m.v[v] || m.v[0]; g.drawImage(h.im, q[0], q[1], m.w, m.h, x, y, m.w / 3, m.h / 3); return true;
+  const m = h.m, q = m.v[v] || m.v[0]; g.drawImage(h.im, q[0], q[1], m.w, m.h, x, y, m.w / 3 * k, m.h / 3 * k); return true;
 }
 function drawItem(id, x, y, variant = 0, fromRow = 0) {
   const hd = hdItem(id);
@@ -1741,6 +1742,7 @@ function gDrop(x, y, now) { if (Math.floor(now / 500) % 2) return; P(x, y, 1, 1,
 
 function gTree(x, y, A) {
   const stage = appleStage(A), apples = stage === 3 ? A.fruits : 0;
+  if (drawProp('g_tree', stage === 3 ? 2 + Math.min(3, apples) : stage - 1, x / 2 - 5.33, y / 2 - 17.7)) return;
   P(x - 9, y - 1, 22, 2, '#3e8f3a88');
   if (stage === 1) { P(x, y - 5, 1, 5, '#5a9a3c'); gspr(['.g.g.', 'ggggg', '.ggg.'], { g: '#4fb04a' }, x - 2, y - 8); return; }
   const th = stage === 2 ? 10 : 14, cr = stage === 2 ? 7 : 10;
@@ -1753,6 +1755,7 @@ function gTree(x, y, A) {
 }
 
 function gPlant(x, y, kind, stage) {
+  if (stage < 2 ? drawProp(stage ? 'g_sprout' : 'g_seed', 0, x / 2 - 1.6, y / 2 - 4.6, 0.8) : drawProp('g_' + kind, stage - 2, x / 2 - 1.6, y / 2 - 4.6, 0.8)) return;
   if (stage === 0) { P(x, y, 1, 1, '#3a2a14'); return; }
   if (stage === 1) { P(x, y - 2, 1, 2, '#3f9a3c'); P(x - 1, y - 3, 1, 1, '#58b84a'); P(x + 1, y - 3, 1, 1, '#58b84a'); return; }
   if (kind === 'zanahoria') {
@@ -1790,9 +1793,11 @@ function gPlant(x, y, kind, stage) {
 
 function gPlot(now) {
   const x = 27, y = 41, w = 23, h = 15, G = state.garden;
-  P(x - 1, y - 1, w + 2, h + 2, '#c8a86a'); P(x - 1, y - 1, w + 2, 1, '#e6cd92'); P(x - 1, y + h, w + 2, 1, '#8a6a3a');
-  P(x, y, w, h, '#8a5a2c');
-  for (let j = 0; j < 2; j++) P(x, y + 5 + j * 6, w, 1, '#6b4a1f');
+  if (!drawProp('g_soil', 0, 13, 20)) {
+    P(x - 1, y - 1, w + 2, h + 2, '#c8a86a'); P(x - 1, y - 1, w + 2, 1, '#e6cd92'); P(x - 1, y + h, w + 2, 1, '#8a6a3a');
+    P(x, y, w, h, '#8a5a2c');
+    for (let j = 0; j < 2; j++) P(x, y + 5 + j * 6, w, 1, '#6b4a1f');
+  }
   let thirsty = false;
   G.plot.forEach((pl, n) => {
     if (!pl) return;
@@ -1804,7 +1809,8 @@ function gPlot(now) {
 }
 
 function gPool(now) {
-  const x = 58, y = 41, w = 32, h = 12;
+  const x = 58, y = 41, w = 32, h = 12, fr = Math.floor(now / 600) % 2;
+  if (drawProp('g_pool', (state.room.use !== 'pool' ? 2 : 0) + fr, 28, 18)) return;
   P(x - 2, y - 2, w + 4, h + 4, '#e9e4d6'); P(x - 2, y - 2, w + 4, 1, '#fffdf2'); P(x - 2, y + h + 1, w + 4, 1, '#bdb49c');
   P(x, y, w, h, '#3b9be0'); P(x, y, w, 3, '#2b7fc4');
   const off = Math.floor(now / 600) % 2;
@@ -1814,6 +1820,7 @@ function gPool(now) {
 }
 /** Agua por delante de la mascota mientras se baña (solo se ve de la cintura para arriba). */
 function gPoolFront(now) {
+  if (hdOn && hdItem('g_poolfront')) return;                                // en HD la mascota ya lleva su flotador
   const x = 58, y = 41, w = 32, off = Math.floor(now / 500) % 2;
   P(x, y + 7, w, 5, '#3b9be0'); P(x, y + 7, w, 1, '#8fd3ff');
   for (let i = off * 3; i < w - 3; i += 6) P(x + i + 1, y + 9, 3, 1, '#8fd3ff');
@@ -1822,6 +1829,7 @@ function gPoolFront(now) {
 
 function gLounger() {
   const x = 66, y = 57;
+  if (drawProp('g_lounger', 0, 33, 28)) return;
   P(x + 1, y + 9, 22, 2, '#3e8f3a88');
   P(x + 1, y + 8, 2, 2, '#cfd6de'); P(x + 18, y + 8, 2, 2, '#cfd6de');
   P(x + 6, y + 5, 15, 3, '#2b7fc4'); P(x + 6, y + 5, 15, 1, '#6ec6ff');
@@ -1830,6 +1838,7 @@ function gLounger() {
   P(x, y + 1, 3, 2, '#fff8e6'); P(x + 19, y + 3, 3, 3, '#e0523f');
 }
 function gFlowers(x, y, n) {
+  if (drawProp('g_flowers' + n, Math.floor(performance.now() / 700) % 2, x / 2, y / 2 - 3)) return;
   const cols = ['#ff8fb1', '#ffd84d', '#fff', '#b99cff', '#ff7a5c'];
   for (let i = 0; i < n; i++) {
     const fx = x + i * 4 + (i % 2), fy = y - (i % 3), c = cols[i % 5];
@@ -1837,7 +1846,7 @@ function gFlowers(x, y, n) {
     P(fx, fy, 1, 1, '#ffd84d'); P(fx - 1, fy, 1, 1, c); P(fx + 1, fy, 1, 1, c); P(fx, fy - 1, 1, 1, c); P(fx, fy + 1, 1, 1, c);
   }
 }
-function gCan(x, y) { P(x, y, 6, 5, '#6ec6ff'); P(x, y, 6, 1, '#cfeeff'); P(x + 6, y + 1, 3, 1, '#4aa8e0'); P(x + 8, y, 2, 1, '#4aa8e0'); P(x + 1, y - 2, 4, 1, '#4aa8e0'); P(x, y - 1, 1, 1, '#4aa8e0'); P(x + 5, y - 1, 1, 1, '#4aa8e0'); }
+function gCan(x, y) { if (drawProp('g_can', 0, x / 2, y / 2 - 1.5)) return; P(x, y, 6, 5, '#6ec6ff'); P(x, y, 6, 1, '#cfeeff'); P(x + 6, y + 1, 3, 1, '#4aa8e0'); P(x + 8, y, 2, 1, '#4aa8e0'); P(x + 1, y - 2, 4, 1, '#4aa8e0'); P(x, y - 1, 1, 1, '#4aa8e0'); P(x + 5, y - 1, 1, 1, '#4aa8e0'); }
 
 function drawGarden(now) {
   const G = state.garden;

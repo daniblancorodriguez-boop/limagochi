@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image
 import items as I
 import props as PR
+import garden as GD
 DOCS = os.path.join(os.path.dirname(__file__), '..', 'docs')
 src = open(os.path.join(DOCS, 'items.js'), encoding='utf-8').read()
 data = json.loads(src[src.index('LIMA.ITEMS = ') + 13: src.rindex('};')+1])
@@ -30,6 +31,28 @@ PROPS = {                                   # objetos que se dibujan a su tamañ
     'k_stove':   [PR.stove(39, 36, -1)] + [PR.stove(39, 36, f) for f in range(4)],
     'k_coffee':  [PR.coffee(21, 27, st) for st in range(5)],
     'poop':      [PR.poop(0), PR.poop(1)],
+    'g_seed':    [GD.plant('zanahoria', 0)],
+    'g_sprout':  [GD.plant('zanahoria', 1)],
+    'g_soil':    [GD.soil()],
+    'g_tree':    [GD.tree(1, 0), GD.tree(2, 0)] + [GD.tree(3, n) for n in range(4)],
+    'g_flowers3': [GD.flowers(3, f) for f in range(2)],
+    'g_flowers2': [GD.flowers(2, f) for f in range(2)],
+    'g_can':     [GD.can()],
+    'g_lounger': [GD.lounger()],
+    'g_pool':    [GD.pool(f, r) for r in (False, True) for f in range(2)],
+    'g_poolfront': [GD.poolfront(f) for f in range(2)],
+    'g_pet_sun': [GD.pet_sun(f) for f in range(2)],
+    'g_pet_pool': [GD.pet_pool(f) for f in range(2)],
+    'g_zanahoria': [GD.plant('zanahoria', 2), GD.plant('zanahoria', 3)],
+    'g_tomate': [GD.plant('tomate', 2), GD.plant('tomate', 3)],
+    'g_lechuga': [GD.plant('lechuga', 2), GD.plant('lechuga', 3)],
+    'g_fresa': [GD.plant('fresa', 2), GD.plant('fresa', 3)],
+    'g_seta': [GD.plant('seta', 2), GD.plant('seta', 3)],
+    'g_pimiento': [GD.plant('pimiento', 2), GD.plant('pimiento', 3)],
+    'g_uva': [GD.plant('uva', 2), GD.plant('uva', 3)],
+    'g_calabaza': [GD.plant('calabaza', 2), GD.plant('calabaza', 3)],
+    'g_girasol': [GD.plant('girasol', 2), GD.plant('girasol', 3)],
+    'g_florlunar': [GD.plant('florlunar', 2), GD.plant('florlunar', 3)],
 }
 for k, fr in PROPS.items():
     rows.append([c.img() for c in fr]); meta[k] = {'w': fr[0].w, 'h': fr[0].h, 'v': []}
