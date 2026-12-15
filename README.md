@@ -338,3 +338,9 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - **Hoja y tabla:** `docs/hd/limita.png` (una fila por expresión) y `docs/hd.js` (`LIMA.HD`: hoja, celda, anclaje y filas). Se generan con `python3 tools/build_hd.py` (necesita numpy y pillow; código en `tools/hd/`). Para añadir otra forma: dibujar su cuerpo y accesorio en `tools/hd/chars.py`, repetir las expresiones y añadirla a la tabla.
 - Pendiente: el resto de formas, objetos y fondos HD; animaciones sueltas (enamorado, baile, beso con corazón…) y alinear disfraces de temporada y suciedad con el sprite HD.
 - Prueba nueva: «HD: Limita se dibuja con sprites de alta definición…». `npm test` en verde.
+
+## v3.54.0 · objetos HD
+- Con **Gráficos HD** también se dibujan en alta definición los 10 objetos de la casa: cama, sofá, tele, peluche, pelota, lámpara, planta, cuadro, alfombra y piano. Tele y lámpara tienen versión apagada/encendida (la tele sigue «temblando» con la franja de luz).
+- Cada objeto HD ocupa **exactamente el mismo hueco** que el clásico (3 px de dibujo por unidad lógica, pintados a 2 px del búfer), así que posiciones, solapes (el sofá y la cama tapan a la mascota) y colisiones no cambian.
+- `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
+- La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.

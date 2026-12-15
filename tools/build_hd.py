@@ -37,3 +37,5 @@ open(os.path.join(out, 'hd.js'), 'w').write(
  "/* LIMAGOCHI · sprites HD (generado con tools/build_hd.py). Hoja de 64×64 px por fotograma; una fila por expresión: [fila, nº de fotogramas]. */\n"
  "window.LIMA = window.LIMA || {};\nLIMA.HD = " + json.dumps({'child_good': {'sheet': 'hd/limita.png', 'cell': 64, 'anchor': [32, 58], 'at': [12, 22], 'faces': meta}}, ensure_ascii=False) + ";\n")
 print('ok', sheet.size, meta)
+
+import subprocess; subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), 'build_hd_items.py')], check=True)   # añade LIMA.HDI (objetos) a hd.js

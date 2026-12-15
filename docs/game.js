@@ -1614,7 +1614,15 @@ function drawGuessArrow() {
 }
 
 /** Dibuja un objeto de la casa (variant 0/1 = tele apagada/encendida). fromRow: solo las filas desde ahí (para «meter» a la mascota). */
+let HDIIMG = null;
+function hdItem(id) {                                                       // objeto HD (mismo hueco que el clásico: 3 px de dibujo por unidad lógica)
+  const d = hdOn && L.HDI && L.HDI.items[id]; if (!d) return null;
+  const im = HDIIMG || (HDIIMG = Object.assign(new Image(), { src: L.HDI.sheet }));
+  return im.complete && im.naturalWidth ? { m: d, im } : null;
+}
 function drawItem(id, x, y, variant = 0, fromRow = 0) {
+  const hd = hdItem(id);
+  if (hd) { const m = hd.m, v = m.v[variant] || m.v[0]; g.drawImage(hd.im, v[0], v[1] + fromRow * 3, m.w, m.h - fromRow * 3, x, y + fromRow, m.w / 3, m.h / 3 - fromRow); return; }
   const it = L.ITEMS[id].hd, rows = it.rows[variant] || it.rows[0];
   for (let j = fromRow * 2; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++) {
     const c = rows[j][i];
@@ -1625,6 +1633,18 @@ function drawItem(id, x, y, variant = 0, fromRow = 0) {
 }
 /** La tele: apagada es estática; encendida, la imagen «tiembla» (filas de píxeles que se desplazan) y una franja de luz la recorre. */
 function drawTv(x, y, on, now) {
+  const hd = hdItem('tv');
+  if (hd) {
+    const m = hd.m, v = m.v[on ? 1 : 0] || m.v[0], n = m.h, k = 1 / 3;
+    g.drawImage(hd.im, v[0], v[1], m.w, n, x, y, m.w * k, n * k);
+    if (!on) return;
+    const s0 = Math.round(n * 0.08), s1 = Math.round(n * 0.86), tk = Math.floor(now / 130), roll = s0 + (tk % (s1 - s0));
+    for (let j = s0; j < s1; j++) {                                          // la imagen «tiembla» y una franja de luz la recorre
+      if ((tk * 7 + j * 13) % 9 === 0) { const dx = (tk + j) % 2 ? 1 : -1; g.drawImage(hd.im, v[0] + 6, v[1] + j, m.w - 12, 1, x + (6 + dx) * k, y + j * k, (m.w - 12) * k, k); }
+      if (j === roll) { g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x + 6 * k, y + j * k, (m.w - 12) * k, k); }
+    }
+    return;
+  }
   const it = L.ITEMS.tv.hd, rows = it.rows[on ? 1 : 0], n = rows.length, w = rows[0].length;
   const s0 = Math.round(n * 0.08), s1 = Math.round(n * 0.86), tk = Math.floor(now / 130), roll = s0 + (tk % (s1 - s0));
   for (let j = 0; j < n; j++) {

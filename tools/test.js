@@ -744,11 +744,13 @@ test('HD: Limita se dibuja con sprites de alta definición, el resto sigue igual
     out.w1 = document.getElementById('lcd').width; out.on = eyes();
     s.form = 'child_naughty'; out.other = eyes();                                              // sin versión HD: sprite clásico
     s.form = 'child_good'; s.sleeping = true; out.sleep = eyes(); s.sleeping = false;
+    out.items = Object.keys(LIMA.ITEMS).filter(k => { const r = LIMA.ITEMS[k].hd.rows[0], d = LIMA.HDI.items[k]; return !d || d.w !== Math.ceil(r[0].length / 2) * 3 || d.h !== Math.ceil(r.length / 2) * 3; });   // cada objeto HD ocupa el mismo hueco que el clásico
     a.setHD(false); out.w2 = document.getElementById('lcd').width; out.back = eyes();
     return out;
   });
   eq(r.off, 0, 'sin HD no hay ojos HD'); ok(r.on > 10, 'con HD se dibujan los ojos HD: ' + r.on);
   eq(r.w1, 288, 'pantalla HD de 288 px'); eq(r.w0, r.w2, 'al desactivar HD vuelve el modo anterior');
+  eq(r.items.join(','), '', 'objetos HD con otro tamaño que el clásico');
   eq(r.other, 0, 'otra forma sin HD usa el sprite clásico'); eq(r.back, 0, 'al desactivar vuelve al sprite clásico');
   noErrors(p);
 });
