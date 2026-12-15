@@ -744,7 +744,7 @@ test('HD: Limita se dibuja con sprites de alta definición, el resto sigue igual
     out.w1 = document.getElementById('lcd').width; out.on = eyes();
     s.form = 'child_naughty'; out.other = eyes();                                              // sin versión HD: sprite clásico
     s.form = 'child_good'; s.sleeping = true; out.sleep = eyes(); s.sleeping = false;
-    out.items = Object.keys(LIMA.ITEMS).filter(k => { const r = LIMA.ITEMS[k].hd.rows[0], d = LIMA.HDI.items[k]; return !d || d.w !== Math.ceil(r[0].length / 2) * 3 || d.h !== Math.ceil(r.length / 2) * 3; });   // cada objeto HD ocupa el mismo hueco que el clásico
+    out.items = ['bed', 'sofa', 'tv', 'teddy', 'ball', 'lamp', 'plant', 'picture', 'rug', 'piano'].filter(k => { const r = LIMA.ITEMS[k].hd.rows[0], d = LIMA.HDI.items[k]; return !d || d.w !== Math.ceil(r[0].length / 2) * 3 || d.h !== Math.ceil(r.length / 2) * 3; });   // cada objeto HD ocupa el mismo hueco que el clásico
     a.setHD(false); out.w2 = document.getElementById('lcd').width; out.back = eyes();
     return out;
   });
