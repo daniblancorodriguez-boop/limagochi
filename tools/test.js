@@ -493,6 +493,46 @@ test('cuentas: invitación, entrar, partida en la cuenta, conflicto y pedido a m
   noErrors(a); noErrors(b); noErrors(c);
 });
 
+test('administración: lista usuarios, crea invitación y publica un pedido', async () => {
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1000, height: 900 } });
+  await ctx.addInitScript(() => localStorage.setItem('limagochi.admin', JSON.stringify({ access: 'A-x', refresh: 'R-x', exp: Date.now() + 3600e3, profile: { username: 'akelado', role: 'admin' } })));
+  const calls = [];
+  const users = [{ id: 'u1', username: 'akelado', role: 'admin', status: 'active', plan: 'custom', has_recovery_email: true, created_at: '2026-12-15T22:00:00Z', last_seen_at: '2026-12-15T22:30:00Z' },
+    { id: 'u2', username: 'javi_g', role: 'player', status: 'active', plan: 'basic', has_recovery_email: false, created_at: '2026-12-15T22:10:00Z', last_seen_at: null }];
+  await ctx.route(SUPA + '/**', async route => {
+    const q = route.request(), h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Content-Type': 'application/json' };
+    if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: h });
+    const b = JSON.parse(q.postData() || '{}'), send = o => route.fulfill({ status: 200, headers: h, body: JSON.stringify(o) });
+    calls.push(b);
+    if (b.action === 'users') return send({ users });
+    if (b.action === 'invites') return send({ invites: [{ code: 'GRP00001', kind: 'group', plan: 'basic', active: true, max_uses: null, uses: 3, expires_at: null, note: 'Instagram' }] });
+    if (b.action === 'orders') return send({ orders: [{ id: 'o1', customer: 'Bobby', config: { name: 'Bobby', shell: 'galaxia', words: ['hola', 'guau'] }, status: 'preparing', price_cents: 3990, created_at: '2026-12-15T22:00:00Z', lg_invites: [] }] });
+    if (b.action === 'payments') return send({ payments: [] });
+    if (b.action === 'create_invite') return send({ code: 'NEW00001' });
+    if (b.action === 'publish_order') return send({ code: 'ORD00009', expires_at: '2027-01-14T00:00:00Z' });
+    if (b.action === 'set_status') return send({ ok: true });
+    return send({ error: 'x' });
+  });
+  const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e))); p.on('dialog', d => d.accept());
+  await p.goto(URL.replace('index.html', 'admin.html'));
+  await p.waitForFunction(() => document.body.textContent.includes('javi_g'));
+  ok(await p.evaluate(() => document.querySelectorAll('tbody tr').length) === 2, 'lista las dos cuentas');
+  await p.evaluate(() => [...document.querySelectorAll('button')].find(x => x.textContent === 'Dar de baja').click());
+  await p.waitForFunction(() => true);
+  await p.waitForTimeout(300);
+  ok(calls.some(c => c.action === 'set_status' && c.id === 'u2' && c.status === 'suspended'), 'dar de baja manda la orden correcta');
+  await p.evaluate(() => [...document.querySelectorAll('nav button')].find(x => x.textContent.includes('Invitaciones')).click());
+  await p.evaluate(() => [...document.querySelectorAll('button')].find(x => x.textContent === 'Crear enlace').click());
+  await p.waitForSelector('.modal input');
+  ok((await p.inputValue('.modal input')).endsWith('#invitacion=NEW00001'), 'el enlace de invitación se genera completo');
+  await p.evaluate(() => document.querySelector('.modal').remove());
+  await p.evaluate(() => [...document.querySelectorAll('nav button')].find(x => x.textContent.includes('Pedidos')).click());
+  await p.evaluate(() => [...document.querySelectorAll('button')].find(x => /Publicar y generar/.test(x.textContent)).click());
+  await p.waitForSelector('.modal input');
+  ok((await p.inputValue('.modal input')).endsWith('#pedido=ORD00009'), 'el enlace de pedido se genera completo');
+  noErrors(p);
+});
+
 test('tienda: se puede comprar en todas las secciones', async () => {
   const p = await fresh();
   const r = await p.evaluate(() => {

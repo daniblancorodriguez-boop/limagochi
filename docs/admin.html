@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Limagochi · administración</title>
+<style>
+:root{--bg:#f3f6ee;--card:#fff;--ink:#1f2a1c;--mut:#667262;--line:#dde4d6;--acc:#2f7d32;--acc2:#e8f3e4;--bad:#b3261e;--warn:#9a6700;--r:12px}
+@media (prefers-color-scheme:dark){:root{--bg:#141a14;--card:#1c241b;--ink:#e8efe4;--mut:#9aa795;--line:#2e3a2c;--acc:#7ed957;--acc2:#24331f;--bad:#ff8a80;--warn:#e5b94e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0;flex:1}
+main{max-width:1100px;margin:0 auto;padding:16px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;font:inherit;cursor:pointer}
+nav button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+@media (prefers-color-scheme:dark){nav button.on{color:#10200c}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 14px}
+.stat b{display:block;font-size:24px}
+.stat span{color:var(--mut);font-size:12px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{min-height:64px;resize:vertical}
+.wide{grid-column:1/-1}
+button.b{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+@media (prefers-color-scheme:dark){button.p{color:#10200c}}
+button.d{color:var(--bad);border-color:var(--bad)}
+button.b:disabled{opacity:.5}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:14px}
+th{font-size:12px;color:var(--mut);font-weight:600}
+td.acts{white-space:nowrap}
+td.acts>*{margin:2px 3px 2px 0}
+.chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;background:var(--acc2);color:var(--acc);font-weight:600}
+.chip.off{background:#fde7e5;color:var(--bad)}
+.chip.mid{background:#fff3d6;color:var(--warn)}
+@media (prefers-color-scheme:dark){.chip.off{background:#3a1f1c}.chip.mid{background:#3a3016}}
+.mut{color:var(--mut);font-size:13px}
+.empty{padding:18px;text-align:center;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2a1c;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;z-index:20}
+#toast.on{opacity:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:15}
+.modal .box{background:var(--card);border-radius:var(--r);padding:18px;max-width:520px;width:100%}
+.modal h3{margin:0 0 8px}
+.login{max-width:340px;margin:12vh auto;padding:0 16px}
+.err{color:var(--bad);min-height:20px;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+const CFG = { url: 'https://roqxpemulkyxnouxddqq.supabase.co', key: 'sb_publishable_KQKCgUF9fBmKFvDLT89EAA_LblLQayt' };
+const SITE = location.origin + location.pathname.replace(/admin\.html$/, '');
+const SK = 'limagochi.admin';
+const PLAN = { basic: 'Básico', amigo: 'Amigo', custom: 'A medida' };
+const ORDER = { preparing: ['En preparación', 'mid'], ready: ['Enlace creado', 'mid'], delivered: ['Entregado', ''] };
+
+let sess = null, tab = 'users', data = { users: [], invites: [], orders: [], payments: [] }, filter = '', editing = null;
+try { sess = JSON.parse(localStorage.getItem(SK) || 'null'); } catch { /* */ }
+const save = () => { try { sess ? localStorage.setItem(SK, JSON.stringify(sess)) : localStorage.removeItem(SK); } catch { /* */ } };
+
+/* ------------------------------ utilidades ------------------------------ */
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    const v = attrs[k];
+    if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+let toastT;
+function toast(t) { const e = document.getElementById('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 3500); }
+const fmt = t => t ? new Date(t).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+const fmtD = t => t ? new Date(t).toLocaleDateString('es-ES') : 'nunca';
+const eur = c => (c / 100).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' });
+const linkOf = i => `${SITE}#${i.kind === 'order' ? 'pedido' : 'invitacion'}=${i.code}`;
+async function copy(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg || 'Copiado'); } catch { prompt('Copia esto:', t); } }
+
+/* --------------------------------- red ----------------------------------- */
+async function token() {
+  if (!sess) return null;
+  if (sess.exp - Date.now() > 60000) return sess.access;
+  try {
+    const r = await fetch(`${CFG.url}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CFG.key }, body: JSON.stringify({ refresh_token: sess.refresh }) });
+    if (!r.ok) { sess = null; save(); return null; }
+    const j = await r.json();
+    sess.access = j.access_token; sess.refresh = j.refresh_token || sess.refresh; sess.exp = Date.now() + (j.expires_in || 3600) * 1000; save();
+    return sess.access;
+  } catch { return null; }
+}
+async function api(fn, action, body, auth = true) {
+  const headers = { 'Content-Type': 'application/json', apikey: CFG.key };
+  if (auth) { const t = await token(); if (!t) { render(); return { error: 'Sesión caducada' }; } headers.Authorization = 'Bearer ' + t; }
+  try {
+    const r = await fetch(`${CFG.url}/functions/v1/${fn}`, { method: 'POST', headers, body: JSON.stringify({ action, ...body }) });
+    let j = {}; try { j = await r.json(); } catch { /* */ }
+    return { ...j, status: r.status };
+  } catch { return { error: 'Sin conexión', status: 0 }; }
+}
+const admin = (action, body) => api('limagochi-admin', action, body || {});
+
+async function load(what) {
+  const r = await admin(what);
+  if (r.error && r.status !== 200) { toast(r.error); if (r.status === 403) { sess = null; save(); render(); } return; }
+  data[what] = r[what] || [];
+  if (what === 'orders') data.orders = r.orders || [];
+  render();
+}
+
+/* -------------------------------- acciones ------------------------------- */
+async function login(u, p, errEl) {
+  errEl.textContent = '';
+  const r = await api('limagochi-app', 'login', { username: u, password: p }, false);
+  if (!r.session) { errEl.textContent = r.error || 'No se pudo entrar'; return; }
+  if (!r.profile || r.profile.role !== 'admin') { errEl.textContent = 'Esta cuenta no es de administrador.'; return; }
+  sess = { access: r.session.access_token, refresh: r.session.refresh_token, exp: Date.now() + (r.session.expires_in || 3600) * 1000, profile: r.profile }; save();
+  await Promise.all(['users', 'invites', 'orders', 'payments'].map(load));
+}
+
+function modal(title, ...body) {
+  const m = h('div', { class: 'modal', onclick: e => { if (e.target === m) m.remove(); } }, h('div', { class: 'box' }, h('h3', {}, title), ...body, h('div', { class: 'row', style: 'margin-top:12px' }, h('button', { class: 'b', onclick: () => m.remove() }, 'Cerrar'))));
+  document.body.append(m); return m;
+}
+function showLink(title, url, dm) {
+  const inp = h('input', { readonly: true, value: url, onclick: e => e.target.select() });
+  modal(title, h('p', { class: 'mut' }, 'Envíaselo al cliente por mensaje directo.'), inp,
+    h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'b p', onclick: () => copy(url, 'Enlace copiado') }, 'Copiar enlace'),
+      dm ? h('button', { class: 'b', onclick: () => copy(dm + '\n' + url, 'Mensaje copiado') }, 'Copiar con mensaje') : null));
+}
+
+async function setStatus(u) {
+  const s = u.status === 'active' ? 'suspended' : 'active';
+  if (s === 'suspended' && !confirm(`¿Dar de baja a ${u.username}? No podrá entrar, pero conserva su partida.`)) return;
+  const r = await admin('set_status', { id: u.id, status: s });
+  if (r.ok) { toast(s === 'active' ? 'Dado de alta' : 'Dado de baja'); load('users'); } else toast(r.error || 'No se pudo');
+}
+async function delUser(u) {
+  if (!confirm(`¿BORRAR a ${u.username}? Se elimina la cuenta y su partida. No se puede deshacer.`)) return;
+  const r = await admin('delete_user', { id: u.id });
+  if (r.ok) { toast('Cuenta borrada'); load('users'); } else toast(r.error || 'No se pudo');
+}
+async function resetPw(u) {
+  if (!confirm(`¿Restablecer la contraseña de ${u.username}?`)) return;
+  const r = await admin('reset_password', { id: u.id });
+  if (r.password) modal('Contraseña temporal', h('p', {}, 'Dásela a ', h('b', {}, u.username), ' y que la cambie cuando pueda:'), h('input', { readonly: true, value: r.password, onclick: e => e.target.select() }));
+  else toast(r.error || 'No se pudo');
+}
+async function setPlan(u, plan) {
+  const r = await admin('set_plan', { id: u.id, plan });
+  toast(r.ok ? 'Plan cambiado' : (r.error || 'No se pudo')); load('users');
+}
+
+async function createInvite(f) {
+  const n = v => { const x = parseInt(v, 10); return x > 0 ? x : null; };
+  const r = await admin('create_invite', { plan: f.plan.value, max_uses: n(f.max.value), expires_days: n(f.days.value), note: f.note.value });
+  if (r.code) { showLink('Enlace de invitación', `${SITE}#invitacion=${r.code}`, 'Aquí tienes tu invitación a Limagochi:'); load('invites'); } else toast(r.error || 'No se pudo');
+}
+async function revoke(i) {
+  if (!confirm(`¿Desactivar el enlace ${i.code}? Los que ya se registraron siguen dentro.`)) return;
+  const r = await admin('revoke_invite', { code: i.code });
+  if (r.ok) { toast('Enlace desactivado'); load('invites'); } else toast(r.error || 'No se pudo');
+}
+
+const cfgOf = f => ({
+  name: f.name.value.trim(), look: f.look.value.trim(), shell: f.shell.value.trim(),
+  words: f.words.value.split(/[\n,]/).map(x => x.trim()).filter(Boolean), notes: f.notes.value.trim()
+});
+async function saveOrder(f) {
+  const customer = f.customer.value.trim();
+  if (!customer) { toast('Pon el nombre del cliente'); return; }
+  const price = Math.round(parseFloat(String(f.price.value).replace(',', '.')) * 100);
+  const r = editing
+    ? await admin('update_order', { id: editing, customer, config: cfgOf(f) })
+    : await admin('create_order', { customer, config: cfgOf(f), price_cents: Number.isFinite(price) ? price : 3990 });
+  if (r.ok || r.order) { toast(editing ? 'Pedido actualizado' : 'Pedido creado'); editing = null; load('orders'); } else toast(r.error || 'No se pudo');
+}
+async function publish(o, force) {
+  const r = await admin('publish_order', { id: o.id, force: !!force });
+  if (r.status === 409 && r.delivered) { if (confirm('Este pedido ya está entregado. ¿Generar un enlace nuevo igualmente?')) return publish(o, true); return; }
+  if (r.code) { showLink('Enlace del pedido (un solo uso)', `${SITE}#pedido=${r.code}`, `¡Tu Limagochi a medida está listo! Ábrelo aquí para crear tu cuenta y recibirlo:`); load('orders'); } else toast(r.error || 'No se pudo');
+}
+async function delOrder(o) {
+  if (!confirm(`¿Borrar el pedido de ${o.customer}? Su enlace dejará de funcionar.`)) return;
+  const r = await admin('delete_order', { id: o.id });
+  if (r.ok) { toast('Pedido borrado'); load('orders'); } else toast(r.error || 'No se pudo');
+}
+async function addPayment(f) {
+  const cents = Math.round(parseFloat(String(f.amount.value).replace(',', '.')) * 100);
+  if (!(cents > 0)) { toast('Pon un importe'); return; }
+  const r = await admin('add_payment', { amount_cents: cents, method: f.method.value, note: f.note.value, user_id: f.user.value || null, order_id: f.order.value || null });
+  if (r.ok) { toast('Pago anotado'); load('payments'); } else toast(r.error || 'No se pudo');
+}
+
+/* --------------------------------- vistas -------------------------------- */
+const table = (head, rows, empty) => rows.length
+  ? h('div', { class: 'tw' }, h('table', {}, h('thead', {}, h('tr', {}, head.map(t => h('th', {}, t)))), h('tbody', {}, rows)))
+  : h('div', { class: 'empty' }, empty);
+const field = (label, el, cls) => h('label', { class: cls || '' }, label, el);
+
+function viewUsers() {
+  const us = data.users, q = filter.toLowerCase();
+  const shown = us.filter(u => !q || u.username.includes(q));
+  const stat = (n, t) => h('div', { class: 'stat' }, h('b', {}, n), h('span', {}, t));
+  return [
+    h('div', { class: 'stats' }, stat(us.length, 'Cuentas'), stat(us.filter(u => u.status === 'active').length, 'Activas'), stat(us.filter(u => u.status !== 'active').length, 'De baja'), stat(us.filter(u => u.plan === 'custom').length, 'A medida')),
+    h('div', { class: 'card' }, h('div', { class: 'row', style: 'margin-bottom:10px' }, h('input', { placeholder: 'Buscar usuario…', value: filter, style: 'max-width:260px', oninput: e => { filter = e.target.value; const pos = e.target.selectionStart; render(); const i = document.querySelector('input[placeholder^=Buscar]'); i && (i.focus(), i.setSelectionRange(pos, pos)); } }), h('button', { class: 'b', onclick: () => load('users') }, '↻ Actualizar')),
+      table(['Usuario', 'Plan', 'Estado', 'Último acceso', 'Alta', 'Acciones'], shown.map(u => h('tr', {},
+        h('td', {}, h('b', {}, u.username), u.role === 'admin' ? ' 🛠️' : '', u.has_recovery_email ? '' : h('div', { class: 'mut' }, 'sin email')),
+        h('td', {}, u.role === 'admin' ? PLAN[u.plan] : h('select', { onchange: e => setPlan(u, e.target.value) }, Object.keys(PLAN).map(k => h('option', { value: k, selected: k === u.plan }, PLAN[k])))),
+        h('td', {}, h('span', { class: 'chip' + (u.status === 'active' ? '' : ' off') }, u.status === 'active' ? 'Activa' : 'De baja')),
+        h('td', {}, fmt(u.last_seen_at)), h('td', {}, fmtD(u.created_at)),
+        h('td', { class: 'acts' }, u.role === 'admin' ? h('span', { class: 'mut' }, '—') : [
+          h('button', { class: 'b', onclick: () => setStatus(u) }, u.status === 'active' ? 'Dar de baja' : 'Dar de alta'),
+          h('button', { class: 'b', title: 'Restablecer contraseña', onclick: () => resetPw(u) }, '🔑'),
+          h('button', { class: 'b d', title: 'Borrar', onclick: () => delUser(u) }, '🗑')]))), 'Aún no hay cuentas.'))
+  ];
+}
+
+function viewInvites() {
+  const f = {
+    plan: h('select', {}, Object.keys(PLAN).map(k => h('option', { value: k }, PLAN[k]))),
+    max: h('input', { type: 'number', min: 1, placeholder: 'Sin tope' }), days: h('input', { type: 'number', min: 1, placeholder: 'Sin caducidad' }), note: h('input', { maxlength: 80, placeholder: 'Opcional' })
+  };
+  return [
+    h('div', { class: 'card' }, h('h2', {}, 'Nuevo enlace de invitación (varios usos)'),
+      h('div', { class: 'form' }, field('Plan', f.plan), field('Máx. usos', f.max), field('Caduca en (días)', f.days), field('Nota', f.note), h('button', { class: 'b p', onclick: () => createInvite(f) }, 'Crear enlace'))),
+    h('div', { class: 'card' }, h('h2', {}, 'Enlaces'),
+      table(['Código', 'Tipo', 'Plan', 'Usos', 'Caduca', 'Estado', 'Nota', ''], data.invites.map(i => {
+        const dead = !i.active || (i.max_uses && i.uses >= i.max_uses) || (i.expires_at && new Date(i.expires_at) < new Date());
+        return h('tr', {}, h('td', {}, h('code', {}, i.code)), h('td', {}, { group: 'Grupo', order: 'Pedido', admin: 'Admin' }[i.kind]), h('td', {}, PLAN[i.plan]),
+          h('td', {}, `${i.uses}/${i.max_uses || '∞'}`), h('td', {}, i.expires_at ? fmtD(i.expires_at) : '—'),
+          h('td', {}, h('span', { class: 'chip' + (dead ? ' off' : '') }, dead ? 'Inactivo' : 'Activo')), h('td', { class: 'mut' }, i.note || ''),
+          h('td', { class: 'acts' }, h('button', { class: 'b', disabled: dead, onclick: () => copy(linkOf(i), 'Enlace copiado') }, 'Copiar enlace'), h('button', { class: 'b d', disabled: dead, onclick: () => revoke(i) }, 'Desactivar')));
+      }), 'Aún no hay enlaces.'))
+  ];
+}
+
+function viewOrders() {
+  const cur = editing ? data.orders.find(o => o.id === editing) : null, c = (cur && cur.config) || {};
+  const f = {
+    customer: h('input', { value: cur ? cur.customer : '', maxlength: 60, placeholder: 'Quién lo compra' }),
+    price: h('input', { value: cur ? (cur.price_cents / 100).toFixed(2) : '39,90', disabled: !!cur }),
+    name: h('input', { value: c.name || '', maxlength: 24, placeholder: 'Nombre del Limagochi' }),
+    look: h('input', { value: c.look || '', placeholder: 'Forma / aspecto' }),
+    shell: h('input', { value: c.shell || '', placeholder: 'Carcasa (nombre o descripción)' }),
+    words: h('textarea', { placeholder: 'Palabras o habilidades nuevas, separadas por comas' }, (c.words || []).join(', ')),
+    notes: h('textarea', { placeholder: 'Notas internas (juegos a medida, detalles…)' }, c.notes || '')
+  };
+  return [
+    h('div', { class: 'card' }, h('h2', {}, cur ? `Editar pedido de ${cur.customer}` : 'Nuevo pedido a medida'),
+      h('div', { class: 'form' }, field('Cliente', f.customer), field('Precio (€)', f.price), field('Nombre', f.name), field('Forma', f.look), field('Carcasa', f.shell), field('Palabras / habilidades', f.words, 'wide'), field('Notas', f.notes, 'wide'),
+        h('div', { class: 'row' }, h('button', { class: 'b p', onclick: () => saveOrder(f) }, cur ? 'Guardar cambios' : 'Crear pedido'), cur ? h('button', { class: 'b', onclick: () => { editing = null; render(); } }, 'Cancelar') : null))),
+    h('div', { class: 'card' }, h('h2', {}, 'Pedidos'),
+      table(['Cliente', 'Estado', 'Configuración', 'Precio', 'Enlace', ''], data.orders.map(o => {
+        const inv = (o.lg_invites || []).find(i => i.active && i.uses < 1 && (!i.expires_at || new Date(i.expires_at) > new Date()));
+        const [lbl, cls] = ORDER[o.status] || [o.status, ''], k = o.config || {};
+        return h('tr', {}, h('td', {}, h('b', {}, o.customer), h('div', { class: 'mut' }, fmtD(o.created_at))),
+          h('td', {}, h('span', { class: 'chip ' + cls }, lbl)),
+          h('td', { class: 'mut' }, [k.name && `Nombre: ${k.name}`, k.look && `Forma: ${k.look}`, k.shell && `Carcasa: ${k.shell}`, (k.words || []).length && `${k.words.length} palabras`].filter(Boolean).join(' · ') || '—'),
+          h('td', {}, o.price_cents != null ? eur(o.price_cents) : '—'),
+          h('td', { class: 'mut' }, inv ? `Activo hasta ${fmtD(inv.expires_at)}` : '—'),
+          h('td', { class: 'acts' }, h('button', { class: 'b p', onclick: () => publish(o) }, o.status === 'delivered' ? 'Nuevo enlace' : (inv ? 'Regenerar enlace' : 'Publicar y generar enlace')),
+            h('button', { class: 'b', onclick: () => { editing = o.id; render(); window.scrollTo(0, 0); } }, 'Editar'), h('button', { class: 'b d', onclick: () => delOrder(o) }, '🗑')));
+      }), 'Aún no hay pedidos.'))
+  ];
+}
+
+function viewPayments() {
+  const f = {
+    amount: h('input', { placeholder: '5,00' }), method: h('select', {}, ['paypal', 'bizum', 'efectivo', 'otro'].map(m => h('option', { value: m }, m))),
+    user: h('select', {}, h('option', { value: '' }, '— ninguno —'), data.users.filter(u => u.role !== 'admin').map(u => h('option', { value: u.id }, u.username))),
+    order: h('select', {}, h('option', { value: '' }, '— ninguno —'), data.orders.map(o => h('option', { value: o.id }, o.customer))),
+    note: h('input', { maxlength: 120, placeholder: 'Opcional' })
+  };
+  const name = (list, id, key) => { const x = list.find(i => i.id === id); return x ? x[key] : '—'; };
+  const total = data.payments.reduce((s, p) => s + p.amount_cents, 0);
+  return [
+    h('div', { class: 'card' }, h('h2', {}, 'Anotar un pago'),
+      h('div', { class: 'form' }, field('Importe (€)', f.amount), field('Método', f.method), field('Usuario', f.user), field('Pedido', f.order), field('Nota', f.note), h('button', { class: 'b p', onclick: () => addPayment(f) }, 'Anotar'))),
+    h('div', { class: 'card' }, h('h2', {}, `Pagos · total ${eur(total)}`),
+      table(['Fecha', 'Importe', 'Método', 'Usuario', 'Pedido', 'Nota'], data.payments.map(p => h('tr', {},
+        h('td', {}, fmt(p.created_at)), h('td', {}, h('b', {}, eur(p.amount_cents))), h('td', {}, p.method), h('td', {}, p.user_id ? name(data.users, p.user_id, 'username') : '—'),
+        h('td', {}, p.order_id ? name(data.orders, p.order_id, 'customer') : '—'), h('td', { class: 'mut' }, p.note || ''))), 'Aún no hay pagos anotados.'))
+  ];
+}
+
+const VIEWS = { users: ['👥 Usuarios', viewUsers], invites: ['🎟️ Invitaciones', viewInvites], orders: ['🎁 Pedidos a medida', viewOrders], payments: ['💶 Pagos', viewPayments] };
+
+function render() {
+  const app = document.getElementById('app'), active = document.activeElement;
+  if (!sess) {
+    const u = h('input', { autocomplete: 'username', placeholder: 'Usuario' }), p = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Contraseña' }), err = h('div', { class: 'err' });
+    const go = () => login(u.value.trim().toLowerCase(), p.value, err);
+    p.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    app.replaceChildren(h('div', { class: 'login' }, h('h1', {}, '🛠️ Limagochi · administración'), h('div', { class: 'card' }, field('Usuario', u), h('div', { style: 'height:10px' }), field('Contraseña', p), err, h('button', { class: 'b p', onclick: go }, 'Entrar'))));
+    return;
+  }
+  const [, view] = VIEWS[tab];
+  app.replaceChildren(
+    h('header', {}, h('h1', {}, '🛠️ Limagochi · administración'), h('span', { class: 'mut' }, sess.profile.username), h('a', { class: 'b', href: SITE, style: 'text-decoration:none;color:inherit;border:1px solid var(--line);padding:7px 12px;border-radius:8px' }, 'Ir al juego'), h('button', { class: 'b', onclick: () => { sess = null; save(); render(); } }, 'Salir')),
+    h('main', {}, h('nav', {}, Object.keys(VIEWS).map(k => h('button', { class: k === tab ? 'on' : '', onclick: () => { tab = k; render(); } }, VIEWS[k][0]))), ...view()));
+}
+
+render();
+if (sess) Promise.all(['users', 'invites', 'orders', 'payments'].map(load));
+</script>
+</body>
+</html>

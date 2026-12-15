@@ -107,7 +107,7 @@ Mira `worker/README.md`: el servidor de avisos también funciona gratis como Clo
 
 ## v3.25.1
 - En el cole o el trabajo ya no enferma (tampoco por el aviso de «va a crecer» ni por la vejez); si estaba enfermo al salir, se cura.
-- Pruebas automáticas: `npm test` (`tools/test.js`) abre el juego en un navegador sin pantalla y comprueba 27 escenarios: una vida entera cuidada y otra abandonada, comida y café, recetas, colegio, trabajo, horarios, descanso, huevo nuevo, guardado y partidas antiguas, regalos, copia en la nube, tienda y todas las pantallas. Se ejecutan también en GitHub en cada subida.
+- Pruebas automáticas: `npm test` (`tools/test.js`) abre el juego en un navegador sin pantalla y comprueba 28 escenarios: una vida entera cuidada y otra abandonada, comida y café, recetas, colegio, trabajo, horarios, descanso, huevo nuevo, guardado y partidas antiguas, regalos, copia en la nube, tienda y todas las pantallas. Se ejecutan también en GitHub en cada subida.
 
 ## v3.26.0 · equilibrio de la economía
 - Vida adulta de 12 a **16 días** (vida total ≈ 22 días).
@@ -141,6 +141,14 @@ Mira `worker/README.md`: el servidor de avisos también funciona gratis como Clo
 
 ## v3.38.7 · regalos de carcasa
 - Los regalos especiales también pueden traer las carcasas Sakura y Navidad (`skin_sakura`, `skin_navidad`).
+
+## v3.51.0 · panel de administración
+- Nueva página `docs/admin.html` (`/limagochi/admin.html`, también desde Ajustes › Mi cuenta si eres administrador). Se entra con la cuenta de administrador y todo lo que hace pasa por la función `limagochi-admin`, que comprueba el rol en el servidor.
+- **Usuarios:** buscar, dar de baja / alta, cambiar plan, restablecer contraseña (genera una temporal) y borrar.
+- **Invitaciones:** enlaces de varios usos con tope y caducidad opcionales; copiar y desactivar. «Generar nuevo» = desactivar el anterior y crear otro.
+- **Pedidos a medida:** crear y editar (cliente, nombre, forma, carcasa, palabras, notas, precio) y «Publicar y generar enlace»: enlace `#pedido=` de un solo uso que caduca a los 30 días; si se regenera, el anterior deja de valer.
+- **Pagos:** anotar pagos (PayPal, Bizum…) ligados a un usuario o pedido.
+- Pendiente: que el juego aplique al abrir la configuración del pedido (`L.custom.apply`).
 
 ## v3.50.1 · cuentas: avisos visibles y email aparte
 - Los avisos de las pantallas de cuenta se ven dentro del panel (antes quedaban tapados por el panel de pantalla completa y parecía que «no hacía nada»).

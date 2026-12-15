@@ -261,6 +261,7 @@ function openAccount(back) {
         if (restoreFrom(r.save)) open(back);
       })
     ),
+    ...(p.role === 'admin' ? [a.btn('🛠️ Panel de administración', () => window.open('admin.html', '_blank'))] : []),
     a.p('¿Tienes un enlace de pedido a medida?'), o,
     a.btn('🎁 Canjear pedido', async () => { const r = await claim(o.value); say(r.msg, 5000); if (r.ok) open(back); }),
     a.btn('Salir', () => { logout(); say('Has salido de tu cuenta', 3000); open(back); }, 'ghost'),
