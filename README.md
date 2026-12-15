@@ -330,3 +330,11 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - Para que cada objeto tenga su icono, la regadera, el huerto, el manzano y los fondos de nubes y estrellas usan otro emoji interno (🫗 🌿 🍏 ⛅ 🌠).
 - Quedan como emoji: 🖤 y 🔲 de Ajustes y los textos tipográficos (flechas, ✓, ✕, barras).
 - Pruebas: 26 escenarios (nuevo: iconos propios).
+
+## v3.53.0 · gráficos HD (beta, piloto con «Limita»)
+- Ajustes → **✨ Gráficos HD (beta)** (apagado por defecto). Con él, la pantalla pasa a 288×216 y la forma **Limita** (`child_good`) se dibuja con un sprite HD de 64×64 px: sombreado, contorno, ojos con brillo y expresiones animadas. El resto de formas, el huevo, la evolución, el estudio (de espaldas), la tumbona y el disfraz de temporada siguen con el sprite clásico.
+- Expresiones HD (12, de 8 fotogramas, ~7 fps): reposo con parpadeo y respiración, feliz, triste (lágrimas), dormir, comer, enfadado (vena), susto (!), enfermo (tinte verde, ojos en espiral/X), hambre, aburrido, bostezo y beso. Las elige el juego según su estado, igual que las caras clásicas (`t_yawn` → bostezo, `t_kiss` → beso).
+- **Motor:** el búfer de dibujo interno pasa de 96×72 a **288×216** (`SC = 6` px por unidad lógica; antes 2). Todo el código sigue en coordenadas lógicas, así que no cambia nada; los modos clásico (96×72) y «píxel fino» (192×144, EPX) se calculan a partir de una copia a 96×72 (`snap`). `api.view(x, y, w, h)` lee esa copia (lo usan los tests).
+- **Hoja y tabla:** `docs/hd/limita.png` (una fila por expresión) y `docs/hd.js` (`LIMA.HD`: hoja, celda, anclaje y filas). Se generan con `python3 tools/build_hd.py` (necesita numpy y pillow; código en `tools/hd/`). Para añadir otra forma: dibujar su cuerpo y accesorio en `tools/hd/chars.py`, repetir las expresiones y añadirla a la tabla.
+- Pendiente: el resto de formas, objetos y fondos HD; animaciones sueltas (enamorado, baile, beso con corazón…) y alinear disfraces de temporada y suciedad con el sprite HD.
+- Prueba nueva: «HD: Limita se dibuja con sprites de alta definición…». `npm test` en verde.

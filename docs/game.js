@@ -234,25 +234,32 @@ let quiet = false;            // true mientras se simula la ausencia (sin sonido
 /* ============================== DOM ===================================== */
 const screenEl = $('#screen');
 const canvas = $('#lcd');                              // lo que se ve (96×72 clásico o 192×144 fino)
-const draw = document.createElement('canvas'); draw.width = 96; draw.height = 72;      // donde se dibuja todo el juego
+const W = 48, H = 36;                                  // coordenadas lógicas
+const SC = 6;                                          // píxeles del búfer por unidad lógica (antes 2): deja sitio a los sprites HD
+const draw = document.createElement('canvas'); draw.width = W * SC; draw.height = H * SC;      // donde se dibuja todo el juego
 const g = draw.getContext('2d', { willReadFrequently: true });
 const vctx = canvas.getContext('2d');
-const W = 48, H = 36;                                  // coordenadas lógicas (canvas 96x72 a 2x)
-g.setTransform(2, 0, 0, 2, 0, 0);
+g.setTransform(SC, 0, 0, SC, 0, 0);
 g.imageSmoothingEnabled = false;
+const snap = document.createElement('canvas'); snap.width = 96; snap.height = 72;            // copia a 96×72 para los modos clásico y fino
+const sctx = snap.getContext('2d', { willReadFrequently: true }); sctx.imageSmoothingEnabled = false;
 
-/* --- «píxel fino»: copia el dibujo al lienzo visible al doble de resolución, suavizando las diagonales (algoritmo EPX / Scale2x) --- */
-let fine = false, inBuf = null, outImg = null, out32 = null, in32 = null;
-function setFine(v) {
-  fine = !!v;
-  canvas.width = fine ? 192 : 96; canvas.height = fine ? 144 : 72;
-  stageEl.classList.toggle('fine', fine);
-  if (fine) { inBuf = g.getImageData(0, 0, 96, 72); in32 = new Uint32Array(inBuf.data.buffer); outImg = vctx.createImageData(192, 144); out32 = new Uint32Array(outImg.data.buffer); }
+/* --- modos de pantalla: clásico 96×72, «píxel fino» 192×144 (suaviza diagonales con EPX / Scale2x) y HD 288×216 (sprites de alta definición) --- */
+let fine = false, hdOn = false, inBuf = null, outImg = null, out32 = null, in32 = null;
+function setFine(v) { fine = !!v; applyMode(); }
+function setHD(v) { hdOn = !!v; applyMode(); }
+function applyMode() {
+  canvas.width = hdOn ? 288 : fine ? 192 : 96; canvas.height = hdOn ? 216 : fine ? 144 : 72;
+  stageEl.classList.toggle('fine', fine && !hdOn); stageEl.classList.toggle('hd', hdOn);
+  if (fine && !hdOn) { inBuf = sctx.getImageData(0, 0, 96, 72); in32 = new Uint32Array(inBuf.data.buffer); outImg = vctx.createImageData(192, 144); out32 = new Uint32Array(outImg.data.buffer); }
   present();
 }
 function present() {
-  if (!fine) { vctx.imageSmoothingEnabled = false; vctx.drawImage(draw, 0, 0); return; }
-  const id = g.getImageData(0, 0, 96, 72); in32.set(new Uint32Array(id.data.buffer));
+  vctx.imageSmoothingEnabled = false;
+  if (hdOn) { vctx.drawImage(draw, 0, 0); return; }
+  sctx.drawImage(draw, 0, 0, 96, 72);
+  if (!fine) { vctx.drawImage(snap, 0, 0); return; }
+  const id = sctx.getImageData(0, 0, 96, 72); in32.set(new Uint32Array(id.data.buffer));
   const w = 96, h = 72, s = in32, o = out32;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -1264,6 +1271,23 @@ function drawSprite(rows, x, y, o = {}) {
   }
 }
 
+/* ---- sprites HD (opcional, Ajustes → Gráficos HD): una hoja PNG por forma con una fila por expresión (hd.js / tools/build_hd.py) ---- */
+const HDIMG = {};
+function hdSet(id) {
+  const m = hdOn && L.HD && L.HD[id]; if (!m) return null;
+  const im = HDIMG[id] || (HDIMG[id] = Object.assign(new Image(), { src: m.sheet }));
+  return im.complete && im.naturalWidth ? { m, im } : null;
+}
+function drawHD(h, face, now, x, y, o = {}) {
+  const m = h.m, f = m.faces[face] || m.faces.idle, c = m.cell, k = 2 / SC;               // 1 píxel del dibujo = 2 píxeles del búfer
+  const i = Math.floor(now / 140) % f[1];
+  const dx = m.at[0] - m.anchor[0] * k, dy = m.at[1] - m.anchor[1] * k;                  // alinea el cuerpo con el hueco del sprite clásico
+  g.save();
+  if (o.flip) { g.translate(2 * (x + 12), 0); g.scale(-1, 1); }
+  g.drawImage(h.im, i * c, f[0] * c, c, c, x + dx, y + dy, c * k, c * k);
+  g.restore();
+}
+
 const topRow = rows => { const i = rows.findIndex(r => /[^.]/.test(r)); return i < 0 ? 0 : i; };
 
 function petRows(face) {
@@ -1488,7 +1512,8 @@ function drawPet(now, frame, f) {
   else if (avg < 30) face = 'sad';
   else if (avg > 78) face = 'happy';
   let rows = set[face] || set.idle;
-  if (here() === 'studio' && ['music', 'painting', 'writing'].includes(L.studio.working())) rows = backRows(rows);          // de espaldas a la pantalla
+  let oldOnly = false;
+  if (here() === 'studio' && ['music', 'painting', 'writing'].includes(L.studio.working())) { rows = backRows(rows); oldOnly = true; }          // de espaldas a la pantalla (sin versión HD)
   if (s.pause && s.stage !== 'dead' && bgOk('playa')) { drawBeachPet(now, rows); return; }      // vacaciones: tumbado en la tumbona con gafas
 
   let flip = false, rot = false, inv = false;
@@ -1539,12 +1564,14 @@ function drawPet(now, frame, f) {
     g.restore();
   } else {
     const small = u === 'sun' || u === 'pool';                               // en la tumbona y la piscina se ve más pequeña
-    drawSprite(rows, x, y, { flip, sick: s.sick, scale: small ? 0.6 : 1 });
-    const cos = !small && L.season.active(s);                                 // disfraz de temporada, encima de su forma
+    const cos = !small && L.season.active(s);                                 // disfraz de temporada, encima de su forma (sin versión HD: usa el sprite clásico)
+    const hd = !small && !oldOnly && !cos && hdSet(id);
+    if (hd) drawHD(hd, t === 't_yawn' ? 'yawn' : t === 't_kiss' ? 'kiss' : face, now, x, y, { flip });
+    else drawSprite(rows, x, y, { flip, sick: s.sick, scale: small ? 0.6 : 1 });
     if (cos) L.season.pixels(cos, rows).forEach(([dx, dy, w, h, c]) => R1(x + (flip ? 24 - dx - w : dx), y + dy, w, h, c));
     if (!small) {
       const ev = L.world.event(), hatId = ev ? ev.id : s.hat;
-      if (hatId) L.world.hat(g, hatId, x, y + topRow(rows) + 1);
+      if (hatId) L.world.hat(g, hatId, x, y + topRow(rows) + 1 + (hd ? 4 : 0));          // en HD la cabeza queda más abajo
       if (s.dirt >= 30 && !s.pause) drawDirt(now, x, y, rows);
     }
     if (u === 'pool') gPoolFront(now);
@@ -2339,11 +2366,11 @@ function sim(min, fromTs) {
 
 L.drawItem = drawItem;
 L.api = { lazy, lazyNo, petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
-  ctx: g, W, H, colors: C, S: () => state, setMsg, fx, peek, hud, reward, render, canPlay,
+  ctx: g, view: (x, y, w, h) => { sctx.drawImage(draw, 0, 0, 96, 72); return sctx.getImageData(x, y, w, h); }, W, H, colors: C, S: () => state, setMsg, fx, peek, hud, reward, render, canPlay,
   openPanel, closePanel, p, btn, row, line, clamp, rand, save: Store.save, sound: Sound, drawSprite, petRows,
   tint, isQuiet: () => quiet, startVacation, showered, drawHeart, getSave: () => JSON.stringify(state), replaceState,
   sim, newEgg, CFG,
-  speed: () => speed, predictSchedule, restAt, setFine, paintIcons, openMenu, isHere: here, skillBar, feed, FOODS, openFeed, makeSick, openFridge
+  speed: () => speed, predictSchedule, restAt, setFine, setHD, paintIcons, openMenu, isHere: here, skillBar, feed, FOODS, openFeed, makeSick, openFridge
 };
 
 /* ============================== INIT ==================================== */
@@ -2380,6 +2407,7 @@ function init() {
   bindUI();
   paintIcons();
   setFine(L.settings.get('fine') !== false);
+  setHD(L.settings.get('hd') === true);
   setInterval(() => { if (!document.hidden) present(); }, 50);
   let tvStep = 0;
   setInterval(() => {                                    // la tele encendida suena bajito (solo si la ves en el salón)

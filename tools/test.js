@@ -722,7 +722,7 @@ test('fondos: cada cuarto se dibuja con su imagen y ya no existe el modo LCD', a
       s.room.where = where; a.render();
       const im = await load(img), cv = document.createElement('canvas'); cv.width = 96; cv.height = 72;
       const x = cv.getContext('2d'); x.drawImage(im, 0, 0);
-      const got = px(a.ctx, 2, 2), want = px(x, 2, 2);
+      const got = px({ getImageData: a.view }, 2, 2), want = px(x, 2, 2);
       out[where] = got.every((v, i) => Math.abs(v - want[i]) <= 3);
     }
     out.noLcd = !document.getElementById('btnLcd') && typeof a.setLcd === 'undefined';
@@ -733,13 +733,33 @@ test('fondos: cada cuarto se dibuja con su imagen y ya no existe el modo LCD', a
   noErrors(p);
 });
 
+test('HD: Limita se dibuja con sprites de alta definición, el resto sigue igual y se puede desactivar', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(async () => {
+    const a = LIMA.api, s = a.S(); LIMA.settings.set('cycle', false);
+    s.stage = 'child'; s.form = 'child_good'; s.sleeping = false; s.meta.first.on = false; s.room.where = 'salon'; s.sick = false; s.dirt = 0; a.closePanel();
+    const eyes = () => { a.render(); const d = a.view(0, 0, 96, 72).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 26 && d[i + 1] === 18 && d[i + 2] === 48) n++; return n; };   // color de los ojos HD
+    const out = { w0: document.getElementById('lcd').width, off: eyes() };
+    a.setHD(true); await new Promise(res => setTimeout(res, 400));
+    out.w1 = document.getElementById('lcd').width; out.on = eyes();
+    s.form = 'child_naughty'; out.other = eyes();                                              // sin versión HD: sprite clásico
+    s.form = 'child_good'; s.sleeping = true; out.sleep = eyes(); s.sleeping = false;
+    a.setHD(false); out.w2 = document.getElementById('lcd').width; out.back = eyes();
+    return out;
+  });
+  eq(r.off, 0, 'sin HD no hay ojos HD'); ok(r.on > 10, 'con HD se dibujan los ojos HD: ' + r.on);
+  eq(r.w1, 288, 'pantalla HD de 288 px'); eq(r.w0, r.w2, 'al desactivar HD vuelve el modo anterior');
+  eq(r.other, 0, 'otra forma sin HD usa el sprite clásico'); eq(r.back, 0, 'al desactivar vuelve al sprite clásico');
+  noErrors(p);
+});
+
 test('playa: tumbado en la tumbona con gafas de sol y sin muebles', async () => {
   const p = await fresh();
   const r = await p.evaluate(() => {
     const a = LIMA.api, s = a.S(); LIMA.settings.set('cycle', false);
     s.stage = 'adult'; s.sleeping = false; s.meta.first.on = false; s.owned.push('sofa', 'tv', 'bed');
     s.pause = { since: Date.now() }; s.room.where = 'salon'; a.render();
-    const d = a.ctx.getImageData(0, 0, 96, 72).data;
+    const d = a.view(0, 0, 96, 72).data;
     let glasses = 0, red = 0;
     for (let i = 0; i < d.length; i += 4) { if (d[i] === 21 && d[i + 1] === 21 && d[i + 2] === 31) glasses++; if (d[i] === 224 && d[i + 1] === 82 && d[i + 2] === 63) red++; }   // gafas y franjas rojas de la sombrilla
     s.pause = null; s.room.where = 'salon'; a.render();
@@ -752,7 +772,7 @@ test('playa: tumbado en la tumbona con gafas de sol y sin muebles', async () => 
 
 test('tele: apagada es estática y encendida se anima', async () => {
   const p = await fresh();
-  const grab = () => p.evaluate(() => { LIMA.api.render(); return Array.from(LIMA.api.ctx.getImageData(2, 12, 42, 26).data); });
+  const grab = () => p.evaluate(() => { LIMA.api.render(); return Array.from(LIMA.api.view(2, 12, 42, 26).data); });
   const setup = on => p.evaluate(on => {
     const a = LIMA.api, s = a.S(); LIMA.settings.set('cycle', false);
     s.stage = 'adult'; s.sleeping = false; s.meta.first.on = false; s.owned.push('tv', 'sofa'); s.room.where = 'salon'; s.room.tv = on; s.room.use = on ? 'tv' : 'sit';
@@ -854,7 +874,7 @@ test('temporada: 3 platos del evento disfrazan al Limagochi, se apunta en el ál
     const ev = LIMA.world.event(); out.event = !!ev && ev.id === 'navidad';
     if (!ev) return out;
     const f = LIMA.world.EVENT_FOODS.find(x => x.event === ev.id && x.cat === 'meal');
-    const count = () => { for (let i = 0; i < 12; i++) a.render(); const d = a.ctx.getImageData(0, 0, 96, 72).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 190 && d[i + 1] < 70 && d[i + 2] < 70) n++; return n; };
+    const count = () => { for (let i = 0; i < 12; i++) a.render(); const d = a.view(0, 0, 96, 72).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 190 && d[i + 1] < 70 && d[i + 2] < 70) n++; return n; };
     const before = count();
     for (let i = 0; i < 2; i++) { s.hunger = 30; s.sick = false; a.feed(f); }
     out.notYet = !LIMA.season.active(s) && s.season.n === 2;
