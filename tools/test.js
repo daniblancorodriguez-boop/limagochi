@@ -109,7 +109,7 @@ test('archivos: todo lo que usa la página está en la lista sin conexión', asy
 
 test('carga: arranca sin errores y con todos los módulos', async () => {
   const p = await fresh();
-  const miss = await p.evaluate(() => ['api', 'studio', 'kitchen', 'school', 'visit', 'backup', 'progress', 'voice', 'mini', 'mail', 'world', 'settings', 'forms'].filter(k => !LIMA[k]));
+  const miss = await p.evaluate(() => ['api', 'studio', 'kitchen', 'school', 'visit', 'backup', 'progress', 'voice', 'mini', 'mail', 'world', 'settings', 'forms', 'account'].filter(k => !LIMA[k]));
   eq(miss.join(','), '', 'módulos que faltan');
   eq(await p.evaluate(() => LIMA.api.S().stage), 'egg', 'una partida nueva empieza en huevo');
   noErrors(p);
@@ -401,6 +401,94 @@ test('nube: guardar, recuperar en otro móvil y aviso de conflicto', async () =>
   const c = await a.evaluate(() => LIMA.backup.cloudSave());
   ok(!c.ok && c.conflict, 'el móvil antiguo recibe el aviso en vez de pisar la copia');
   noErrors(a); noErrors(b);
+});
+
+/** Servidor de cuentas falso (Supabase) para las pruebas: usuarios, invitaciones, pedidos y partidas en memoria. */
+const SUPA = 'https://roqxpemulkyxnouxddqq.supabase.co';
+async function fakeSupabase(ctx, db) {
+  db = db || { users: {}, saves: {}, clock: 0, invites: { GRP00001: { kind: 'group', left: 2 }, ORD00001: { kind: 'order', left: 1, config: { name: 'Bobby', shell: 'galaxia' } } } };
+  await ctx.route(SUPA + '/**', async route => {
+    const q = route.request(), h = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST, PUT, OPTIONS', 'Content-Type': 'application/json' };
+    if (q.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: h });
+    const url = new (require("url").URL)(q.url()), b = JSON.parse(q.postData() || '{}'), send = (status, o) => route.fulfill({ status, headers: h, body: JSON.stringify(o) });
+    const pub = u => ({ username: u.name, role: 'player', plan: u.plan, custom: u.custom || {}, status: 'active' });
+    if (url.pathname === '/auth/v1/logout') return send(200, {});
+    if (url.pathname === '/auth/v1/token') { const n = String(b.refresh_token || '').replace('R-', ''); return db.users[n] ? send(200, { access_token: 'A-' + n, refresh_token: 'R-' + n, expires_in: 3600 }) : send(400, {}); }
+    if (url.pathname !== '/functions/v1/limagochi-app') return send(404, {});
+    if (b.action === 'join') {
+      const inv = db.invites[b.code];
+      if (b.consent !== true) return send(422, { error: 'Revisa los datos', fields: { consent: 'Necesitamos tu consentimiento para guardar tu partida.' } });
+      if (!/^[a-z0-9_.]{3,20}$/.test(b.username) || String(b.password).length < 8) return send(422, { error: 'Revisa los datos', fields: { username: 'Datos no válidos' } });
+      if (!inv || inv.left <= 0) return send(400, { error: 'Este enlace no es válido, ha caducado o ya se ha usado.' });
+      if (db.users[b.username]) return send(409, { error: 'Ese usuario ya existe', fields: { username: 'Ese usuario ya existe, elige otro.' } });
+      inv.left--; db.users[b.username] = { name: b.username, pw: b.password, plan: inv.kind === 'order' ? 'custom' : 'basic', custom: inv.config };
+      return send(200, { ok: true, order: inv.kind === 'order' });
+    }
+    if (b.action === 'login') {
+      const u = db.users[b.username];
+      if (!u || u.pw !== b.password) return send(401, { error: 'Usuario o contraseña incorrectos.' });
+      if (u.suspended) return send(403, { error: 'Cuenta suspendida', status: 'suspended' });
+      return send(200, { session: { access_token: 'A-' + u.name, refresh_token: 'R-' + u.name, expires_in: 3600 }, profile: pub(u) });
+    }
+    if (b.action === 'recover') return send(200, { message: 'Si tu cuenta tiene un email de recuperación, te hemos enviado un enlace.' });
+    const u = db.users[String(q.headers().authorization || '').replace('Bearer A-', '')];
+    if (!u) return send(401, { error: 'Sesión no válida' });
+    if (u.suspended) return send(403, { error: 'Cuenta suspendida', status: 'suspended' });
+    if (b.action === 'save_get') return send(200, { save: db.saves[u.name] || null });
+    if (b.action === 'save_put') { db.clock += 5000; db.saves[u.name] = { data: b.data, updated_at: new Date(1.8e12 + db.clock).toISOString() }; return send(200, { ok: true, updated_at: db.saves[u.name].updated_at }); }
+    if (b.action === 'claim') {
+      const inv = db.invites[b.code];
+      if (!inv || inv.left <= 0) return send(400, { error: 'Este enlace no es válido, ha caducado o ya se ha usado.' });
+      if (inv.kind !== 'order') return send(400, { error: 'Este enlace no es de un pedido.' });
+      inv.left--; u.plan = 'custom'; u.custom = inv.config;
+      return send(200, { ok: true, profile: pub(u) });
+    }
+    if (b.action === 'delete_account') { delete db.users[u.name]; delete db.saves[u.name]; return send(200, { ok: true }); }
+    return send(400, { error: 'Acción desconocida' });
+  });
+  return db;
+}
+
+test('cuentas: invitación, entrar, partida en la cuenta, conflicto y pedido a medida', async () => {
+  const a = await fresh(), b = await fresh(), c = await fresh();
+  const db = await fakeSupabase(a.context());
+  await fakeSupabase(b.context(), db); await fakeSupabase(c.context(), db);
+  ok(await a.evaluate(() => LIMA.account.available()), 'las cuentas están configuradas');
+  const J = (code, o = {}) => ({ code, username: 'javi_g', password: 'clave1234', email: '', consent: true, ...o });
+  ok(!(await a.evaluate(j => LIMA.account.join(j), J('GRP00001', { consent: false }))).ok, 'sin consentimiento no se crea la cuenta');
+  ok(!(await a.evaluate(j => LIMA.account.join(j), J('NOEXISTE1'))).ok, 'un código inventado se rechaza');
+  const r = await a.evaluate(j => LIMA.account.join(j), J('https://x.github.io/limagochi/#invitacion=GRP00001'));
+  ok(r.ok && !r.order, 'se crea la cuenta con el enlace pegado entero');
+  eq(await a.evaluate(() => LIMA.account.state().username), 'javi_g', 'queda con la sesión iniciada');
+  ok(!(await b.evaluate(j => LIMA.account.join(j), J('GRP00001'))).ok, 'el usuario ya existe');
+
+  await a.evaluate(() => { const s = LIMA.api.S(); s.stage = 'adult'; s.form = 'flor'; s.lp = 777; });
+  ok((await a.evaluate(() => LIMA.account.push(true))).ok, 'la partida se sube a la cuenta');
+  eq(db.saves.javi_g.data.save.stage, 'adult', 'el servidor tiene la partida');
+
+  ok(!(await b.evaluate(() => LIMA.account.login('javi_g', 'mala'))).ok, 'contraseña incorrecta');
+  ok((await b.evaluate(() => LIMA.account.login('javi_g', 'clave1234'))).ok, 'entra en otro móvil');
+  eq(await b.evaluate(() => LIMA.account.sync()), 'restored', 'un móvil con huevo recupera la partida de la cuenta');
+  ok(await b.evaluate(() => LIMA.api.S().stage === 'adult' && LIMA.api.S().lp >= 777), 'trae etapa y monedas');
+  ok((await b.evaluate(() => LIMA.account.push(false))).ok, 'el segundo móvil guarda sin conflicto');
+  const k = await a.evaluate(() => LIMA.account.push(false));
+  ok(!k.ok && k.conflict, 'el primer móvil recibe el aviso en vez de pisar la partida');
+
+  const o = await a.evaluate(() => LIMA.account.claim('https://x.github.io/limagochi/#pedido=ORD00001'));
+  ok(o.ok, 'canjea el pedido a medida');
+  eq(await a.evaluate(() => LIMA.account.state().plan), 'custom', 'pasa a plan a medida');
+  eq(await a.evaluate(() => LIMA.account.custom().shell), 'galaxia', 'trae la configuración del pedido');
+  ok(!(await a.evaluate(() => LIMA.account.claim('ORD00001'))).ok, 'el enlace de pedido solo vale una vez');
+
+  await c.evaluate(() => { location.hash = '#invitacion=GRP00001'; });
+  await c.waitForFunction(() => /Crear cuenta/.test(document.querySelector('#panel').textContent));
+  eq(await c.evaluate(() => document.querySelector('#panel input').value), 'GRP00001', 'el enlace rellena el código');
+  eq(await c.evaluate(() => location.hash), '', 'el enlace se borra de la barra');
+
+  db.users.javi_g.suspended = true;
+  const s = await b.evaluate(() => { LIMA.account.logout(); return LIMA.account.login('javi_g', 'clave1234'); });
+  ok(!s.ok && /suspendida/.test(s.msg), 'una cuenta suspendida no entra');
+  noErrors(a); noErrors(b); noErrors(c);
 });
 
 test('tienda: se puede comprar en todas las secciones', async () => {

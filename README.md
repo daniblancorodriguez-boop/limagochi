@@ -107,7 +107,7 @@ Mira `worker/README.md`: el servidor de avisos también funciona gratis como Clo
 
 ## v3.25.1
 - En el cole o el trabajo ya no enferma (tampoco por el aviso de «va a crecer» ni por la vejez); si estaba enfermo al salir, se cura.
-- Pruebas automáticas: `npm test` (`tools/test.js`) abre el juego en un navegador sin pantalla y comprueba 26 escenarios: una vida entera cuidada y otra abandonada, comida y café, recetas, colegio, trabajo, horarios, descanso, huevo nuevo, guardado y partidas antiguas, regalos, copia en la nube, tienda y todas las pantallas. Se ejecutan también en GitHub en cada subida.
+- Pruebas automáticas: `npm test` (`tools/test.js`) abre el juego en un navegador sin pantalla y comprueba 27 escenarios: una vida entera cuidada y otra abandonada, comida y café, recetas, colegio, trabajo, horarios, descanso, huevo nuevo, guardado y partidas antiguas, regalos, copia en la nube, tienda y todas las pantallas. Se ejecutan también en GitHub en cada subida.
 
 ## v3.26.0 · equilibrio de la economía
 - Vida adulta de 12 a **16 días** (vida total ≈ 22 días).
@@ -141,6 +141,14 @@ Mira `worker/README.md`: el servidor de avisos también funciona gratis como Clo
 
 ## v3.38.7 · regalos de carcasa
 - Los regalos especiales también pueden traer las carcasas Sakura y Navidad (`skin_sakura`, `skin_navidad`).
+
+## v3.50.0 · cuentas (opcional)
+- Nuevo `docs/account.js` y entrada **Ajustes › 👤 Mi cuenta**. Sin cuenta se juega como siempre; la cuenta añade partida en internet entre móviles y el Limagochi «a medida».
+- Servidor: proyecto Supabase `comprapp`, tablas con prefijo `lg_` (`lg_profiles`, `lg_invites`, `lg_orders`, `lg_saves`, `lg_payments`) con RLS activado y sin políticas (solo las funciones, con la clave de servicio, las tocan) y las funciones `limagochi-app` (jugadores) y `limagochi-admin` (panel del dueño). Usuario + contraseña; el email de recuperación es opcional (los usuarios sin email usan un correo interno `@limagochi.local`).
+- Enlaces: `#invitacion=CÓDIGO` (varios usos, con tope y caducidad opcionales, el dueño puede desactivarlos) y `#pedido=CÓDIGO` (un solo uso, 30 días, lleva la configuración del pedido a medida). Recuperación: `#access_token=…&type=recovery`.
+- Partida en la cuenta: al entrar sube la local, recupera la de la cuenta si el móvil tiene un huevo, o pregunta cuál conservar; copia automática cada 6 h y aviso si otro móvil guardó algo más reciente. Los jugadores sin cuenta no cambian.
+- Pendiente: aplicar al juego la configuración del pedido (`L.custom.apply`), panel de administración en la web y envío de email de recuperación (necesita SMTP propio en Supabase).
+- `config.js` lleva la URL y la clave pública del proyecto (`LIMA.CONFIG.account`). `npm test` simula el servidor de cuentas.
 
 ## v3.49.2 · versión en pantalla
 - La versión del software (`v3.49.2`) se muestra arriba de la pantalla. Se define en `docs/version.js` y `npm test` comprueba que coincida con la de `sw.js`.

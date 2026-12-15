@@ -236,6 +236,7 @@ function openSettings(back) {
   nodes.push(
     a.btn(`🏖️ Vacaciones${a.S().pause ? ' (volver)' : ' (detener el tiempo)'}`, () => { a.closePanel(); a.startVacation(); }),
     a.btn(standalone() ? '📲 App instalada ✓' : '📲 Instalar como app', install, '', standalone()),
+    a.btn(`👤 Mi cuenta${L.account && L.account.state() ? ': ' + L.account.state().username : ''} ›`, () => L.account.open(() => openSettings(back))),
     a.p('Copia de seguridad'),
     a.btn(`☁️ Copia en la nube: ${L.settings.get('cloud') ? 'SÍ · ' + ago(L.settings.get('cloudAt')) : 'NO'}`, () => openCloud(back)),
     a.row(a.btn('💾 Exportar', exportFile), a.btn('📤 Compartir', shareFile)),
