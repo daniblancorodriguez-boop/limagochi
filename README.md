@@ -142,6 +142,9 @@ Mira `worker/README.md`: el servidor de avisos también funciona gratis como Clo
 ## v3.38.7 · regalos de carcasa
 - Los regalos especiales también pueden traer las carcasas Sakura y Navidad (`skin_sakura`, `skin_navidad`).
 
+## v3.51.1 · panel en el móvil
+- En pantallas estrechas las tablas del panel de administración se muestran como tarjetas, sin desplazamiento lateral.
+
 ## v3.51.0 · panel de administración
 - Nueva página `docs/admin.html` (`/limagochi/admin.html`, también desde Ajustes › Mi cuenta si eres administrador). Se entra con la cuenta de administrador y todo lo que hace pasa por la función `limagochi-admin`, que comprueba el rol en el servidor.
 - **Usuarios:** buscar, dar de baja / alta, cambiar plan, restablecer contraseña (genera una temporal) y borrar.

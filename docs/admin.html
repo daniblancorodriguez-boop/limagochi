@@ -53,6 +53,15 @@ td.acts>*{margin:2px 3px 2px 0}
 .login{max-width:340px;margin:12vh auto;padding:0 16px}
 .err{color:var(--bad);min-height:20px;font-size:13px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (max-width:700px){
+  table{min-width:0}table,thead,tbody,tr,td{display:block}thead{display:none}
+  tr{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:4px 10px}
+  td{border:0;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;text-align:right}
+  td::before{content:attr(data-label);color:var(--mut);font-size:12px;text-align:left;flex:none}
+  td:empty{display:none}
+  td.acts{justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:4px;padding-top:8px}
+  td.acts::before{display:none}
+}
 </style>
 </head>
 <body>
@@ -205,9 +214,12 @@ async function addPayment(f) {
 }
 
 /* --------------------------------- vistas -------------------------------- */
-const table = (head, rows, empty) => rows.length
-  ? h('div', { class: 'tw' }, h('table', {}, h('thead', {}, h('tr', {}, head.map(t => h('th', {}, t)))), h('tbody', {}, rows)))
-  : h('div', { class: 'empty' }, empty);
+const table = (head, rows, empty) => {
+  rows.forEach(r => [...r.children].forEach((c, i) => c.setAttribute('data-label', head[i] || '')));
+  return rows.length
+    ? h('div', { class: 'tw' }, h('table', {}, h('thead', {}, h('tr', {}, head.map(t => h('th', {}, t)))), h('tbody', {}, rows)))
+    : h('div', { class: 'empty' }, empty);
+};
 const field = (label, el, cls) => h('label', { class: cls || '' }, label, el);
 
 function viewUsers() {
