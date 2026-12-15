@@ -142,6 +142,10 @@ Mira `worker/README.md`: el servidor de avisos también funciona gratis como Clo
 ## v3.38.7 · regalos de carcasa
 - Los regalos especiales también pueden traer las carcasas Sakura y Navidad (`skin_sakura`, `skin_navidad`).
 
+## v3.50.1 · cuentas: avisos visibles y email aparte
+- Los avisos de las pantallas de cuenta se ven dentro del panel (antes quedaban tapados por el panel de pantalla completa y parecía que «no hacía nada»).
+- El acceso usa siempre un correo interno (`usuario@limagochi.local`); el email del jugador se guarda aparte (`lg_profiles.recovery_email`) solo para recuperar la contraseña. Así no choca con otras apps que comparten el proyecto de Supabase (con el email real daba «ya está en uso»). El envío del correo de recuperación necesita el secreto `RESEND_API_KEY` en las funciones.
+
 ## v3.50.0 · cuentas (opcional)
 - Nuevo `docs/account.js` y entrada **Ajustes › 👤 Mi cuenta**. Sin cuenta se juega como siempre; la cuenta añade partida en internet entre móviles y el Limagochi «a medida».
 - Servidor: proyecto Supabase `comprapp`, tablas con prefijo `lg_` (`lg_profiles`, `lg_invites`, `lg_orders`, `lg_saves`, `lg_payments`) con RLS activado y sin políticas (solo las funciones, con la clave de servicio, las tocan) y las funciones `limagochi-app` (jugadores) y `limagochi-admin` (panel del dueño). Usuario + contraseña; el email de recuperación es opcional (los usuarios sin email usan un correo interno `@limagochi.local`).

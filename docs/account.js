@@ -28,6 +28,22 @@ const codeFrom = t => { const m = String(t || '').match(/(?:invitacion|pedido)=(
 const validCode = c => /^[A-Z0-9]{6,12}$/.test(c);
 const ago = ts => { if (!ts) return 'nunca'; const m = Math.round((Date.now() - ts) / 60000); return m < 2 ? 'ahora mismo' : m < 90 ? `hace ${m} min` : m < 2880 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`; };
 
+/** Aviso visible: sale arriba de la pantalla y, si hay un panel abierto, en una línea fija dentro del panel
+    (el aviso de arriba queda tapado por los paneles de pantalla completa). */
+function say(text, ms = 5000) {
+  const a = A();
+  a.setMsg(text, ms);
+  const panel = document.getElementById('panel');
+  if (!panel || panel.hidden) return;
+  let st = panel.querySelector('.acct-st');
+  if (!st) {
+    st = a.p(''); st.className = 'acct-st';
+    st.style.cssText = 'position:sticky;top:0;z-index:2;background:var(--lcd);padding:3px 2px;border-bottom:1px solid var(--ink)';
+    panel.prepend(st);
+  }
+  st.textContent = text;
+}
+
 /* ------------------------------- red ------------------------------------ */
 async function token() {
   if (!sess) return null;
@@ -122,11 +138,11 @@ async function push(force) {
 
 function restoreFrom(save) {
   const a = A(), res = L.backup.importText(JSON.stringify(save.data));
-  if (!res.ok) { a.setMsg(res.msg, 4500); return false; }
+  if (!res.ok) { say(res.msg, 4500); return false; }
   if (sess) { sess.at = Date.parse(save.updated_at) || Date.now(); sess.last = Date.now(); persist(); }
   note = '';
   a.closePanel(); a.render(); applyCustom();
-  a.setMsg('✅ Partida recuperada de tu cuenta', 4500);
+  say('✅ Partida recuperada de tu cuenta', 4500);
   return true;
 }
 
@@ -140,8 +156,8 @@ async function pull() {
 /** Justo después de entrar: sube la partida, o recupera la de la cuenta, o pregunta cuál conservar. */
 async function initialSync(back) {
   const a = A(), g = await call('save_get', {}, true);
-  if (g.status !== 200) { a.setMsg(g.error || 'No se pudo comprobar la copia de tu cuenta', 4500); return 'error'; }
-  if (!g.save || !g.save.data) { const r = await push(true); a.setMsg(r.msg, 4000); return 'uploaded'; }
+  if (g.status !== 200) { say(g.error || 'No se pudo comprobar la copia de tu cuenta', 4500); return 'error'; }
+  if (!g.save || !g.save.data) { const r = await push(true); say(r.msg, 4000); return 'uploaded'; }
   if (a.S().stage === 'egg') { restoreFrom(g.save); return 'restored'; }
   const remote = g.save.data.save || {}, when = new Date(g.save.updated_at).toLocaleString('es-ES');
   a.openPanel([
@@ -149,7 +165,7 @@ async function initialSync(back) {
     a.p(`En la cuenta: ${remote.stage || '?'} · ${when}`),
     a.p(`En este móvil: ${a.S().stage}`),
     a.btn('☁️ Usar la de la cuenta', () => { if (restoreFrom(g.save)) open(back); }),
-    a.btn('📱 Usar la de este móvil', async () => { if (!confirm('La partida de la cuenta se sustituirá por la de este móvil. ¿Seguro?')) return; const r = await push(true); a.setMsg(r.msg, 4000); open(back); }, 'ghost')
+    a.btn('📱 Usar la de este móvil', async () => { if (!confirm('La partida de la cuenta se sustituirá por la de este móvil. ¿Seguro?')) return; const r = await push(true); say(r.msg, 4000); open(back); }, 'ghost')
   ], { full: true });
   return 'ask';
 }
@@ -194,15 +210,15 @@ function openLogin(back) {
   a.openPanel([
     a.p('👤 Entrar'), u, pw,
     a.btn('Entrar', async () => {
-      a.setMsg('Entrando…', 2500);
+      say('Entrando…', 2500);
       const r = await login(u.value, pw.value);
-      if (!r.ok) { a.setMsg(r.msg, 4500); return; }
+      if (!r.ok) { say(r.msg, 4500); return; }
       await afterAuth(back);
     }),
     a.btn('¿Olvidaste la contraseña?', async () => {
-      if (!u.value.trim()) { a.setMsg('Escribe primero tu usuario', 3500); return; }
+      if (!u.value.trim()) { say('Escribe primero tu usuario', 3500); return; }
       const r = await call('recover', { username: u.value });
-      a.setMsg(r.message || r.error || 'No se pudo enviar', 8000);
+      say(r.message || r.error || 'No se pudo enviar', 8000);
     }, 'ghost'),
     a.btn('Atrás', () => open(back), 'ghost')
   ], { full: true });
@@ -219,11 +235,11 @@ function openJoin(back, code) {
     a.p('🎟️ Crear cuenta'), c, u, pw, em, cons,
     a.p('Sin email no podrás recuperar la contraseña tú solo.'),
     a.btn('Crear cuenta', async () => {
-      a.setMsg('Creando tu cuenta…', 3000);
+      say('Creando tu cuenta…', 3000);
       const r = await join({ code: c.value, username: u.value, password: pw.value, email: em.value, consent });
-      if (!r.ok) { a.setMsg(r.msg, 5000); return; }
+      if (!r.ok) { say(r.msg, 5000); return; }
       if (r.order) applyCustom();
-      a.setMsg(r.order ? '🎁 ¡Cuenta creada con tu pedido a medida!' : '✅ Cuenta creada', 4500);
+      say(r.order ? '🎁 ¡Cuenta creada con tu pedido a medida!' : '✅ Cuenta creada', 4500);
       await afterAuth(back);
     }),
     a.btn('Atrás', () => open(back), 'ghost')
@@ -234,24 +250,24 @@ function openAccount(back) {
   const a = A(), p = sess.profile, o = field({ ph: 'Código o enlace de pedido', max: 120 });
   const nodes = [a.p(`👤 ${p.username}`), a.p(`Plan ${PLAN[p.plan] || p.plan}`), a.p(`Última copia: ${ago(sess.last)}. Se guarda sola cada 6 h con la app abierta.`)];
   if (note === 'otro') nodes.push(a.p('⚠️ La cuenta tiene una partida más reciente de otro móvil: la copia automática está en pausa.'),
-    a.btn('Usar ESTE móvil como principal', async () => { if (!confirm('La partida de la cuenta se sustituirá por la de este móvil. ¿Seguro?')) return; const r = await push(true); a.setMsg(r.msg, 4000); open(back); }));
+    a.btn('Usar ESTE móvil como principal', async () => { if (!confirm('La partida de la cuenta se sustituirá por la de este móvil. ¿Seguro?')) return; const r = await push(true); say(r.msg, 4000); open(back); }));
   nodes.push(
     a.row(
-      a.btn('☁️ Guardar ahora', async () => { const r = await push(false); a.setMsg(r.msg, 4000); open(back); }),
+      a.btn('☁️ Guardar ahora', async () => { const r = await push(false); say(r.msg, 4000); open(back); }),
       a.btn('📥 Recuperar', async () => {
         const r = await pull();
-        if (!r.ok) { a.setMsg(r.msg, 4000); return; }
+        if (!r.ok) { say(r.msg, 4000); return; }
         if (!confirm(`Hay una copia de ${new Date(r.save.updated_at).toLocaleString('es-ES')}. Reemplazará la partida de este móvil. ¿Continuar?`)) return;
         if (restoreFrom(r.save)) open(back);
       })
     ),
     a.p('¿Tienes un enlace de pedido a medida?'), o,
-    a.btn('🎁 Canjear pedido', async () => { const r = await claim(o.value); a.setMsg(r.msg, 5000); if (r.ok) open(back); }),
-    a.btn('Salir', () => { logout(); a.setMsg('Has salido de tu cuenta', 3000); open(back); }, 'ghost'),
+    a.btn('🎁 Canjear pedido', async () => { const r = await claim(o.value); say(r.msg, 5000); if (r.ok) open(back); }),
+    a.btn('Salir', () => { logout(); say('Has salido de tu cuenta', 3000); open(back); }, 'ghost'),
     a.btn('Borrar mi cuenta', async () => {
       if (!confirm('Se borrarán tu cuenta y tu copia en internet. La partida de este móvil NO se borra. ¿Seguro?')) return;
       const r = await call('delete_account', {}, true);
-      if (r.ok) { sess = null; persist(); a.setMsg('Cuenta borrada', 4000); open(back); } else a.setMsg(r.error || 'No se pudo borrar', 4500);
+      if (r.ok) { sess = null; persist(); say('Cuenta borrada', 4000); open(back); } else say(r.error || 'No se pudo borrar', 4500);
     }, 'ghost'),
     a.btn('Atrás', back || a.closePanel, 'ghost')
   );
@@ -263,11 +279,11 @@ function openNewPassword(tk) {
   a.openPanel([
     a.p('🔑 Contraseña nueva'), pw,
     a.btn('Guardar contraseña', async () => {
-      if (pw.value.length < 8) { a.setMsg('Mínimo 8 caracteres', 3500); return; }
+      if (pw.value.length < 8) { say('Mínimo 8 caracteres', 3500); return; }
       try {
         const r = await fetch(`${c.url}/auth/v1/user`, { method: 'PUT', headers: { 'Content-Type': 'application/json', apikey: c.key, Authorization: 'Bearer ' + tk }, body: JSON.stringify({ password: pw.value }) });
-        if (r.ok) { a.setMsg('✅ Contraseña cambiada. Ya puedes entrar.', 5000); openLogin(null); } else a.setMsg('El enlace ha caducado: pide otro', 5000);
-      } catch { a.setMsg('Sin conexión', 3500); }
+        if (r.ok) { say('✅ Contraseña cambiada. Ya puedes entrar.', 5000); openLogin(null); } else say('El enlace ha caducado: pide otro', 5000);
+      } catch { say('Sin conexión', 3500); }
     }),
     a.btn('Cancelar', a.closePanel, 'ghost')
   ], { full: true });
@@ -283,9 +299,9 @@ function checkHash() {
     clean();
     const code = norm(m[2]), isOrder = m[1].toLowerCase() === 'pedido';
     if (!sess) { openJoin(null, code); return; }
-    if (!isOrder) { a.setMsg('Ya tienes una cuenta: entra en Ajustes › Mi cuenta', 5000); return; }
+    if (!isOrder) { say('Ya tienes una cuenta: entra en Ajustes › Mi cuenta', 5000); return; }
     a.openPanel([a.p('🎁 Tienes un pedido a medida'), a.p('¿Quieres añadirlo a tu cuenta?'),
-      a.row(a.btn('Canjear', async () => { const r = await claim(code); a.setMsg(r.msg, 5000); a.closePanel(); }), a.btn('Ahora no', a.closePanel, 'ghost'))]);
+      a.row(a.btn('Canjear', async () => { const r = await claim(code); say(r.msg, 5000); a.closePanel(); }), a.btn('Ahora no', a.closePanel, 'ghost'))]);
     return;
   }
   if (/^#.*type=recovery/.test(h)) {

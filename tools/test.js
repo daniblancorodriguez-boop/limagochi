@@ -484,6 +484,8 @@ test('cuentas: invitación, entrar, partida en la cuenta, conflicto y pedido a m
   await c.waitForFunction(() => /Crear cuenta/.test(document.querySelector('#panel').textContent));
   eq(await c.evaluate(() => document.querySelector('#panel input').value), 'GRP00001', 'el enlace rellena el código');
   eq(await c.evaluate(() => location.hash), '', 'el enlace se borra de la barra');
+  await c.evaluate(() => [...document.querySelectorAll('#panel button')].find(x => x.textContent === 'Crear cuenta').click());
+  await c.waitForFunction(() => /consentimiento/.test((document.querySelector('#panel .acct-st') || {}).textContent || ''));
 
   db.users.javi_g.suspended = true;
   const s = await b.evaluate(() => { LIMA.account.logout(); return LIMA.account.login('javi_g', 'clave1234'); });
