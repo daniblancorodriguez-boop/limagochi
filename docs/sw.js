@@ -4,7 +4,7 @@
    · Web Push: muestra el aviso salvo que la app esté a la vista.
    · Al tocar un aviso enfoca (o abre) la app.
    ========================================================================== */
-const VERSION = 'limagochi-v3.54.0';
+const VERSION = 'limagochi-v3.55.0';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.json',
   'version.js', 'hd.js', 'hd/limita.png', 'hd/items.png', 'sprites.js', 'items.js', 'config.js', 'audio.js', 'world.js', 'notify.js', 'bugs.js', 'forms2.js', 'sumo.js', 'faces.js', 'skins.js', 'fondos.js', 'navidad.js', 'season.js', 'progress.js', 'guide.js', 'backup.js', 'account.js', 'custom.js', 'lib/qrcode.js', 'mail.js', 'visit.js', 'minigames.js', 'games2.js', 'arcade.js', 'robodog_frames.js', 'robodog.js', 'studio.js', 'kitchen.js', 'school.js', 'voice.js', 'first.js', 'glyphs_map.js', 'glyphs.js', 'game.js',

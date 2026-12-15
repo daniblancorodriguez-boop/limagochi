@@ -344,3 +344,7 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - Cada objeto HD ocupa **exactamente el mismo hueco** que el clásico (3 px de dibujo por unidad lógica, pintados a 2 px del búfer), así que posiciones, solapes (el sofá y la cama tapan a la mascota) y colisiones no cambian.
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
+
+## v3.55.0 · cocina y cacas en HD
+- Con **Gráficos HD**: encimera, nevera (básica y mejorada) que **se abre** al tocarla (la puerta gira y se ve la comida; el menú sale 0,65 s después), fogón con **llamas y olla humeante** mientras cocina, cafetera que **prepara el café** (el café cae y sube en la jarra, con vapor, ~3 s al pedir una taza) y las **cacas** con moscas que revolotean.
+- `tools/hd/props.py` dibuja estos objetos a su tamaño exacto; `tools/build_hd_items.py` los mete en `docs/hd/items.png` (`LIMA.HDI`, mismas claves `k_*` y `poop`). `api.drawProp(id, variante, x, y)` los pinta y devuelve `false` si no hay HD (entonces se dibuja el clásico).

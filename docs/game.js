@@ -1326,6 +1326,7 @@ function drawWallpaper(over) {                          // over: dibujado encima
 }
 
 function drawPoop(x, y, frame) {
+  if (drawProp('poop', frame ? 1 : 0, x - 0.5, y - 4)) return;
   R1(x + 3, y, 1, 1, C.poop); R1(x + 2, y + 1, 3, 1, C.poop); R1(x + 1, y + 2, 5, 1, C.poop); R1(x, y + 3, 7, 1, C.poop);
   R1(x + 1, y - 3 - frame, 1, 2, C.dark); R1(x + 5, y - 2 + frame, 1, 2, C.dark);
 }
@@ -1619,6 +1620,11 @@ function hdItem(id) {                                                       // o
   const d = hdOn && L.HDI && L.HDI.items[id]; if (!d) return null;
   const im = HDIIMG || (HDIIMG = Object.assign(new Image(), { src: L.HDI.sheet }));
   return im.complete && im.naturalWidth ? { m: d, im } : null;
+}
+/** Objeto HD suelto (cocina, cacas…) en coordenadas lógicas. Devuelve false si no hay HD (el llamador dibuja el clásico). */
+function drawProp(id, v, x, y) {
+  const h = hdItem(id); if (!h) return false;
+  const m = h.m, q = m.v[v] || m.v[0]; g.drawImage(h.im, q[0], q[1], m.w, m.h, x, y, m.w / 3, m.h / 3); return true;
 }
 function drawItem(id, x, y, variant = 0, fromRow = 0) {
   const hd = hdItem(id);
@@ -2386,7 +2392,7 @@ function sim(min, fromTs) {
 
 L.drawItem = drawItem;
 L.api = { lazy, lazyNo, petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
-  ctx: g, view: (x, y, w, h) => { sctx.drawImage(draw, 0, 0, 96, 72); return sctx.getImageData(x, y, w, h); }, W, H, colors: C, S: () => state, setMsg, fx, peek, hud, reward, render, canPlay,
+  ctx: g, drawProp, hdOn: () => hdOn, view: (x, y, w, h) => { sctx.drawImage(draw, 0, 0, 96, 72); return sctx.getImageData(x, y, w, h); }, W, H, colors: C, S: () => state, setMsg, fx, peek, hud, reward, render, canPlay,
   openPanel, closePanel, p, btn, row, line, clamp, rand, save: Store.save, sound: Sound, drawSprite, petRows,
   tint, isQuiet: () => quiet, startVacation, showered, drawHeart, getSave: () => JSON.stringify(state), replaceState,
   sim, newEgg, CFG,

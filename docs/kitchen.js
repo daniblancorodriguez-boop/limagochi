@@ -187,6 +187,7 @@ function drink(kind) {
   s.discipline = clamp(s.discipline - 3 * (1 - lv / 150));
   if (latte) { s.happy = clamp(s.happy + 5); s.weight = clamp(s.weight + 0.4, 0, 99); }
   c.n++; c.buff += night ? 360 : 180;
+  FX.coffee = Date.now();
   L.studio.xp('cooking', 0.5, true);
   let msg = latte ? '☕ Café con leche: +energía y +felicidad' : '☕ Café solo: ¡+energía!';
   if (night) msg += ' · de noche le quitará el sueño';
@@ -258,7 +259,7 @@ function basicBasket() {
 }
 
 function open(id) {
-  if (id === 'k_fridge') { A().openFeed(); return; }
+  if (id === 'k_fridge') { if (A().drawProp && A().hdOn()) { FX.fridge = Date.now(); A().render(); setTimeout(() => A().openFeed(), 650); } else A().openFeed(); return; }
   if (id === 'k_stove') { openStove(); return; }
   if (id === 'k_coffee') openCoffee();
 }
@@ -280,7 +281,23 @@ function drawBack() {
   put(60, 4, 14, 12, '#6b4a1f'); put(61, 5, 12, 10, '#bfe6ff'); put(66, 5, 1, 10, '#6b4a1f'); put(61, 10, 12, 1, '#6b4a1f');   // ventana
   put(30, 6, 8, 8, '#fff'); put(31, 7, 6, 6, '#fff8e6'); put(34, 8, 1, 3, '#2a2433'); put(34, 10, 2, 1, '#2a2433');          // reloj
 }
+const FX = { fridge: 0, coffee: 0 };                                       // animaciones HD: puerta de la nevera y café saliendo
+function drawItemsHD(now) {
+  const a = A(), k = K(), cooking = !!k.cook;
+  if (!a.drawProp('k_counter', 0, 13, 16)) return false;
+  if (owns('fridge2')) a.drawProp('k_fridge2', now - FX.fridge < 650 ? 1 : 0, 1, 3);
+  else a.drawProp('k_fridge1', now - FX.fridge < 650 ? 1 : 0, 2, 9);
+  if (owns('stove')) a.drawProp('k_stove', cooking ? 1 + Math.floor(now / 150) % 4 : 0, 16, 5);
+  else { put(34, 28, 22, 4, '#bfc6cf'); put(36, 26, 18, 2, '#aab4be'); }
+  if (owns('coffee')) {
+    const p = (now - FX.coffee) / 3200;
+    a.drawProp('k_coffee', p >= 0 && p < 1 ? 1 + Math.floor(p * 4) : 0, 36, 7);
+    put(80, 17, 2, 2, S().talent && K().cof.buff > 0 ? '#ff5a4a' : '#7bd88f');
+  }
+  return true;
+}
 function drawItems(now) {
+  if (drawItemsHD(now)) return;
   const s = S(), k = K(), cooking = !!k.cook;
   // encimera
   put(26, 32, 70, 4, '#8a8f99'); put(26, 36, 70, 12, '#c98f4a'); put(26, 36, 70, 1, '#a8713a');
