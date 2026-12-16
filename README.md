@@ -396,3 +396,6 @@ Con «Gráficos HD (beta)» el jardín también se redibuja: manzano (brote, jov
 ## v3.55.0 · cocina y cacas en HD
 - Con **Gráficos HD**: encimera, nevera (básica y mejorada) que **se abre** al tocarla (la puerta gira y se ve la comida; el menú sale 0,65 s después), fogón con **llamas y olla humeante** mientras cocina, cafetera que **prepara el café** (el café cae y sube en la jarra, con vapor, ~3 s al pedir una taza) y las **cacas** con moscas que revolotean.
 - `tools/hd/props.py` dibuja estos objetos a su tamaño exacto; `tools/build_hd_items.py` los mete en `docs/hd/items.png` (`LIMA.HDI`, mismas claves `k_*` y `poop`). `api.drawProp(id, variante, x, y)` los pinta y devuelve `false` si no hay HD (entonces se dibuja el clásico).
+
+### v3.67.2 – Gorros a medida
+Los gorros y accesorios de cabeza de los 5 eventos (Noel, bruja, Cupido, flores, paja) son más pequeños, proporcionales al cuerpo y se apoyan en la cabeza en lugar de flotar encima.

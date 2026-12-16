@@ -153,7 +153,7 @@ function hat(g, evId, spriteX, bodyTopY) {
 /* gorro de Papá Noel en HD: cono rojo con la punta caída, pompón y ribete de piel (cx = centro, ty = coronilla; unidades lógicas) */
 function santaHD(g, cx, ty, flip, k = 1) {
   const f = flip ? -1 : 1, X = d => cx + d * f;
-  g.save(); g.translate(cx, ty); g.scale(k, k); g.translate(-cx, -ty);
+  g.save(); g.translate(cx, ty); g.scale(k, k * 0.78); g.translate(-cx, -ty);
   g.fillStyle = '#b02020'; g.beginPath(); g.moveTo(X(-4.8), ty + 0.3); g.quadraticCurveTo(X(-5.2), ty - 6, X(0.5), ty - 7.2); g.quadraticCurveTo(X(5.2), ty - 7.6, X(7), ty - 3); g.lineTo(X(5), ty + 0.3); g.closePath(); g.fill();
   g.fillStyle = '#e0392f'; g.beginPath(); g.moveTo(X(-4.4), ty + 0.1); g.quadraticCurveTo(X(-4.8), ty - 5.6, X(0.2), ty - 6.7); g.quadraticCurveTo(X(3.6), ty - 7, X(4.6), ty - 3.6); g.lineTo(X(3), ty + 0.1); g.closePath(); g.fill();
   g.fillStyle = '#f26a5a'; g.beginPath(); g.moveTo(X(-3.6), ty - 0.6); g.quadraticCurveTo(X(-3.8), ty - 4.6, X(-0.8), ty - 5.8); g.quadraticCurveTo(X(-2.8), ty - 4, X(-2.6), ty - 0.6); g.closePath(); g.fill();
@@ -166,10 +166,10 @@ function santaHD(g, cx, ty, flip, k = 1) {
 
 /* gorros HD de cada evento (cx = centro, ty = coronilla, w = ancho del cuerpo; unidades lógicas) */
 function headHD(g, ev, cx, ty, w, flip) {
-  const f = flip ? -1 : 1, k = Math.max(0.7, Math.min(1.35, w / 13));
-  g.save(); g.translate(cx, ty); g.scale(k, k);
+  const f = flip ? -1 : 1, k = Math.max(0.55, Math.min(1.05, w / 17));
+  g.save(); g.translate(cx, ty + (ev === 'navidad' ? 0 : 1.7 * k)); g.scale(k, k);
   const X = d => d * f, el = (x, y, rx, ry, c, rot = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(X(x), y, rx, ry, rot * f, 0, 7); g.fill(); };
-  if (ev === 'navidad') { g.restore(); santaHD(g, cx, ty + 0.8 * k, flip, k); return; }
+  if (ev === 'navidad') { g.restore(); santaHD(g, cx, ty + 2.2 * k, flip, k); return; }
   if (ev === 'halloween') {
     el(0, 0.6, 7, 1.5, '#1d1626'); el(0, 0.3, 6.6, 1.2, '#3a2a5a');
     g.fillStyle = '#1d1626'; g.beginPath(); g.moveTo(X(-3.9), 0.2); g.quadraticCurveTo(X(-3.6), -5, X(1), -7.4); g.quadraticCurveTo(X(4), -8.6, X(5.6), -6.4); g.quadraticCurveTo(X(2.8), -5.8, X(3.9), 0.2); g.closePath(); g.fill();
