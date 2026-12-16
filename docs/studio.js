@@ -85,7 +85,7 @@ const BOOK_A = ['El misterio', 'La aventura', 'El secreto', 'El viaje', 'La leye
 const tier = q => (q < 25 ? 0 : q < 55 ? 1 : q < 80 ? 2 : 3);
 function titleOf(k, q, seed) {
   const r = rng(seed + 11), pick = a => a[Math.floor(r() * a.length)];
-  if (k === 'painting') return pick(PAINT_T[tier(q)]);
+  if (k === 'painting') return L.paintings ? L.paintings.title(q, r) : pick(PAINT_T[tier(q)]);
   if (k === 'song') return pick(SONG_T[tier(q)]);
   if (k === 'book') return `${pick(BOOK_A)} ${pick(BOOK_B)}`;
   return `Capítulo ${seed % 90 + 1}`;
@@ -153,6 +153,7 @@ function paintArt(put, seed, q) {
   if (q >= 94) for (let i = 0; i < 5; i++) put(Math.floor(r() * 15), Math.floor(r() * 11), 1, 1, '#ffd84d');
 }
 function thumb(w) {
+  if (w.k === 'painting' && L.paintings) { const c = document.createElement('canvas'); c.width = 48; c.height = 36; c.className = 'thumb'; c.getContext('2d').drawImage(L.paintings.canvas(w.seed, w.q), 0, 0); return c; }
   const c = document.createElement('canvas'); c.width = 16; c.height = 12; c.className = 'thumb';
   const g = c.getContext('2d');
   if (w.k === 'painting') paintArt((x, y, ww, hh, col) => { g.fillStyle = col; g.fillRect(x, y, ww, hh); }, w.seed, w.q);
@@ -351,11 +352,25 @@ function drawBack() {
   for (let y = 50; y < 72; y += 6) put(0, y, 96, 1, '#9a6a3a');
   for (let x = 6; x < 96; x += 18) for (let y = 46; y < 72; y += 12) put(x + (y % 24 ? 9 : 0), y, 1, 6, '#9a6a3a');
 }
+/** ¿Se dibujan los cuadros nuevos (48×36)? Solo con los gráficos HD: en los clásicos no hay resolución para tanto detalle. */
+const hdArt = () => !!(L.paintings && A().hdOn && A().hdOn());
+function art(seed, q, x, y, w, h, rows) {                                    // pinta el cuadro en coordenadas lógicas; rows (0-1): solo la parte de arriba
+  const cx = A().ctx, c = L.paintings.canvas(seed, q), sh = Math.max(1, Math.round(c.height * (rows == null ? 1 : rows)));
+  cx.imageSmoothingEnabled = false; cx.drawImage(c, 0, 0, c.width, sh, x, y, w, h * sh / c.height);
+}
+/** Marco: madera, dorado (calidad alta) u ornamentado con joyas (obra maestra). */
+function frame(fx, q) {
+  const gold = q >= 78, top = q >= 95;
+  put(fx - 1, 7, 20, 16, gold ? '#7a5a08' : '#4a321a'); put(fx - 1, 7, 20, 1, gold ? '#fff2a8' : '#a8713a'); put(fx - 1, 7, 1, 16, gold ? '#ffd84d' : '#8a5a2c');
+  put(fx, 8, 18, 14, gold ? '#e0b030' : '#6b4a1f'); put(fx, 8, 18, 1, gold ? '#fff2a8' : '#8a5a2c'); put(fx + 17, 8, 1, 14, gold ? '#b8860a' : '#4a321a'); put(fx, 21, 18, 1, gold ? '#b8860a' : '#4a321a');
+  if (top) [[fx - 1, 7], [fx + 17, 7], [fx - 1, 21], [fx + 17, 21]].forEach(([x, y]) => { put(x, y, 3, 3, '#fff2a8'); put(x + 1, y + 1, 1, 1, '#e0392f'); });
+}
 function drawItems(now) {
   const t = T(), s = A().S(), w = working();
   // galería: los 2 mejores cuadros sin vender
   const arts = t.works.filter(x => x.k === 'painting').sort((a, b) => b.q - a.q).slice(0, 2);
   [3, 25].forEach((fx, i) => {
+    if (hdArt()) { if (arts[i]) { frame(fx, arts[i].q); art(arts[i].seed, arts[i].q, (fx + 1) / 2, 4.5, 8, 6); } else { put(fx - 1, 7, 20, 16, '#4a321a'); put(fx, 8, 18, 14, '#f4ecd8'); } return; }
     put(fx - 1, 7, 20, 16, arts[i] && arts[i].q >= 80 ? '#e0b030' : '#6b4a1f');
     if (arts[i]) paintArt((x, y, ww, hh, c) => put(fx + 1 + x, 9 + y, ww, hh, c), arts[i].seed, arts[i].q);
     else put(fx, 8, 18, 14, '#f4ecd8');
@@ -374,7 +389,11 @@ function drawItems(now) {
     put(10, 46, 2, 14, '#6b4a1f'); put(26, 46, 2, 14, '#6b4a1f'); put(18, 30, 2, 28, '#8a5a2c');
     put(8, 26, 22, 18, '#6b4a1f'); put(10, 28, 18, 14, '#fff8e6');
     const last = t.works.filter(x => x.k === 'painting').slice(-1)[0];
-    if (w === 'painting') { const p = Math.floor(now / 400) % 6; put(11, 29, 16, 12, '#fff8e6'); for (let i = 0; i <= p; i++) put(12 + (i * 5) % 13, 30 + (i * 3) % 9, 4, 2, ['#3b82d6', '#e0392f', '#ffd84d', '#2f7d32', '#b99cff', '#ff8fb1'][i % 6]); }
+    const P0 = t.practice, hdp = hdArt();
+    if (hdp && w === 'painting' && P0 && P0.seed) { put(10, 29, 16, 12, '#fff8e6'); art(P0.seed, Math.max(lvOf('painting'), 26), 5, 14.5, 8, 6, Math.min(1, P0.min / Math.max(1, P0.total) * 1.05)); }
+    else if (hdp && !t.saved.painting && last) art(last.seed, last.q, 5, 14.5, 8, 6);
+    else if (hdp && t.saved.painting) { const sv = t.saved.painting; put(10, 29, 16, 12, '#fff8e6'); art(sv.seed || 1, Math.max(lvOf('painting'), 26), 5, 14.5, 8, 6, sv.min / Math.max(1, sv.total)); }
+    else if (w === 'painting') { const p = Math.floor(now / 400) % 6; put(11, 29, 16, 12, '#fff8e6'); for (let i = 0; i <= p; i++) put(12 + (i * 5) % 13, 30 + (i * 3) % 9, 4, 2, ['#3b82d6', '#e0392f', '#ffd84d', '#2f7d32', '#b99cff', '#ff8fb1'][i % 6]); }
     else if (t.saved.painting) {                                                         // cuadro a medias: se ve lo pintado hasta ahora
       const sv = t.saved.painting, rows = Math.max(1, Math.round(12 * sv.min / sv.total)), cx = A().ctx;
       cx.save(); cx.beginPath(); cx.rect(10 / 2, 29 / 2, 16 / 2, rows / 2 * 1); cx.clip();

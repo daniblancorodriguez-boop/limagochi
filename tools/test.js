@@ -755,6 +755,23 @@ test('HD: Limita se dibuja con sprites de alta definición, el resto sigue igual
   noErrors(p);
 });
 
+test('cuadros: 10 modelos distintos según la calidad, el mismo cuadro con la misma semilla y se ven en el estudio HD', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const P = LIMA.paintings, qs = [5, 18, 30, 42, 53, 63, 73, 83, 91, 99];
+    const hash = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 0; for (let i = 0; i < d.length; i++) h = (h * 31 + d[i]) | 0; return h; };
+    const models = qs.map(q => P.model(q)), hs = qs.map(q => hash(P.canvas(777, q)));
+    const a = LIMA.api, s = a.S(); LIMA.settings.set('cycle', false); LIMA.settings.set('hd', true); a.setHD(true); a.closePanel();
+    s.stage = 'child'; s.form = 'child_good'; s.sleeping = false; s.meta.first.on = false; s.owned.push('easel'); s.room.where = 'studio';
+    s.talent.works = [{ k: 'painting', q: 99, seed: 4321, t: 1, title: 'a' }]; a.render();
+    return { models: models.join(), distinct: new Set(hs).size, same: hash(P.canvas(777, 99)) === hash(P.canvas(777, 99)), size: [P.canvas(1, 5).width, P.canvas(1, 5).height].join('x'), titles: P.NAMES.length };
+  });
+  ok(r.models === '0,1,2,3,4,5,6,7,8,9', 'un modelo por tramo de calidad: ' + r.models);
+  ok(r.distinct === 10, 'los 10 modelos se ven distintos: ' + r.distinct);
+  ok(r.same && r.size === '48x36' && r.titles === 10, JSON.stringify(r));
+  noErrors(p);
+});
+
 test('playa: tumbado en la tumbona con gafas de sol y sin muebles', async () => {
   const p = await fresh();
   const r = await p.evaluate(() => {

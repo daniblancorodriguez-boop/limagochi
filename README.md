@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.57.0 · 10 modelos de cuadro
+
+Los cuadros ya no son un dibujito de 16×12: cada uno se pinta en un lienzo de 48×36 (`docs/paintings.js`), siempre igual para la misma semilla. El modelo depende de la calidad: garabato · manchas · casita · colinas · atardecer · jardín de flores · el gran árbol · lago y montañas con reflejo · noche estrellada · obra maestra (retrato dorado de una lima). Con gráficos HD se ven en la galería (marco de madera, dorado desde calidad 78 y con joyas desde 95) y en el caballete, donde el cuadro va apareciendo mientras pinta. En el mercado, las miniaturas y los títulos usan los nuevos modelos en cualquier modo.
+
 ## v3.56.0 · jardín en HD
 
 Con «Gráficos HD (beta)» el jardín también se redibuja: manzano (brote, joven y adulto con 0-3 manzanas), tierra del huerto, las 10 plantas en todas sus fases (semilla, brote, crecida y madura), flores que se mecen, regadera, tumbona y piscina con escalerilla. Limagochi toma el sol tumbado con gafas y se baña flotando en su flotador (versión HD de Limita). Mismo hueco que el clásico: nada cambia de sitio. Fuente en `tools/hd/garden.py`.
