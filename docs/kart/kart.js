@@ -32,13 +32,13 @@ RACERS.forEach(r => { const im = new Image(); im.onload = im.onerror = () => { s
 const TRACKS = [
   { id: 'verde', name: 'CIRCUITO VERDE', stars: 1, lvl: 'FÁCIL', w: 76, ai: [0.86, 0.96], skill: 0.68, aggr: 0.22, vmax: 98, off: 0.45,
     cp: [[512, 150], [780, 210], [900, 400], [850, 650], [650, 820], [400, 850], [190, 700], [130, 450], [250, 250]],
-    sky: ['#58b4ff', '#d4f2ff'], g: ['#4cb33d', '#43a636'], rd: '#777b84', hz: '#cfeedd', deco: 'tree' },
+    sky: ['#58b4ff', '#d4f2ff'], g: ['#4cb33d', '#43a636'], rd: '#777b84', hz: '#cfeedd', deco: 'tree', deco2: 'bush' },
   { id: 'costa', name: 'COSTA LIMA', stars: 2, lvl: 'MEDIO', w: 64, ai: [0.95, 1.02], skill: 0.9, aggr: 0.45, vmax: 98, off: 0.40,
     cp: [[200, 300], [500, 170], [820, 250], [900, 520], [700, 690], [790, 880], [420, 870], [240, 700], [330, 520], [130, 480]],
-    sky: ['#3a95ff', '#c8ecff'], g: ['#e9d08e', '#dfc47e'], rd: '#7a7d86', hz: '#cfe9f2', deco: 'palm' },
+    sky: ['#3a95ff', '#c8ecff'], g: ['#e9d08e', '#dfc47e'], rd: '#7a7d86', hz: '#cfe9f2', deco: 'palm', deco2: 'umbrella' },
   { id: 'volcan', name: 'VOLCÁN LIMA', stars: 3, lvl: 'DIFÍCIL', w: 56, ai: [1.01, 1.09], skill: 1.0, aggr: 0.75, vmax: 98, off: 0.30,
-    cp: [[140, 210], [430, 140], [570, 330], [760, 190], [930, 350], [860, 570], [650, 520], [610, 720], [880, 870], [520, 940], [250, 820], [330, 620], [110, 560]],
-    sky: ['#2a0b18', '#ff7a2e'], g: ['#3b2b2d', '#33262a'], rd: '#5a4f58', hz: '#d9702f', deco: 'rock' }
+    cp: [[140, 210], [430, 140], [570, 330], [760, 190], [930, 350], [860, 570], [650, 520], [610, 720], [950, 850], [860, 945], [700, 945], [540, 945], [380, 945], [220, 945], [110, 850], [330, 640], [110, 560]],
+    sky: ['#2a0b18', '#ff7a2e'], g: ['#3b2b2d', '#33262a'], rd: '#5a4f58', hz: '#d9702f', deco: 'rock', deco2: 'geyser' }
 ];
 
 /* ------------------------------------------------------------------ construcción de la pista ------------------------------------------------------------------ */
@@ -75,7 +75,23 @@ function buildTrack(def) {
   const rows = Math.round(def.w / 8); for (let i = 0; i < rows; i++) for (let j = 0; j < 2; j++) { tx.fillStyle = (i + j) % 2 ? '#111' : '#fff'; tx.fillRect(j * 5 - 5, -def.w / 2 + i * (def.w / rows), 5, def.w / rows + .5); }
   tx.restore();
   const cv0 = P.map((_, i) => Math.abs(angDiff(ang[(i + 10) % N], ang[i])));
-  const ramps = (def.id === 'volcan' ? [.3, .72] : def.id === 'costa' ? [.55] : [.3]).map(f => { let b = Math.floor(N * f); for (let j = 0; j < 40; j++) if (cv0[(b + j) % N] < .04) { b = (b + j) % N; break; } return { i: b, x: P[b][0], y: P[b][1], a: ang[b] }; });
+  const ramps = (def.id === 'volcan' ? [.72] : def.id === 'costa' ? [.55] : [.3]).map(f => { let b = Math.floor(N * f); for (let j = 0; j < 40; j++) if (cv0[(b + j) % N] < .04) { b = (b + j) % N; break; } return { i: b, x: P[b][0], y: P[b][1], a: ang[b] }; });
+  let gap = null;
+  if (def.id === 'volcan') {      // gran salto: rampa de subida, 66 u de lava y rampa de bajada
+    for (let b = Math.floor(N * .3); b < N * .9; b++) { let ok = true; for (let j = -8; j <= 22; j++) if (cv0[(b + j + N) % N] > .03) { ok = false; break; } if (ok) { gap = { i: b, x: P[b][0], y: P[b][1], a: ang[b], f0: 14, f1: 70, half: hw + rum + 8 }; break; } }
+    if (gap) {
+      ramps.push({ i: gap.i, x: gap.x, y: gap.y, a: gap.a, big: true });
+      const L = (j, s) => { const a = ang[j % N]; return [P[j % N][0] - Math.sin(a) * s, P[j % N][1] + Math.cos(a) * s]; };
+      const j0 = gap.i + 3, j1 = gap.i + 12, wd = gap.half;
+      tx.beginPath(); for (let j = j0; j <= j1; j++) { const q = L(j, -wd); j === j0 ? tx.moveTo(q[0], q[1]) : tx.lineTo(q[0], q[1]); } for (let j = j1; j >= j0; j--) { const q = L(j, wd); tx.lineTo(q[0], q[1]); } tx.closePath();
+      tx.fillStyle = '#3a1208'; tx.fill(); tx.save(); tx.clip(); tx.fillStyle = '#ff5a1a'; tx.fillRect(0, 0, TS, TS);
+      for (let q = 0; q < 900; q++) { tx.fillStyle = q % 3 ? '#ffb04a' : '#ffe27a'; const j = j0 + rnd() * (j1 - j0), s = (rnd() - .5) * wd * 2, p = L(Math.floor(j), s); tx.fillRect(p[0], p[1], 2, 2); } tx.restore();
+      const e = L(j1 + 1, 0), ea = ang[(j1 + 1) % N]; tx.save(); tx.translate(e[0], e[1]); tx.rotate(ea); tx.fillStyle = '#c4455a'; tx.fillRect(-4, -hw * .8, 8, hw * 1.6); tx.fillStyle = '#ffd23f'; for (let z = 0; z < 5; z++) tx.fillRect(-3, -hw * .8 + z * hw * .32, 2, hw * .16); tx.restore();
+    }
+  }
+  const padF = def.id === 'volcan' ? [.12, .5, .9] : def.id === 'costa' ? [.2, .42, .85] : [.1, .52, .78];
+  const pads = padF.map(f => { let b = Math.floor(N * f); for (let j = 0; j < 40; j++) if (cv0[(b + j) % N] < .05) { b = (b + j) % N; break; } return { x: P[b][0], y: P[b][1], a: ang[b] }; });
+  for (const r of pads) { tx.save(); tx.translate(r.x, r.y); tx.rotate(r.a); tx.fillStyle = '#0d3f4f'; tx.fillRect(-9, -hw * .38, 18, hw * .76); tx.fillStyle = '#34e8ff'; for (let q = 0; q < 3; q++) { tx.beginPath(); tx.moveTo(-7 + q * 5, -hw * .3); tx.lineTo(-2 + q * 5, 0); tx.lineTo(-7 + q * 5, hw * .3); tx.lineTo(-5 + q * 5, hw * .3); tx.lineTo(0 + q * 5, 0); tx.lineTo(-5 + q * 5, -hw * .3); tx.fill(); } tx.restore(); }
   for (const r of ramps) {
     tx.save(); tx.translate(r.x, r.y); tx.rotate(r.a); tx.fillStyle = '#ffd23f'; tx.fillRect(-9, -hw * .5, 18, hw);
     tx.fillStyle = '#e8501f'; for (let q = -1; q <= 1; q++) { tx.beginPath(); tx.moveTo(-8 + q * 0, -hw * .5 + 2); tx.lineTo(0, 0); tx.lineTo(-8, hw * .5 - 2); tx.lineTo(-4, hw * .5 - 2); tx.lineTo(4, 0); tx.lineTo(-4, -hw * .5 + 2); tx.fill(); break; }
@@ -91,7 +107,7 @@ function buildTrack(def) {
   for (let i = 0; i < N; i += 3) for (const sd of [-1, 1]) {
     if (rnd() < .45) continue;
     const off = hw + rum + 26 + rnd() * 40, x = P[i][0] - Math.sin(ang[i]) * off * sd, y = P[i][1] + Math.cos(ang[i]) * off * sd;
-    if (x > 8 && y > 8 && x < TS - 8 && y < TS - 8 && far(x, y, 22)) deco.push({ t: def.deco, x, y });
+    if (x > 8 && y > 8 && x < TS - 8 && y < TS - 8 && far(x, y, 22)) deco.push({ t: rnd() < .28 ? def.deco2 : def.deco, x, y, ph: rnd() * 6 });
   }
   const stands = [];                                // gradas en la recta de salida
   for (let i = -10; i <= 10; i += 5) for (const sd of [-1, 1]) {
@@ -104,12 +120,14 @@ function buildTrack(def) {
   const curv = P.map((_, i) => Math.abs(angDiff(ang[(i + 10) % N], ang[i])));
   // fondo con paralaje, dibujado una vez
   const signs = []; let lastS = -99;
+  if (gap) { const k = (gap.i - 12 + N) % N; for (const sd of [-1, 1]) signs.push({ t: 'sign', dir: 0, x: P[k][0] - Math.sin(ang[k]) * (hw + rum + 10) * sd, y: P[k][1] + Math.cos(ang[k]) * (hw + rum + 10) * sd }); }
+  for (const i of [-18, 18]) { const k = (i + N) % N, sd = i < 0 ? 1 : -1, off = hw + rum + 52; signs.push({ t: 'screen', x: P[k][0] - Math.sin(ang[k]) * off * sd, y: P[k][1] + Math.cos(ang[k]) * off * sd }); }
   for (let i = 0; i < N; i++) if (curv[i] > .3 && i - lastS > 28 && (i < 14 || i > 8)) {
     const dir = Math.sign(angDiff(ang[(i + 10) % N], ang[i])) || 1, k = (i - 16 + N) % N, sd = -dir, off = hw + rum + 12;
     signs.push({ t: 'sign', dir, x: P[k][0] - Math.sin(ang[k]) * off * sd, y: P[k][1] + Math.cos(ang[k]) * off * sd }); lastS = i;
   }
   const layers = backdrop(def);
-  return { def, P, N, ang, tex, deco: deco.concat(stands, signs), boxes, curv, ramps, hw, rum, L: N * SP, layers, fog: hex(def.hz) };
+  return { def, P, N, ang, tex, deco: deco.concat(stands, signs), boxes, curv, ramps, pads, gap, hw, rum, L: N * SP, layers, fog: hex(def.hz) };
 }
 function backdrop(def) {
   const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = HOR; return c; };
@@ -222,7 +240,7 @@ function newRace() {
     const idx = (TR.N - 3 - slot * 3 + TR.N * 4) % TR.N, lat = (slot % 2 ? 1 : -1) * def.w * .22;
     const a = TR.ang[idx], p = TR.P[idx];
     return { i, r, x: p[0] - Math.sin(a) * lat, y: p[1] + Math.cos(a) * lat, h: a, v: 0, spin: 0, boost: 0, item: null, turbo: 0, idx, lap: 0, tot: 0, ai: i !== 0, fin: false, finT: 0, lineOff: (rnd() - .5) * def.w * .5, lineT: 0,
-      vmax: def.vmax * (i === 0 ? 1 : def.ai[0] + (def.ai[1] - def.ai[0]) * ((i - 1) / 6)), seed: rnd() * 10, rank: i + 1, tilt: 0, honk: 0, dr: 0, drT: 0, drL: 0, shield: 0, air: 0, trick: 0, cps: 14, gas: null };
+      vmax: def.vmax * (i === 0 ? 1 : def.ai[0] + (def.ai[1] - def.ai[0]) * ((i - 1) / 6)), seed: rnd() * 10, rank: i + 1, tilt: 0, honk: 0, padT: 0, lava: 0, skid: 0, wrong: 0, dr: 0, drT: 0, drL: 0, shield: 0, air: 0, trick: 0, cps: 14, gas: null };
   });
   const me = karts[0]; me.ai = Q.get('auto') === '1';
   S = { mode: 'race', def, karts, me, items: [], t: -3, count: 3, laps: sel.laps, cam: { x: me.x, y: me.y, h: me.h }, msg: '', msgT: 0, pause: false, finishedAt: 0, order: [], clock: 0 };
@@ -275,7 +293,7 @@ function stepKart(k, dt, c) {
   if (c.accel) { if (k.v < 0) k.v += 170 * dt; else k.v += (vmax - k.v) * Math.min(1, dt * 1.5); }
   else if (!c.brake) k.v += k.v > 0 ? -Math.min(k.v, 35 * dt) : Math.min(-k.v, 35 * dt);
   if (c.brake) { if (k.v > 3) k.v -= 170 * dt; else k.v = Math.max(-35, k.v - 70 * dt); }
-  if (k.fin && k.v < 0) k.v = 0;
+  if ((k.fin || k.spin > 0) && k.v < 0) k.v = 0;
   if (k.v > vmax) k.v -= (k.v - vmax) * Math.min(1, dt * 3);
   if (!road && !inAir && k.v > 0 && k.v < 28 && c.accel) k.v = 28;      // en la hierba nunca te quedas atascado
   // derrape: mantener △ con dirección bloquea el ángulo base y carga chispas (3 niveles)
@@ -290,15 +308,22 @@ function stepKart(k, dt, c) {
   if (!k.ai && road && !k.dr && Math.abs(c.steer) > .1 && k.v > 20) k.h += angDiff(TR.ang[k.idx], k.h) * .55 * dt * Math.abs(c.steer);   // ayuda de giro en curva
   k.x += Math.cos(k.h) * k.v * dt; k.y += Math.sin(k.h) * k.v * dt;
   if (k.x < 6 || k.y < 6 || k.x > TS - 6 || k.y > TS - 6) { k.x = clamp(k.x, 6, TS - 6); k.y = clamp(k.y, 6, TS - 6); k.v *= .9; }
-  for (const d of TR.deco) { const r = (d.t === 'stand' ? 24 : d.t === 'rock' ? 8 : d.t === 'sign' ? 3 : 5) + 5, dx = k.x - d.x, dy = k.y - d.y, dd = Math.hypot(dx, dy); if (dd < r && dd > .01) { k.x = d.x + dx / dd * r; k.y = d.y + dy / dd * r; k.v *= .6; } }   // los árboles, rocas y gradas no se atraviesan
+  for (const d of TR.deco) { const r = (d.t === 'stand' ? 24 : d.t === 'rock' ? 8 : d.t === 'sign' ? 3 : d.t === 'screen' ? 14 : d.t === 'bush' ? 2 : 5) + 5, dx = k.x - d.x, dy = k.y - d.y, dd = Math.hypot(dx, dy); if (dd < r && dd > .01) { k.x = d.x + dx / dd * r; k.y = d.y + dy / dd * r; k.v *= .6; } }   // los árboles, rocas y gradas no se atraviesan
   // marcas de neumáticos: derrape o giro cerrado a gran velocidad
   k.skid = (!inAir && road && (k.dr || (Math.abs(steer) > .85 && k.v > 72)) && k.spin <= 0) ? 1 : 0;
   if (k.skid) for (const sd of [-1, 1]) {
     const px = k.x - Math.cos(k.h) * 5 - Math.sin(k.h) * 3.6 * sd, py = k.y - Math.sin(k.h) * 5 + Math.cos(k.h) * 3.6 * sd;
     for (let q = 0; q < 2; q++) { const xx = (px + q) | 0, yy = (py) | 0; if (xx > 0 && yy > 0 && xx < TS && yy < TS) { const c = TR.tex[yy * TS + xx]; TR.tex[yy * TS + xx] = 0xff000000 | ((((c >> 16) & 255) * .42) << 16) | ((((c >> 8) & 255) * .42) << 8) | ((c & 255) * .42); } }
   }
-  if (k.air <= 0 && k.v > 40) for (const r of TR.ramps) { const dx = k.x - r.x, dy = k.y - r.y, f = dx * Math.cos(r.a) + dy * Math.sin(r.a), l = -dx * Math.sin(r.a) + dy * Math.cos(r.a); if (Math.abs(f) < 9 && Math.abs(l) < TR.hw * .55) { k.air = k.airT = .35 + k.v / 160; k.trick = k.ai && rnd() < .4 + .5 * TR.def.skill ? 1 : 0; k.dr && endDrift(k); if (k === S.me) SFX.jump(); break; } }
+  if (k.air <= 0 && k.v > 40) for (const r of TR.ramps) { const dx = k.x - r.x, dy = k.y - r.y, f = dx * Math.cos(r.a) + dy * Math.sin(r.a), l = -dx * Math.sin(r.a) + dy * Math.cos(r.a); if (Math.abs(f) < 9 && Math.abs(l) < TR.hw * (r.big ? .9 : .55)) { k.air = k.airT = r.big ? 1.0 : .35 + k.v / 160; k.trick = k.ai && rnd() < .4 + .5 * TR.def.skill ? 1 : 0; k.dr && endDrift(k); if (k === S.me) SFX.jump(); break; } }
+  if (k.padT > 0) k.padT -= dt; else for (const r of TR.pads) { const dx = k.x - r.x, dy = k.y - r.y, f = dx * Math.cos(r.a) + dy * Math.sin(r.a), l = -dx * Math.sin(r.a) + dy * Math.cos(r.a); if (Math.abs(f) < 9 && Math.abs(l) < TR.hw * .42 && k.air <= 0) { k.boost = Math.max(k.boost, .9); k.v = Math.max(k.v, k.vmax * 1.05); k.padT = 1.2; if (k === S.me) SFX.boost(); break; } }
+  const G = TR.gap;
+  if (G && k.air <= 0 && !k.fin) { const dx = k.x - G.x, dy = k.y - G.y, f = dx * Math.cos(G.a) + dy * Math.sin(G.a), l = -dx * Math.sin(G.a) + dy * Math.cos(G.a); if (f > G.f0 && f < G.f1 && Math.abs(l) < G.half) fallLava(k); }
   locate(k);
+}
+function fallLava(k) {
+  const j = (TR.gap.i - 6 + TR.N) % TR.N; k.x = TR.P[j][0]; k.y = TR.P[j][1]; k.h = TR.ang[j]; k.idx = j; k.v = 12; k.boost = 0; k.dr = 0; k.drL = 0; k.spin = 1.3; k.falls = (k.falls || 0) + 1;
+  if (k === S.me) { SFX.hit(); toast('¡A LA LAVA!', 1.4); }
 }
 function aiControl(k, dt) {
   const { P, N, ang, curv } = TR, def = TR.def;
@@ -385,7 +410,8 @@ function toSelect() { S = { mode: 'select' }; TR = null; if (engG) engG.gain.val
 
 /* ------------------------------------------------------------------ dibujo ------------------------------------------------------------------ */
 function proj(wx, wy, cam) { const fx = Math.cos(cam.h), fy = Math.sin(cam.h), dx = wx - cam.x, dy = wy - cam.y, zc = dx * fx + dy * fy, xc = -dx * fy + dy * fx; if (zc < 12 || zc > 700) return null; const s = F / zc; return { x: W / 2 + xc * s, y: HOR + HC * s, s, zc }; }
-function limaKart(x, yb0, u, k, rot = 0, flame = false, tilt = 0) {
+function limaKart(x, yb0, u, k, rot = 0, flame = false, tilt = 0, view = 0) {
+  rot += view * .09;
   const air = k.air > 0 ? Math.sin(Math.PI * clamp(1 - k.air / (k.airT || 1), 0, 1)) * 14 * u : 0, yb = yb0 - air; if (k.trick && k.air > 0) rot += S.clock * 14;
   const cell = 20 * u, w = 17 * u, hg = 11 * u, im = SHEETS[k.r.sheet], fr = Math.floor(S.clock * 11) % 8;
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, yb0, w * .62, hg * .17, 0, 0, 7); ctx.fill();
@@ -393,6 +419,10 @@ function limaKart(x, yb0, u, k, rot = 0, flame = false, tilt = 0) {
   if (im && im.complete && im.naturalWidth) ctx.drawImage(im, fr * 64, 12 * 64, 64, 64, x - cell / 2 + tilt * 3, yb - cell * .9 - hg * .2, cell, cell);
   const Y = yb - hg, B = k.r.body;
   R(x - w * .62, Y + hg * .4, w * .26, hg * .6, '#15151b'); R(x + w * .36, Y + hg * .4, w * .26, hg * .6, '#15151b');
+  if (Math.abs(view) > .12) { const sg = view > 0 ? -1 : 1, vis = Math.min(1, Math.abs(view)), x0 = x + sg * w * .5, ex = sg * w * .34 * vis, up = hg * .16 * vis, y1 = Y + hg * .42, y2 = Y + hg * .78;
+    ctx.fillStyle = B; ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x0 + ex, y1 - up); ctx.lineTo(x0 + ex, y2 - up); ctx.lineTo(x0, y2); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.fill();
+    ctx.fillStyle = '#fff5'; ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x0 + ex, y1 - up); ctx.lineTo(x0 + ex, y1 - up + hg * .06); ctx.lineTo(x0, y1 + hg * .06); ctx.fill();
+    ctx.fillStyle = '#15151b'; ctx.beginPath(); ctx.ellipse(x0 + ex * .82, y2 - up * .8, Math.abs(ex) * .32 + u * .4, hg * .3, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#888'; ctx.beginPath(); ctx.ellipse(x0 + ex * .82, y2 - up * .8, Math.abs(ex) * .14 + u * .2, hg * .13, 0, 0, 7); ctx.fill(); }
   R(x - w * .5, Y + hg * .42, w, hg * .36, B); R(x - w * .5, Y + hg * .42, w, hg * .08, '#fff6'); R(x - w * .34, Y + hg * .78, w * .68, hg * .14, '#222');
   R(x - w * .62, Y + hg * .45, w * .12, hg * .3, '#888'); R(x + w * .5, Y + hg * .45, w * .12, hg * .3, '#888');
   if (flame) for (const sx of [x - w * .28, x + w * .28]) { ctx.fillStyle = '#ff9a1f'; ctx.beginPath(); ctx.moveTo(sx - 2 * u, yb - hg * .1); ctx.lineTo(sx, yb + 12 * u); ctx.lineTo(sx + 2 * u, yb - hg * .1); ctx.fill(); ctx.fillStyle = '#fff3a0'; ctx.beginPath(); ctx.moveTo(sx - u, yb - hg * .1); ctx.lineTo(sx, yb + 6 * u); ctx.lineTo(sx + u, yb - hg * .1); ctx.fill(); }
@@ -405,27 +435,44 @@ function drawDeco(o, x, y, u) {
   if (o.t === 'tree') { R(x - 2 * u, y - 26 * u, 4 * u, 26 * u, '#6b4423'); ctx.fillStyle = '#2f9a3c'; ctx.beginPath(); ctx.arc(x, y - 32 * u, 13 * u, 0, 7); ctx.fill(); ctx.fillStyle = '#43b84e'; ctx.beginPath(); ctx.arc(x - 3 * u, y - 35 * u, 8 * u, 0, 7); ctx.fill(); }
   else if (o.t === 'palm') { R(x - 2 * u, y - 36 * u, 4 * u, 36 * u, '#7a4b25'); ctx.fillStyle = '#2e9a3c'; for (const a of [-1, -.5, 0, .5, 1]) { ctx.beginPath(); ctx.ellipse(x + a * 12 * u, y - 36 * u + Math.abs(a) * 5 * u, 11 * u, 3.4 * u, a * .5, 0, 7); ctx.fill(); } }
   else if (o.t === 'rock') { R(x - 7 * u, y - 20 * u, 14 * u, 20 * u, '#4a2d33'); R(x - 7 * u, y - 20 * u, 14 * u, 3 * u, '#ff6a1f'); R(x - 4 * u, y - 26 * u, 8 * u, 6 * u, '#3a2229'); }
-  else if (o.t === 'sign') { R(x - u, y - 16 * u, 2 * u, 16 * u, '#555'); R(x - 8 * u, y - 30 * u, 16 * u, 15 * u, '#ffd23f'); R(x - 7 * u, y - 29 * u, 14 * u, 13 * u, '#111'); T(o.dir > 0 ? '▶' : '◀', x, y - 18 * u, '#ffd23f', Math.max(6, 12 * u), 'center', 'transparent'); }
+  else if (o.t === 'sign') { R(x - u, y - 16 * u, 2 * u, 16 * u, '#555'); R(x - 8 * u, y - 30 * u, 16 * u, 15 * u, '#ffd23f'); R(x - 7 * u, y - 29 * u, 14 * u, 13 * u, '#111'); if (o.dir === 0) { R(x - 7 * u, y - 29 * u, 14 * u, 13 * u, '#d92b2b'); T('¡SALTO!', x, y - 19 * u, '#fff', Math.max(4, 5 * u), 'center', 'transparent'); } else T(o.dir > 0 ? '▶' : '◀', x, y - 18 * u, '#ffd23f', Math.max(6, 12 * u), 'center', 'transparent'); }
+  else if (o.t === 'bush') { ctx.fillStyle = '#2f9a3c'; ctx.beginPath(); ctx.arc(x - 4 * u, y - 5 * u, 6 * u, 0, 7); ctx.arc(x + 4 * u, y - 5 * u, 6 * u, 0, 7); ctx.arc(x, y - 9 * u, 6 * u, 0, 7); ctx.fill(); ctx.fillStyle = '#ff6a8a'; for (const [a, b] of [[-4, -6], [3, -10], [5, -4]]) R(x + a * u, y + b * u, 2 * u, 2 * u, '#ff6a8a'); }
+  else if (o.t === 'umbrella') { R(x - u, y - 24 * u, 2 * u, 24 * u, '#7a4b25'); for (let q = 0; q < 6; q++) { ctx.fillStyle = q % 2 ? '#fff' : '#ff4d6d'; ctx.beginPath(); ctx.moveTo(x, y - 30 * u); ctx.arc(x, y - 22 * u, 13 * u, Math.PI + q * Math.PI / 6, Math.PI + (q + 1) * Math.PI / 6); ctx.fill(); } }
+  else if (o.t === 'geyser') { const hh = (12 + 8 * Math.sin(S.clock * 5 + (o.ph || 0))) * u; R(x - 6 * u, y - 7 * u, 12 * u, 7 * u, '#3a2229'); ctx.fillStyle = '#ff6a1f'; ctx.beginPath(); ctx.moveTo(x - 3 * u, y - 7 * u); ctx.lineTo(x, y - 7 * u - hh); ctx.lineTo(x + 3 * u, y - 7 * u); ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(x - 1.4 * u, y - 7 * u); ctx.lineTo(x, y - 7 * u - hh * .6); ctx.lineTo(x + 1.4 * u, y - 7 * u); ctx.fill(); }
+  else if (o.t === 'screen') { const w = 64 * u, h = 34 * u, X = x - w / 2; R(X + w * .12, y - h - 12 * u, 3 * u, 12 * u + h, '#555'); R(X + w * .85, y - h - 12 * u, 3 * u, 12 * u + h, '#555'); R(X - 2 * u, y - h - 14 * u - 2 * u, w + 4 * u, h + 4 * u, '#222'); R(X, y - h - 14 * u, w, h, '#0b1a44'); const fs = Math.max(4, 4.4 * u);
+    T('LIMA KART  V' + clamp(S.me.lap, 1, S.laps) + '/' + S.laps, x, y - h - 14 * u + 6 * u, '#ffd23f', fs, 'center', 'transparent');
+    S.karts.slice().sort((a, b) => a.rank - b.rank).slice(0, 4).forEach((k, i) => { const yy = y - h - 14 * u + 12 * u + i * 5.6 * u; R(X + 3 * u, yy - 3.6 * u, 4 * u, 4 * u, k.r.body); T((i + 1) + ' ' + k.r.name, X + 9 * u, yy, k === S.me ? '#ffd23f' : '#fff', fs, 'left', 'transparent'); R(X + w - 6 * u - clamp(k.tot / (TR.N * S.laps), 0, 1) * 18 * u, yy - 2 * u, clamp(k.tot / (TR.N * S.laps), 0, 1) * 18 * u, 1.6 * u, k.r.body); }); }
   else if (o.t === 'stand') { const w = 56 * u, h = 34 * u, X = x - w / 2; R(X, y - h, w, h, '#7a7f8a'); R(X, y - h, w, h * .09, o.col); R(X, y - h * .9, w, h * .9, '#9097a3');
-    for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) R(X + w * .05 + c * w * .1, y - h * .8 + r * h * .15, Math.max(1, w * .06), Math.max(1, h * .09), ['#ff4d6d', '#ffd23f', '#4da3ff', '#fff', '#5bd16b', '#ff9a3d'][(r * 3 + c * 7) % 6]);
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 9; c++) {
+      const ph = r * 3.1 + c * 7.3 + (o.x | 0) * .01, up = Math.sin(S.clock * 7 + ph) > .15, sx = X + w * .09 + c * w * .1, sy = y - h * .74 + r * h * .15 - (up ? Math.abs(Math.sin(S.clock * 7 + ph)) * h * .05 : 0), s = Math.max(1, w * .05), col = RACERS[(r * 3 + c * 5) % RACERS.length].body;
+      R(sx - s * .5, sy, s, s * 1.1, col); R(sx - s * .35, sy - s * .75, s * .7, s * .75, '#ffe6c8'); R(sx - s * .2, sy - s * .5, Math.max(.6, s * .15), Math.max(.6, s * .15), '#222'); R(sx + s * .1, sy - s * .5, Math.max(.6, s * .15), Math.max(.6, s * .15), '#222');
+      if (up) { R(sx - s * .95, sy - s * .9, Math.max(.7, s * .22), s * .9, col); R(sx + s * .75, sy - s * .9, Math.max(.7, s * .22), s * .9, col); }
+    }
     R(X, y - h * .08, w, h * .08, '#444'); R(X - w * .02, y - h * 1.04, w * 1.04, h * .07, o.col); }
 }
 function drawBackdrop(ch) {
   ctx.drawImage(TR.layers[0].c, 0, 0);
   const base = -((ch % (2 * Math.PI)) / (2 * Math.PI)) * W * 3;
-  for (let i = 1; i < TR.layers.length; i++) { const l = TR.layers[i], o = (((base * l.par) % W) + W) % W; ctx.drawImage(l.c, o - W, 0); ctx.drawImage(l.c, o, 0); }
+  const idd = TR.def.id;
+  if (idd === 'volcan') { ctx.fillStyle = 'rgba(255,110,30,' + (.08 + .05 * Math.sin(S.clock * 3)) + ')'; ctx.fillRect(0, HOR - 46, W, 46); }
+  for (let i = 1; i < TR.layers.length; i++) { const l = TR.layers[i], o = (((base * l.par + (l.par === .3 ? S.clock * 3 : 0)) % W) + W) % W; ctx.drawImage(l.c, o - W, 0); ctx.drawImage(l.c, o, 0); }
+}
+function skyFx() {
+  const id = TR.def.id, t = S.clock;
+  if (id === 'volcan') for (let i = 0; i < 14; i++) { const x = (i * 47 + t * (4 + i % 3)) % W, y = HOR - ((t * (10 + i % 4 * 3) + i * 13) % 56); R(x, y, 1.5, 1.5, i % 2 ? '#ffb04a' : '#ff6a1f'); }
+  else if (id === 'costa') for (let i = 0; i < 4; i++) { const x = ((i * 70 + t * 9) % (W + 20)) - 10, y = 16 + i * 6 + Math.sin(t * 2 + i) * 2, f = Math.sin(t * 8 + i) * 2; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 4, y + f); ctx.lineTo(x, y); ctx.lineTo(x + 4, y + f); ctx.stroke(); }
 }
 function drawRace() {
   const s = S, cm = s.cam, me = s.me;
-  drawBackdrop(cm.h); drawFloor(cm.x, cm.y, cm.h);
+  drawBackdrop(cm.h); skyFx(); drawFloor(cm.x, cm.y, cm.h);
   const list = [];
   for (const d of TR.deco) { const p = proj(d.x, d.y, cm); if (p) list.push({ p, f: () => drawDeco(d, p.x, p.y, p.s * 1.0) }); }
   for (const b of TR.boxes) if (b.on) { const p = proj(b.x, b.y, cm); if (p) list.push({ p, f: () => drawBox(p.x, p.y, p.s * 1.3) }); }
   for (const it of s.items) { const p = proj(it.x, it.y, cm); if (!p) continue; list.push({ p, f: () => { const u = p.s; if (it.t === 'banana') { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 4 * u, 6 * u, 3.5 * u, .3, 0, 7); ctx.fill(); R(p.x - u, p.y - 9 * u, 2 * u, 4 * u, '#a87a1b'); } else { ctx.fillStyle = it.t === 'bolt' ? '#a8662b' : '#2fc24a'; ctx.beginPath(); ctx.arc(p.x, p.y - 5 * u, 5 * u, 0, 7); ctx.fill(); R(p.x - 4 * u, p.y - 6 * u, 8 * u, 2 * u, it.t === 'bolt' ? '#f3d9a0' : '#fff'); } } }); }
-  for (const k of s.karts) { if (k === me) continue; const p = proj(k.x, k.y, cm); if (p) list.push({ p, f: () => limaKart(p.x, p.y, p.s, k, k.spin > 0 ? k.spin * 14 : 0, k.boost > 0, k.tilt) }); }
+  for (const k of s.karts) { if (k === me) continue; const p = proj(k.x, k.y, cm); if (p) list.push({ p, f: () => limaKart(p.x, p.y, p.s, k, k.spin > 0 ? k.spin * 14 : 0, k.boost > 0, k.tilt, clamp(angDiff(k.h, Math.atan2(k.y - cm.y, k.x - cm.x)) * 1.7, -1, 1)) }); }
   list.sort((a, b) => b.p.zc - a.p.zc).forEach(o => o.f());
   const off = clamp(angDiff(me.h, cm.h) * 70, -26, 26);
-  limaKart(W / 2 + off, H - 6, 3.3, me, me.spin > 0 ? me.spin * 14 : 0, me.boost > 0, me.tilt);
+  limaKart(W / 2 + off, H - 6, 3.3, me, me.spin > 0 ? me.spin * 14 : 0, me.boost > 0, me.tilt, clamp(angDiff(me.h, cm.h) * 5 + (me.dr || 0) * .55 + me.tilt * .25, -1, 1));
   if (me.boost > 0) { ctx.strokeStyle = '#fff8'; ctx.lineWidth = 1; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28, r0 = 70 + (i % 3) * 8; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * r0, 100 + Math.sin(a) * r0 * .55); ctx.lineTo(W / 2 + Math.cos(a) * (r0 + 28), 100 + Math.sin(a) * (r0 + 28) * .55); ctx.stroke(); } }
   hud();
 }

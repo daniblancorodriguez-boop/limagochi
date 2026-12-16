@@ -345,6 +345,13 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.73.0 · Lima Kart: ambiente, salto de lava y vista lateral
+
+- **Gradas animadas** con Limagochis sentados que saltan y levantan los brazos, y **videomarcadores** junto a la meta con la vuelta, el top 4 y su progreso en directo.
+- **Vista lateral** del coche al girar (se ve el flanco y la rueda delantera) y más inclinación al derrapar. Fondos animados: nubes y gaviotas en Costa, brasas y resplandor en el Volcán.
+- **Volcán**: recta nueva con rampa de subida, 56 u de lava y rampa de bajada. Si no llevas ~80 de velocidad caes a la lava y reapareces antes del salto.
+- **Almohadillas de turbo** (3 por circuito), decoración más variada (arbustos, sombrillas, géiseres) y nuevo chirrido de ruedas real.
+
 ## v3.72.0 · Lima Kart: 8 corredores, nitro y más reto
 
 - Parrilla de 8 (se suman Guerrera y Grunona), pistas un 15 % más anchas y los tres niveles más difíciles.
