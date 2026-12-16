@@ -271,17 +271,30 @@ function fishing() {
       else { const gr = g.createLinearGradient(0, 14, 0, H); gr.addColorStop(0, '#5ab4e8'); gr.addColorStop(1, '#2a6aa8'); g.fillStyle = gr; g.fillRect(0, 14, W, H - 14); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, 14, W, 0.6); for (let x = 0; x < W; x += 5) { g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(x + ((Math.floor(s.bob * 2) + x) % 2), 17 + (x % 3) * 5, 3, 0.4); } }
       if (!hdw) for (let x = 0; x < W; x += 5) rect(x + ((Math.floor(s.bob * 2) + x) % 2), 17 + (x % 3) * 5, 3, 0.5, C.light);
       if (!hdw) rect(0, 14, W, 1, C.ink);
-      rect(0, 22, 14, 2, C.dark); rect(1, 24, 2, 8, C.dark); rect(11, 24, 2, 8, C.dark);          // muelle
-      a.drawSprite(rows, 0, 11 - 10, { scale: 0.5 });
+      if (hdw) {                                                                               // muelle de madera
+        g.fillStyle = '#5a3a1e'; g.fillRect(0, 22, 15, 2.2); g.fillStyle = '#9a6a38'; g.fillRect(0, 22, 15, 0.9); g.fillStyle = '#7a4e26'; g.fillRect(0, 23, 15, 0.8);
+        g.fillStyle = '#3a2410'; for (const x of [3.6, 7.4, 11.2]) g.fillRect(x, 22, 0.25, 2.2);
+        g.fillStyle = '#6a4424'; g.fillRect(1, 24.2, 1.6, 8); g.fillRect(11.6, 24.2, 1.6, 8); g.fillStyle = '#8a5e32'; g.fillRect(1, 24.2, 0.5, 8); g.fillRect(11.6, 24.2, 0.5, 8);
+        g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(0.4, 28, 3.4, 0.3); g.fillRect(10.8, 29, 3.4, 0.3);
+      } else { rect(0, 22, 14, 2, C.dark); rect(1, 24, 2, 8, C.dark); rect(11, 24, 2, 8, C.dark); }         // muelle
+      a.drawSprite(rows, hdw ? 0.5 : 0, hdw ? 10.5 : 1, { scale: 0.5 });
       const bx = 30, by = 20 + (s.phase === 'bite' ? 3 + Math.abs(Math.sin(s.t * 20)) * 1.5 : Math.sin(s.bob * 3) * 0.6);
-      if (s.phase !== 'idle') {
+      if (hdw) {                                                                              // caña, sedal y flotador en HD
+        const dip = s.phase === 'bite' ? 1.8 + Math.abs(Math.sin(s.t * 20)) * 1.4 : s.phase === 'wait' ? Math.sin(s.bob * 3) * 0.3 : s.phase === 'idle' ? -1.2 : 0.4;
+        const tip = L.mghd.rod(10, 17.2, 21, 9, dip);
+        if (s.phase !== 'idle') {
+          g.strokeStyle = 'rgba(40,40,60,.8)'; g.lineWidth = 0.18; g.beginPath(); g.moveTo(tip[0], tip[1]); g.quadraticCurveTo((tip[0] + bx) / 2 + 1, (tip[1] + by) / 2 - 1, bx, by - 1); g.stroke();
+          L.mghd.bobber(bx, by, s.bob, s.phase === 'bite');
+        }
+      } else if (s.phase !== 'idle') {
         rect(13, 8, 0.5, 0.5, C.ink);
         g.strokeStyle = a.tint('#2a2433'); g.lineWidth = 0.4; g.beginPath(); g.moveTo(13, 9); g.lineTo(bx, 19); g.stroke();
         rect(bx - 1, by - 1, 2, 2, s.phase === 'bite' ? '#e0392f' : C.bg); rect(bx - 1, by - 1, 2, 0.5, C.ink);
       }
-      if (s.phase === 'bite') { rect(bx - 3, by + 2, 6, 0.5, C.light); rect(bx - 4, by + 3, 8, 0.5, C.light); }
+      if (s.phase === 'bite' && !hdw) { rect(bx - 3, by + 2, 6, 0.5, C.light); rect(bx - 4, by + 3, 8, 0.5, C.light); }
       if (s.phase === 'res' && s.got) {                                               // lo pescado salta
         const q = Math.min(1, s.t / 0.8), fx = bx - q * 14, fy = 19 - Math.sin(q * Math.PI) * 9;
+        if (hdw) { L.mghd.catchItem(s.got.n === 'pez' && s.got.fish > 1 ? 'atun' : s.got.n, fx, fy, -Math.cos(q * Math.PI) * 0.9, s.got.n === 'atun' ? 1.5 : 1, true); return; }
         rect(fx - 2, fy - 1, 5, 3, s.got.n === 'dorado' ? '#ffb300' : s.got.n === 'tesoro' ? '#6ec6ff' : s.got.n === 'cangrejo' ? '#e0392f' : s.got.n === 'estrella' ? '#ffd84d' : s.got.n === 'bota' ? '#6b4a1f' : C.dark);
         rect(fx + 3, fy - 1, 1, 3, C.ink);
       }

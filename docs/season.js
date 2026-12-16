@@ -40,8 +40,9 @@ function pixels(id, rows) {
     px(-3, -2, 7, 1, '#f28c28'); px(-3, -3, 7, 1, '#3a2a5a'); px(-2, -4, 5, 1, '#3a2a5a'); px(-2, -5, 4, 1, '#3a2a5a'); px(-1, -6, 3, 1, '#3a2a5a'); px(0, -7, 3, 1, '#3a2a5a'); px(2, -8, 2, 1, '#3a2a5a');
     px(-1, -2, 2, 1, '#ffd84d');
   } else if (id === 'navidad') {                             // gorro de Papá Noel
-    px(-5, 0, 11, 2, '#ffffff'); px(-4, -1, 9, 1, '#d62b2b'); px(-3, -2, 8, 1, '#d62b2b'); px(-2, -3, 8, 1, '#d62b2b'); px(0, -4, 7, 1, '#d62b2b'); px(3, -5, 5, 1, '#d62b2b'); px(5, -4, 3, 2, '#d62b2b'); px(6, -2, 3, 3, '#ffffff');
-    px(-5, 1, 11, 1, '#dfe6ee');
+    px(-5, 0, 11, 2, '#ffffff'); px(-5, 1, 11, 1, '#dfe6ee');
+    px(-4, -1, 9, 1, '#d62b2b'); px(-4, -2, 8, 1, '#d62b2b'); px(-3, -3, 7, 1, '#d62b2b'); px(-2, -4, 6, 1, '#d62b2b'); px(0, -5, 5, 1, '#d62b2b'); px(3, -4, 4, 1, '#d62b2b'); px(5, -3, 2, 2, '#d62b2b');
+    px(-3, -2, 1, 2, '#f26a5a'); px(5, -2, 3, 3, '#ffffff'); px(6, 0, 2, 1, '#dfe6ee');
   } else if (id === 'sanvalentin') {                         // alas de Cupido y corazón
     const wy = ey - 2, W = '#ffffff', S = '#c9d6e8';
     [[0, 0, 3], [-1, 1, 4], [-2, 2, 5], [-2, 3, 4], [-1, 4, 2]].forEach(([dx, dy, w]) => { R(minI - 4 + dx, wy + dy, w, 1, W); R(maxI + 5 - dx - w, wy + dy, w, 1, W); });

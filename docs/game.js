@@ -1672,16 +1672,18 @@ function drawPet(now, frame, f) {
     g.restore();
   } else {
     const small = u === 'sun' || u === 'pool';                               // en la tumbona y la piscina se ve más pequeña
-    const cos = !small && L.season.active(s);                                 // disfraz de temporada, encima de su forma (sin versión HD: usa el sprite clásico)
+    const cosId = !small && L.season.active(s), cosHD = cosId === 'cos_navidad' && hdSet(id);   // Papá Noel sí tiene versión HD (gorro dibujado); los demás disfraces usan el sprite clásico
+    const cos = cosHD ? null : cosId;
     const hd = !small && !cos && hdSet(id);
     const HDF = { t_yawn: 'yawn', q_stretch: 'yawn', q_sneeze: p > 0.55 && p < 0.8 ? 'shock' : 'sick', q_hiccup: (p % 0.4) < 0.12 ? 'shock' : 'idle', t_kiss: 'kiss', t_dance: 'dance', t_sing: 'sing', t_wave: 'wave', t_clap: 'clap', t_zen: 'zen', t_spin: 'laugh' };
     if (hd) drawHD(hd, oldOnly ? 'back' : HDF[t] || (u === 'tv' && !t && s.room.tv && !s.sleeping && !s.sick ? tvChan().face : '') || (face === 'happy' && !t && avg > 92 && !s.sick ? 'love' : face), now, x, y, { flip });
     else if (small && hdSet(id) && !oldOnly && !L.season.active(s) && drawProp(u === 'sun' ? 'g_pet_sun' : 'g_pet_pool', (id === 'marchita' ? 1 : id === 'gominola' ? 2 : 0) * 2 + Math.floor(now / 700) % 2, u === 'sun' ? 33.5 : 33.7, u === 'sun' ? 25 : 15.7)) { /* tumbado en la tumbona / flotando en la piscina (HD) */ }
     else drawSprite(rows, x, y, { flip, sick: s.sick, scale: small ? 0.6 : 1 });
+    if (cosHD) L.world.santaHD(g, x + 12, y + 7 + hd.m.top / 3 + 0.8, flip);
     if (cos) L.season.pixels(cos, rows).forEach(([dx, dy, w, h, c]) => R1(x + (flip ? 24 - dx - w : dx), y + dy, w, h, c));
     if (!small) {
       const ev = L.world.event(), hatId = ev ? ev.id : s.hat;
-      if (hatId) L.world.hat(g, hatId, x, hd ? y + 7 + hd.m.top / 3 : y + topRow(rows) + 1);          // en HD el gorro va a la altura de la cabeza dibujada
+      if (hatId && !cos && !cosHD) L.world.hat(g, hatId, x, hd ? y + 7 + hd.m.top / 3 : y + topRow(rows) + 1);          // en HD el gorro va a la altura de la cabeza dibujada
       if (s.dirt >= 30 && !s.pause) drawDirt(now, x, y, rows);
     }
     if (u === 'pool') gPoolFront(now);

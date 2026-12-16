@@ -44,6 +44,62 @@ L.mghd = {
     g.fillStyle = '#9af080'; g.fillRect(x + 0.4, y + 0.3, 1.6, h - 0.6); g.fillStyle = '#2c7a38'; g.fillRect(x + w - 1.8, y, 1.8, h);
     g.fillStyle = '#1f5a2a'; g.fillRect(x, y + h - 0.4, w, 0.4); g.fillStyle = '#c4ffa8'; g.fillRect(x + 0.4, y, w - 0.8, 0.3);
   },
+  /** Caña de pescar (base = mano, punta curvada: `bend` > 0 la dobla hacia el agua). Devuelve la posición de la punta. */
+  rod(bx, by, tx, ty, bend = 0) {
+    const g = ctx(), ex = tx, ey = ty + bend, mx = (bx + tx) / 2 + bend * 0.2, my = (by + ty) / 2 - 0.5 + bend * 0.55;
+    const seg = (w, col, o = 0) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(bx, by + o); g.quadraticCurveTo(mx, my + o, ex, ey + o); g.stroke(); };
+    seg(0.95, '#3a2412'); seg(0.7, '#8a5a2e'); seg(0.25, '#c99a5a', -0.2);
+    g.strokeStyle = '#2a1a0c'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(bx, by); g.lineTo(bx + (mx - bx) * 0.3, by + (my - by) * 0.3); g.stroke();      // empuñadura
+    g.fillStyle = '#9aa4b2'; g.beginPath(); g.arc(bx + 1.5, by - 0.2, 1.05, 0, 7); g.fill(); g.fillStyle = '#d4dae2'; g.beginPath(); g.arc(bx + 1.35, by - 0.35, 0.5, 0, 7); g.fill();   // carrete
+    g.fillStyle = '#d8dde6'; [0.45, 0.7].forEach(u => { const x = (1 - u) * (1 - u) * bx + 2 * u * (1 - u) * mx + u * u * ex, y = (1 - u) * (1 - u) * by + 2 * u * (1 - u) * my + u * u * ey; g.fillRect(x - 0.25, y - 0.55, 0.5, 0.5); });
+    return [ex, ey];
+  },
+  /** Flotador rojo y blanco con ondas. */
+  bobber(x, y, t = 0, bite = false) {
+    const g = ctx();
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 0.25;
+    for (let i = 0; i < 2; i++) { const q = ((t * 1.2) + i * 0.5) % 1; g.beginPath(); g.ellipse(x, y + 1.1, 1.4 + q * 2.6, 0.45 + q * 0.7, 0, 0, 7); g.stroke(); }
+    g.fillStyle = '#fafafa'; g.beginPath(); g.arc(x, y, 1.15, 0, 7); g.fill();
+    g.fillStyle = bite ? '#ff2a2a' : '#e0392f'; g.beginPath(); g.arc(x, y, 1.15, Math.PI, 7); g.fill();
+    g.fillStyle = '#3a2a2a'; g.fillRect(x - 1.1, y - 0.1, 2.2, 0.25); g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(x - 0.6, y - 0.8, 0.5, 0.4);
+  },
+  /** Lo pescado (n = pez, dorado, atun, cangrejo, bota, estrella, tesoro), mirando a +x; k = tamaño; ang = giro. */
+  catchItem(n, cx, cy, ang = 0, k = 1, flip = false) {
+    const g = ctx(), e = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); };
+    g.save(); g.translate(cx, cy); g.rotate(ang); g.scale((flip ? -1 : 1) * k, k);
+    if (n === 'pez' || n === 'dorado' || n === 'atun') {
+      const P = n === 'dorado' ? ['#b85a00', '#ff9a1a', '#ffd25a', '#ffe9a0', '#e0561a'] : n === 'atun' ? ['#1a3a66', '#2f5f9e', '#6a9ad0', '#cfe0f2', '#1a3a66'] : ['#4a6a8a', '#7fa8cc', '#b4d0e8', '#eef6fc', '#5a82a8'];
+      g.fillStyle = P[4]; g.beginPath(); g.moveTo(-3.2, 0); g.lineTo(-5.6, -2.2); g.quadraticCurveTo(-4.8, 0, -5.6, 2.2); g.closePath(); g.fill();          // cola
+      g.beginPath(); g.moveTo(-1, -1.7); g.quadraticCurveTo(0.4, -3.6, 1.8, -1.9); g.closePath(); g.fill();                                              // aleta dorsal
+      e(0, 0, 4.1, 2.2, P[0]); e(0, -0.15, 3.9, 2.0, P[1]); e(0.2, 0.7, 3.3, 1.2, P[2]); e(0.4, 1.2, 2.6, 0.7, P[3]);
+      g.fillStyle = P[0]; g.beginPath(); g.moveTo(-0.4, 0.8); g.lineTo(-1.8, 2.4); g.lineTo(0.8, 1.5); g.closePath(); g.fill();                         // aleta inferior
+      g.strokeStyle = P[0]; g.lineWidth = 0.2; g.beginPath(); g.arc(1.7, 0, 1.5, 1.9, 4.4); g.stroke();                                                     // agalla
+      g.fillStyle = P[3]; for (let i = 0; i < 4; i++) g.fillRect(-1.6 + i * 0.9, -0.5 + (i % 2) * 0.8, 0.35, 0.35);                                         // escamas
+      e(2.6, -0.5, 0.75, 0.75, '#ffffff'); e(2.75, -0.5, 0.4, 0.4, '#111418');
+      g.strokeStyle = '#111418'; g.lineWidth = 0.18; g.beginPath(); g.moveTo(4, 0.5); g.lineTo(3.3, 0.7); g.stroke();
+      if (n === 'dorado') { g.fillStyle = '#fffbe0'; g.fillRect(-0.5, -2.6, 0.4, 0.4); g.fillRect(2.2, 1.9, 0.4, 0.4); }
+    } else if (n === 'cangrejo') {
+      g.strokeStyle = '#a82a1a'; g.lineWidth = 0.35; g.lineCap = 'round';
+      for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(-1.6 + i * 0.4, 1.3); g.lineTo(-3.2 - i * 0.2, 2.4 + i * 0.3); g.moveTo(1.6 - i * 0.4, 1.3); g.lineTo(3.2 + i * 0.2, 2.4 + i * 0.3); g.stroke(); }
+      e(-3.8, -1.5, 1.2, 1, '#e0392f'); e(3.8, -1.5, 1.2, 1, '#e0392f'); g.fillStyle = '#0000'; g.strokeStyle = '#a82a1a'; g.beginPath(); g.moveTo(-2.4, 0.4); g.lineTo(-3.4, -0.7); g.moveTo(2.4, 0.4); g.lineTo(3.4, -0.7); g.stroke();
+      e(0, 0.2, 2.9, 1.9, '#a82a1a'); e(0, 0, 2.7, 1.7, '#e0392f'); e(-0.6, -0.5, 1.4, 0.6, '#f58a7a');
+      g.fillStyle = '#fff'; g.fillRect(-1.3, -2.2, 0.7, 0.9); g.fillRect(0.6, -2.2, 0.7, 0.9); g.fillStyle = '#111'; g.fillRect(-1.1, -2, 0.35, 0.45); g.fillRect(0.8, -2, 0.35, 0.45);
+    } else if (n === 'bota') {
+      g.fillStyle = '#3a2410'; g.fillRect(-1.8, -3.2, 3.6, 4.6); g.fillRect(-1.8, 0.7, 5.4, 1.6);
+      g.fillStyle = '#6b4a1f'; g.fillRect(-1.5, -3, 3, 4.2); g.fillRect(-1.5, 0.5, 5, 1.2); g.fillStyle = '#8a6a3a'; g.fillRect(-1.5, -3, 0.8, 4); g.fillStyle = '#2a1a0a'; g.fillRect(-1.5, 1.7, 5.4, 0.5);
+      g.fillStyle = '#d8c8a0'; g.fillRect(-0.6, -2.4, 0.5, 0.4); g.fillRect(-0.6, -1.2, 0.5, 0.4); g.fillStyle = '#4a7a3a'; g.fillRect(-1.6, 1.2, 1.2, 0.4);      // cordones y alga
+    } else if (n === 'estrella') {
+      const star = (R, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); };
+      g.fillStyle = '#c98a10'; star(3.6, 1.6); g.fill(); g.fillStyle = '#ffd84d'; star(3.2, 1.45); g.fill(); g.fillStyle = '#fff2a8'; star(1.7, 0.8); g.fill();
+      g.fillStyle = '#e0a020'; for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 5; g.fillRect(Math.cos(a) * 2 - 0.15, Math.sin(a) * 2 - 0.15, 0.3, 0.3); }
+    } else {                                                                                    // tesoro: cofre con gemas
+      g.fillStyle = '#2a1608'; g.fillRect(-3.4, -2.4, 6.8, 5); g.fillStyle = '#7a4a22'; g.fillRect(-3.1, -2.1, 6.2, 4.4); g.fillStyle = '#a06a34'; g.fillRect(-3.1, -2.1, 6.2, 1.3);
+      g.fillStyle = '#ffd23f'; g.fillRect(-3.1, -0.9, 6.2, 0.7); g.fillRect(-0.6, -1.2, 1.2, 1.8); g.fillStyle = '#2a1608'; g.fillRect(-0.2, -0.5, 0.4, 0.7);
+      g.fillStyle = '#6ec6ff'; g.fillRect(-2.2, -3.2, 1, 0.9); g.fillStyle = '#ff6a8a'; g.fillRect(0.2, -3.6, 1, 1); g.fillStyle = '#6aff9a'; g.fillRect(1.5, -3, 0.9, 0.8);
+      g.fillStyle = '#fff'; g.fillRect(-1.9, -3.2, 0.3, 0.3);
+    }
+    g.restore();
+  },
   /** Balón de fútbol. */
   ball(cx, cy, r = 2.3) {
     const g = ctx(); g.fillStyle = '#b8bcc8'; g.beginPath(); g.arc(cx, cy, r + 0.25, 0, 7); g.fill();

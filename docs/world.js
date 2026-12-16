@@ -147,9 +147,23 @@ function hat(g, evId, spriteX, bodyTopY) {
   draw(g, spriteX + Math.round((24 - w) / 2), bodyTopY - h.rows.length + 1, h.rows, h.map);
 }
 
+/* gorro de Papá Noel en HD: cono rojo con la punta caída, pompón y ribete de piel (cx = centro, ty = coronilla; unidades lógicas) */
+function santaHD(g, cx, ty, flip) {
+  const f = flip ? -1 : 1, X = d => cx + d * f;
+  g.save();
+  g.fillStyle = '#b02020'; g.beginPath(); g.moveTo(X(-4.8), ty + 0.3); g.quadraticCurveTo(X(-5.2), ty - 6, X(0.5), ty - 7.2); g.quadraticCurveTo(X(5.2), ty - 7.6, X(7), ty - 3); g.lineTo(X(5), ty + 0.3); g.closePath(); g.fill();
+  g.fillStyle = '#e0392f'; g.beginPath(); g.moveTo(X(-4.4), ty + 0.1); g.quadraticCurveTo(X(-4.8), ty - 5.6, X(0.2), ty - 6.7); g.quadraticCurveTo(X(3.6), ty - 7, X(4.6), ty - 3.6); g.lineTo(X(3), ty + 0.1); g.closePath(); g.fill();
+  g.fillStyle = '#f26a5a'; g.beginPath(); g.moveTo(X(-3.6), ty - 0.6); g.quadraticCurveTo(X(-3.8), ty - 4.6, X(-0.8), ty - 5.8); g.quadraticCurveTo(X(-2.8), ty - 4, X(-2.6), ty - 0.6); g.closePath(); g.fill();
+  const band = (c, dy, h) => { g.fillStyle = c; g.beginPath(); g.roundRect ? g.roundRect(Math.min(X(-5.8), X(5.8)), ty + dy, 11.6, h, 1) : g.rect(Math.min(X(-5.8), X(5.8)), ty + dy, 11.6, h); g.fill(); };
+  band('#c9d3dc', -0.3, 2.3); band('#ffffff', -0.5, 1.8);
+  g.fillStyle = '#c9d3dc'; g.beginPath(); g.arc(X(7), ty - 2.6, 1.7, 0, 7); g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(X(6.8), ty - 2.8, 1.45, 0, 7); g.fill();
+  g.restore();
+}
+
 L.world = {
   now, phase, phaseAt, isMorningAt, isNight: () => phase() === 'night', isDawn, event: eventNow, EVENTS, EVENT_FOODS,
-  sky, decor, hat,
+  sky, decor, hat, santaHD,
   eventLabel(ev) { return ev ? `${ev.icon} ${ev.name}` : ''; }
 };
 })();
