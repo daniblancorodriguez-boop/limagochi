@@ -1326,7 +1326,7 @@ function hdBox(h) {
 }
 /* disfraz de temporada en HD: ropa recortada con la silueta del cuerpo + gorro y barba/alas/gafas, sea cual sea la forma */
 let costumeCv = null;
-function costumeHD(h, face, now, x, y, flip, ev) {
+function costumeHD(h, face, now, x, y, flip, ev, back) {
   const m = h.m, f = m.faces[face] || m.faces.idle, c = m.cell, k = 2 / SC, bb = hdBox(h), i = Math.floor(now / 140) % f[1];
   const dx = m.at[0] - m.anchor[0] * k, dy = m.at[1] - m.anchor[1] * k, mid = (bb.l + bb.r) / 2, cx = x + dx + mid * k, w = (bb.r - bb.l) * k, ty = y + dy + bb.t * k, bt = y + dy + bb.b * k, H = bt - ty;
   const flipX = X => flip ? 2 * (x + 12) - X : X;
@@ -1353,18 +1353,20 @@ function costumeHD(h, face, now, x, y, flip, ev) {
   draw(costumeCv, 0, 0, c, c, x + dx, y + dy, c * k, c * k);
   // complementos dibujados encima (se espejan con flip)
   const fx = flip ? -1 : 1;
-  if (ev === 'navidad') {                                                                  // barba
+  if (ev === 'navidad') {                                                                  // barba (de espaldas no se ve)
+    if (!back) {
     const by = ty + H * 0.64, bw = w * 0.6;
     g.fillStyle = '#c9d3dc'; g.beginPath(); g.moveTo(flipX(cx) - bw / 2, by + 0.2); g.quadraticCurveTo(flipX(cx) - bw / 2 - 0.4, by + H * 0.2, flipX(cx), by + H * 0.3); g.quadraticCurveTo(flipX(cx) + bw / 2 + 0.4, by + H * 0.3, flipX(cx) + bw / 2, by + 0.2); g.quadraticCurveTo(flipX(cx), by + H * 0.08, flipX(cx) - bw / 2, by + 0.2); g.fill();
     g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(flipX(cx) - bw / 2 + 0.3, by + 0.1); g.quadraticCurveTo(flipX(cx) - bw / 2, by + H * 0.17, flipX(cx), by + H * 0.25); g.quadraticCurveTo(flipX(cx) + bw / 2, by + H * 0.27, flipX(cx) + bw / 2 - 0.3, by + 0.1); g.quadraticCurveTo(flipX(cx), by + H * 0.06, flipX(cx) - bw / 2 + 0.3, by + 0.1); g.fill();
     g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(flipX(cx) - 1.2, by - 0.1, 1.5, 0.6, -0.2, 0, 7); g.ellipse(flipX(cx) + 1.2, by - 0.1, 1.5, 0.6, 0.2, 0, 7); g.fill();   // bigote
     g.strokeStyle = '#c9d3dc'; g.lineWidth = 0.15; g.beginPath(); g.moveTo(flipX(cx), by + 0.8); g.lineTo(flipX(cx), by + H * 0.22); g.stroke();
+    }
   } else if (ev === 'sanvalentin') {                                                       // alas de Cupido
     for (const sd of [-1, 1]) {
       const bx = flipX(cx) + sd * w * 0.5, by = ty + H * 0.5;
       for (let n = 0; n < 4; n++) { g.fillStyle = n % 2 ? '#e8f0ff' : '#ffffff'; g.beginPath(); g.ellipse(bx + sd * (1.5 + n * 0.6), by - 2.6 + n * 1.5, 3.2 - n * 0.4, 1.1, sd * (-0.5 + n * 0.25), 0, 7); g.fill(); }
     }
-  } else if (ev === 'verano') {                                                            // gafas de sol
+  } else if (ev === 'verano' && !back) {                                                   // gafas de sol
     const ey = ty + H * 0.42;
     g.fillStyle = '#1d1a24'; g.fillRect(flipX(cx) - w * 0.36, ey, w * 0.28, H * 0.14); g.fillRect(flipX(cx) + w * 0.08, ey, w * 0.28, H * 0.14); g.fillRect(flipX(cx) - w * 0.08, ey + 0.2, w * 0.16, 0.35);
     g.fillStyle = 'rgba(160,220,255,.6)'; g.fillRect(flipX(cx) - w * 0.33, ey + 0.2, 0.9, 0.35); g.fillRect(flipX(cx) + w * 0.11, ey + 0.2, 0.9, 0.35);
@@ -1733,13 +1735,13 @@ function drawPet(now, frame, f) {
     const cosId = !small && L.season.active(s), cos = hd ? null : cosId;                     // con HD el disfraz se dibuja encima de la mascota HD; en píxel art, el clásico
     const HDF = { t_yawn: 'yawn', q_stretch: 'yawn', q_sneeze: p > 0.55 && p < 0.8 ? 'shock' : 'sick', q_hiccup: (p % 0.4) < 0.12 ? 'shock' : 'idle', t_kiss: 'kiss', t_dance: 'dance', t_sing: 'sing', t_wave: 'wave', t_clap: 'clap', t_zen: 'zen', t_spin: 'laugh' };
     const hdFace = hd && (oldOnly ? 'back' : HDF[t] || (u === 'tv' && !t && s.room.tv && !s.sleeping && !s.sick ? tvChan().face : '') || (face === 'happy' && !t && avg > 92 && !s.sick ? 'love' : face));
-    if (hd) { drawHD(hd, hdFace, now, x, y, { flip }); if (cosId && !oldOnly) costumeHD(hd, hdFace, now, x, y, flip, cosId); }
+    if (hd) { drawHD(hd, hdFace, now, x, y, { flip }); if (cosId) costumeHD(hd, hdFace, now, x, y, flip, cosId, oldOnly); }
     else if (small && hdSet(id) && !oldOnly && !L.season.active(s) && drawProp(u === 'sun' ? 'g_pet_sun' : 'g_pet_pool', (id === 'marchita' ? 1 : id === 'gominola' ? 2 : 0) * 2 + Math.floor(now / 700) % 2, u === 'sun' ? 33.5 : 33.7, u === 'sun' ? 25 : 15.7)) { /* tumbado en la tumbona / flotando en la piscina (HD) */ }
     else drawSprite(rows, x, y, { flip, sick: s.sick, scale: small ? 0.6 : 1 });
     if (cos) L.season.pixels(cos, rows).forEach(([dx, dy, w, h, c]) => R1(x + (flip ? 24 - dx - w : dx), y + dy, w, h, c));
     if (!small) {
       const ev = L.world.event(), hatId = ev ? ev.id : s.hat;
-      if (hd) { if (hatId && !cosId && !oldOnly) { const bb = hdBox(hd), kk = 2 / SC, hx = x + 12 + ((bb.l + bb.r) / 2 - 32) * kk; L.world.headHD(g, hatId, flip ? 2 * (x + 12) - hx : hx, y + 22 + (bb.t - 58) * kk + 0.9, (bb.r - bb.l) * kk, flip); } }
+      if (hd) { if (hatId && !cosId) { const bb = hdBox(hd), kk = 2 / SC, hx = x + 12 + ((bb.l + bb.r) / 2 - 32) * kk; L.world.headHD(g, hatId, flip ? 2 * (x + 12) - hx : hx, y + 22 + (bb.t - 58) * kk + 0.9, (bb.r - bb.l) * kk, flip); } }
       else if (hatId && !cos) L.world.hat(g, hatId, x, y + topRow(rows) + 1);          // en HD el gorro va a la altura de la cabeza dibujada
       if (s.dirt >= 30 && !s.pause) drawDirt(now, x, y, rows);
     }

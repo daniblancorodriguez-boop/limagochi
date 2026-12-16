@@ -399,3 +399,6 @@ Con «Gráficos HD (beta)» el jardín también se redibuja: manzano (brote, jov
 
 ### v3.67.2 – Gorros a medida
 Los gorros y accesorios de cabeza de los 5 eventos (Noel, bruja, Cupido, flores, paja) son más pequeños, proporcionales al cuerpo y se apoyan en la cabeza en lugar de flotar encima.
+
+### v3.67.3 – Disfraces de espaldas
+Cuando Limagochi pinta, escribe o toca música (de espaldas), conserva el gorro y la ropa del disfraz o del evento; la barba y las gafas se ocultan porque quedan en la cara.
