@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.72.0 · Lima Kart: 8 corredores, nitro y más reto
+
+- Parrilla de 8 (se suman Guerrera y Grunona), pistas un 15 % más anchas y los tres niveles más difíciles.
+- Controles: ○ derrapa (con giro), el derrape carga el **nitro** y △ lo activa (en el aire, △ hace el truco). Frenar/marcha atrás con la palanca hacia abajo.
+- Marcas de neumáticos en el asfalto al derrapar o girar fuerte a gran velocidad, y chirrido de ruedas (ElevenLabs) superpuesto al motor.
+
 ## v3.71.3 · Lima Kart: motor con sonido real
 
 - Dos bucles de ElevenLabs: ralentí en la parrilla antes de la salida y motor en marcha; el volumen y el tono siguen a la velocidad del coche (y suben con el turbo). Si no cargan, queda el motor sintetizado.

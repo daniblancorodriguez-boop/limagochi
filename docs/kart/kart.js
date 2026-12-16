@@ -22,20 +22,21 @@ const fmt = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' 
 /* ------------------------------------------------------------------ corredores ------------------------------------------------------------------ */
 const RACERS = [
   { sheet: 'limita', name: 'LIMITA', body: '#ff4d6d' }, { sheet: 'rebelde', name: 'REBELDE', body: '#4da3ff' }, { sheet: 'glotona', name: 'GLOTONA', body: '#5bd16b' },
-  { sheet: 'gominola', name: 'GOMINOLA', body: '#ffd23f' }, { sheet: 'piruleta', name: 'PIRULETA', body: '#b06bff' }, { sheet: 'estrella', name: 'ESTRELLA', body: '#ff9a3d' }
+  { sheet: 'gominola', name: 'GOMINOLA', body: '#ffd23f' }, { sheet: 'piruleta', name: 'PIRULETA', body: '#b06bff' }, { sheet: 'estrella', name: 'ESTRELLA', body: '#ff9a3d' },
+  { sheet: 'guerrera', name: 'GUERRERA', body: '#2dd4bf' }, { sheet: 'grunona', name: 'GRUNONA', body: '#9aa3b0' }
 ];
 const SHEETS = {}; let sheetsLeft = RACERS.length;
 RACERS.forEach(r => { const im = new Image(); im.onload = im.onerror = () => { sheetsLeft--; }; im.src = '../hd/' + r.sheet + '.png'; SHEETS[r.sheet] = im; });
 
 /* ------------------------------------------------------------------ pistas ------------------------------------------------------------------ */
 const TRACKS = [
-  { id: 'verde', name: 'CIRCUITO VERDE', stars: 1, lvl: 'FÁCIL', w: 66, ai: [0.80, 0.90], skill: 0.55, aggr: 0.12, vmax: 98, off: 0.45,
+  { id: 'verde', name: 'CIRCUITO VERDE', stars: 1, lvl: 'FÁCIL', w: 76, ai: [0.86, 0.96], skill: 0.68, aggr: 0.22, vmax: 98, off: 0.45,
     cp: [[512, 150], [780, 210], [900, 400], [850, 650], [650, 820], [400, 850], [190, 700], [130, 450], [250, 250]],
     sky: ['#58b4ff', '#d4f2ff'], g: ['#4cb33d', '#43a636'], rd: '#777b84', hz: '#cfeedd', deco: 'tree' },
-  { id: 'costa', name: 'COSTA LIMA', stars: 2, lvl: 'MEDIO', w: 54, ai: [0.88, 0.96], skill: 0.8, aggr: 0.3, vmax: 98, off: 0.40,
+  { id: 'costa', name: 'COSTA LIMA', stars: 2, lvl: 'MEDIO', w: 64, ai: [0.95, 1.02], skill: 0.9, aggr: 0.45, vmax: 98, off: 0.40,
     cp: [[200, 300], [500, 170], [820, 250], [900, 520], [700, 690], [790, 880], [420, 870], [240, 700], [330, 520], [130, 480]],
     sky: ['#3a95ff', '#c8ecff'], g: ['#e9d08e', '#dfc47e'], rd: '#7a7d86', hz: '#cfe9f2', deco: 'palm' },
-  { id: 'volcan', name: 'VOLCÁN LIMA', stars: 3, lvl: 'DIFÍCIL', w: 46, ai: [0.95, 1.03], skill: 0.95, aggr: 0.55, vmax: 98, off: 0.30,
+  { id: 'volcan', name: 'VOLCÁN LIMA', stars: 3, lvl: 'DIFÍCIL', w: 56, ai: [1.01, 1.09], skill: 1.0, aggr: 0.75, vmax: 98, off: 0.30,
     cp: [[140, 210], [430, 140], [570, 330], [760, 190], [930, 350], [860, 570], [650, 520], [610, 720], [880, 870], [520, 940], [250, 820], [330, 620], [110, 560]],
     sky: ['#2a0b18', '#ff7a2e'], g: ['#3b2b2d', '#33262a'], rd: '#5a4f58', hz: '#d9702f', deco: 'rock' }
 ];
@@ -155,25 +156,26 @@ function drawFloor(cx, cy, ch) {
 /* ------------------------------------------------------------------ sonido ------------------------------------------------------------------ */
 let AC = null, eng = null, engG = null, muted = store.get('mute', false);
 function audio() { if (AC) { if (AC.state === 'suspended') AC.resume(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); eng = AC.createOscillator(); engG = AC.createGain(); eng.type = 'sawtooth'; eng.frequency.value = 50; engG.gain.value = 0; eng.connect(engG).connect(AC.destination); eng.start(); loadSamples(); } catch { AC = null; } }
-const BUF = {}; function loadSamples() { for (const n of ['turbo', 'drift', 'pick', 'throw', 'hit', 'shield', 'land', 'rocket', 'tick', 'go', 'lap', 'win', 'ok', 'jump', 'spark', 'idle', 'run']) fetch('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { BUF[n] = d; }).catch(() => { /* suena el sintetizador */ }); }
-let EI = null, ER = null;     // motor real: dos bucles (ralentí y en marcha) cuyo volumen y velocidad siguen al coche
+const BUF = {}; function loadSamples() { for (const n of ['turbo', 'drift', 'pick', 'throw', 'hit', 'shield', 'land', 'rocket', 'tick', 'go', 'lap', 'win', 'ok', 'jump', 'spark', 'idle', 'run', 'screech']) fetch('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { BUF[n] = d; }).catch(() => { /* suena el sintetizador */ }); }
+let EI = null, ER = null, ES = null;     // motor real: dos bucles (ralentí y en marcha) cuyo volumen y velocidad siguen al coche
 function loopNode(n) { const s = AC.createBufferSource(), g = AC.createGain(), d = BUF[n].duration; s.buffer = BUF[n]; s.loop = true; s.loopStart = .06; s.loopEnd = d - .06; g.gain.value = 0; s.connect(g).connect(AC.destination); s.start(); return { s, g }; }
 function engineUpdate(k, off) {
   if (!AC || !BUF.idle || !BUF.run) return false;
-  if (!EI) { EI = loopNode('idle'); ER = loopNode('run'); }
+  if (!EI) { EI = loopNode('idle'); ER = loopNode('run'); if (BUF.screech) ES = loopNode('screech'); }
   const sp = clamp(Math.abs(k.v) / k.vmax, 0, 1.4), on = muted || off ? 0 : 1, t = AC.currentTime;
   EI.g.gain.setTargetAtTime(on * .7 * (1 - clamp(sp * 3.5, 0, 1)), t, .05); ER.g.gain.setTargetAtTime(on * .75 * clamp(sp * 3, 0, 1), t, .05);
+  if (ES) { const sk = k.dr ? .8 : (k.skid || 0); ES.g.gain.setTargetAtTime(on * sk * .6, t, .06); ES.s.playbackRate.setTargetAtTime(.9 + .3 * sp, t, .08); }
   EI.s.playbackRate.setTargetAtTime(.9 + .5 * sp, t, .05); ER.s.playbackRate.setTargetAtTime(.6 + 1.0 * sp + (k.boost > 0 ? .15 : 0), t, .05);
   return true;
 }
-function engineOff() { if (EI) { const t = AC.currentTime; EI.g.gain.setTargetAtTime(0, t, .05); ER.g.gain.setTargetAtTime(0, t, .05); } }
+function engineOff() { if (EI) { const t = AC.currentTime; EI.g.gain.setTargetAtTime(0, t, .05); ER.g.gain.setTargetAtTime(0, t, .05); if (ES) ES.g.gain.setTargetAtTime(0, t, .05); } }
 function smp(n, v = .9) { const b = BUF[n]; if (!b || !AC || muted) return false; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = v; s.connect(g).connect(AC.destination); s.start(); return true; }
 function beep(f, d = .12, type = 'square', vol = .06, slide = 0) { if (!AC || muted) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); }
 const SFX = { pick: () => smp('pick') || (beep(660, .08), setTimeout(() => beep(990, .1), 70)), hit: () => smp('hit', 1) || beep(220, .4, 'sawtooth', .1, -150), boost: () => smp('turbo') || beep(300, .35, 'sawtooth', .07, 600), throw: () => smp('throw') || beep(500, .12, 'triangle', .08, -200), shield: () => smp('shield') || beep(700, .3, 'triangle', .06, 500), land: () => smp('land') || beep(300, .35, 'sawtooth', .07, 600), rocket: () => smp('rocket') || beep(300, .35, 'sawtooth', .07, 600), drift: () => smp('drift', .5) || beep(180, .1, 'sawtooth', .05), tick: () => smp('tick', .7) || beep(440, .1), go: () => smp('go') || beep(880, .35), jump: () => smp('jump') || beep(400, .25, 'triangle', .07, 500), spark: () => smp('spark', .6), lap: () => smp('lap') || void (() => { beep(660, .1); setTimeout(() => beep(880, .1), 100); setTimeout(() => beep(1320, .18), 200); })(), ok: () => smp('ok', .6) || beep(740, .08), win: () => smp('win') || void (() => { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2, 'triangle', .08), i * 130)); })() };
 
 /* ------------------------------------------------------------------ entrada: táctil + teclado ------------------------------------------------------------------ */
 const inp = { steer: 0, accel: false, brake: false, item: false, turbo: false, menu: false, back: false, rst: false };   // item/turbo/menu/back son flancos
-const keys = {}, touch = { steer: 0, accel: false, brake: false, drift: false };
+const keys = {}, touch = { steer: 0, accel: false, brake: false, drift: false, sbrake: false };
 const BTN = { bTri: [604, 654, 34], bSq: [549, 706, 34], bCir: [658, 706, 34], bX: [604, 758, 34], bMenu: [384, 815, 28], bBack: [480, 815, 28], stick: [252, 872, 78] };
 const container = $('c');
 function layout() {
@@ -189,22 +191,22 @@ const ptr = {};   // pointerId → control
 function toWorld(ev) { const r = container.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * 864, (ev.clientY - r.top) / r.height * 1152]; }
 function press(id, on) {
   const e = $(id); if (e) e.classList.toggle('on', on);
-  if (id === 'bX') touch.accel = on; else if (id === 'bCir') touch.brake = on; else if (id === 'bTri') { touch.drift = on; if (on) inp.turbo = true; }
+  if (id === 'bX') touch.accel = on; else if (id === 'bCir') touch.drift = on; else if (id === 'bTri') { if (on) inp.turbo = true; }
   else if (on && id === 'bSq') inp.item = true; else if (on && id === 'bMenu') inp.menu = true; else if (on && id === 'bBack') inp.back = true;
 }
 function hit(x, y) { let best = null, bd = 1e9; for (const [id, [bx, by, r]] of Object.entries(BTN)) { const d = Math.hypot(x - bx, y - by); if (d < r * (id === 'stick' ? 1 : 1.25) && d < bd) { best = id; bd = d; } } return best; }
 function onDown(ev) { audio(); const [x, y] = toWorld(ev), id = hit(x, y); if (!id) return; ev.preventDefault(); try { container.setPointerCapture(ev.pointerId); } catch { /* */ } ptr[ev.pointerId] = id; if (id === 'stick') moveStick(x, y); else press(id, true); }
-function moveStick(x, y) { const dx = clamp(x - 252, -44, 44), dy = clamp(y - 872, -44, 44); setKnob(dx, dy); touch.steer = clamp((x - 252) / 46, -1, 1); if (Math.abs(touch.steer) < .12) touch.steer = 0; }
+function moveStick(x, y) { const dx = clamp(x - 252, -44, 44), dy = clamp(y - 872, -44, 44); setKnob(dx, dy); touch.steer = clamp((x - 252) / 46, -1, 1); if (Math.abs(touch.steer) < .12) touch.steer = 0; touch.sbrake = y - 872 > 30; }
 function onMove(ev) { const id = ptr[ev.pointerId]; if (id === 'stick') { ev.preventDefault(); const [x, y] = toWorld(ev); moveStick(x, y); } }
-function onUp(ev) { const id = ptr[ev.pointerId]; if (!id) return; delete ptr[ev.pointerId]; if (id === 'stick') { touch.steer = 0; setKnob(0, 0); } else press(id, false); }
+function onUp(ev) { const id = ptr[ev.pointerId]; if (!id) return; delete ptr[ev.pointerId]; if (id === 'stick') { touch.steer = 0; touch.sbrake = false; setKnob(0, 0); } else press(id, false); }
 container.addEventListener('pointerdown', onDown); container.addEventListener('pointermove', onMove); container.addEventListener('pointerup', onUp); container.addEventListener('pointercancel', onUp);
 container.addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { audio(); if (e.repeat) return; keys[e.code] = true; if (e.code === 'Space') inp.item = true; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyV') inp.turbo = true; if (e.code === 'Escape' || e.code === 'KeyP') inp.menu = true; if (e.code === 'KeyR') inp.rst = true; if (e.code === 'KeyT') { tele = !tele; store.set('tele', tele); } if (e.code === 'Backspace') inp.back = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
+addEventListener('keydown', e => { audio(); if (e.repeat) return; keys[e.code] = true; if (e.code === 'Space') inp.item = true; if (e.code === 'KeyV' || e.code === 'KeyN' || e.code === 'KeyB') inp.turbo = true; if (e.code === 'Escape' || e.code === 'KeyP') inp.menu = true; if (e.code === 'KeyR') inp.rst = true; if (e.code === 'KeyT') { tele = !tele; store.set('tele', tele); } if (e.code === 'Backspace') inp.back = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('resize', layout);
 function readInput() {
   const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
-  return { steer: Math.abs(touch.steer) > Math.abs(kx) ? touch.steer : kx, accel: touch.accel || !!(keys.ArrowUp || keys.KeyW || keys.KeyX), brake: touch.brake || !!(keys.ArrowDown || keys.KeyS || keys.KeyC), drift: touch.drift || !!(keys.ShiftLeft || keys.ShiftRight || keys.KeyV) };
+  return { steer: Math.abs(touch.steer) > Math.abs(kx) ? touch.steer : kx, accel: touch.accel || !!(keys.ArrowUp || keys.KeyW || keys.KeyX), brake: touch.brake || touch.sbrake || !!(keys.ArrowDown || keys.KeyS || keys.KeyC), drift: touch.drift || !!(keys.ShiftLeft || keys.ShiftRight) };
 }
 
 /* ------------------------------------------------------------------ carrera: estado ------------------------------------------------------------------ */
@@ -216,11 +218,11 @@ const sel = { track: store.get('track', 0), laps: store.get('laps', 3), edge: 0 
 function newRace() {
   const def = TRACKS[sel.track]; TR = buildTrack(def);
   const karts = RACERS.map((r, i) => {
-    const slot = i === 0 ? 3 : (i < 4 ? i - 1 : i);            // el jugador sale cuarto
+    const slot = [4, 0, 1, 2, 3, 5, 6, 7][i];                  // parrilla de 8: el jugador sale quinto
     const idx = (TR.N - 3 - slot * 3 + TR.N * 4) % TR.N, lat = (slot % 2 ? 1 : -1) * def.w * .22;
     const a = TR.ang[idx], p = TR.P[idx];
     return { i, r, x: p[0] - Math.sin(a) * lat, y: p[1] + Math.cos(a) * lat, h: a, v: 0, spin: 0, boost: 0, item: null, turbo: 0, idx, lap: 0, tot: 0, ai: i !== 0, fin: false, finT: 0, lineOff: (rnd() - .5) * def.w * .5, lineT: 0,
-      vmax: def.vmax * (i === 0 ? 1 : def.ai[0] + (def.ai[1] - def.ai[0]) * ((i - 1) / 4)), seed: rnd() * 10, rank: i + 1, tilt: 0, honk: 0, dr: 0, drT: 0, drL: 0, shield: 0, air: 0, trick: 0, cps: 14, gas: null };
+      vmax: def.vmax * (i === 0 ? 1 : def.ai[0] + (def.ai[1] - def.ai[0]) * ((i - 1) / 6)), seed: rnd() * 10, rank: i + 1, tilt: 0, honk: 0, dr: 0, drT: 0, drL: 0, shield: 0, air: 0, trick: 0, cps: 14, gas: null };
   });
   const me = karts[0]; me.ai = Q.get('auto') === '1';
   S = { mode: 'race', def, karts, me, items: [], t: -3, count: 3, laps: sel.laps, cam: { x: me.x, y: me.y, h: me.h }, msg: '', msgT: 0, pause: false, finishedAt: 0, order: [], clock: 0 };
@@ -243,7 +245,7 @@ function onLap(k) {
   if (k === S.me && k.lap > 1) { SFX.lap(); toast(k.lap === S.laps ? '¡ÚLTIMA VUELTA!' : '¡VUELTA ' + k.lap + '!'); }
 }
 function pickItem(k) {
-  const f = (k.rank - 1) / 5, w = { banana: [25, 5], bolt: [25, 6], shell: [6, 26], mush: [18, 33], shield: [26, 30] };   // [primero, último]
+  const f = (k.rank - 1) / 7, w = { banana: [25, 5], bolt: [25, 6], shell: [6, 26], mush: [18, 33], shield: [26, 30] };   // [primero, último]
   let tot = 0; for (const n in w) tot += w[n][0] + (w[n][1] - w[n][0]) * f;
   let r = rnd() * tot; for (const n in w) { r -= w[n][0] + (w[n][1] - w[n][0]) * f; if (r <= 0) { k.item = n; return; } } k.item = 'mush';
 }
@@ -281,7 +283,7 @@ function stepKart(k, dt, c) {
   let steer = c.steer;
   if (k.dr) {
     if (!c.drift || k.v < 35 || k.spin > 0 || inAir) endDrift(k);
-    else { steer = k.dr * (.75 + .45 * c.steer * k.dr); steer = clamp(steer, k.dr * .3, k.dr * 1.25); k.drT += dt * (1 + .35 * Math.max(0, c.steer * k.dr)); const L = k.drT > DL[3] ? 3 : k.drT > DL[2] ? 2 : k.drT > DL[1] ? 1 : 0; if (L > k.drL) { k.drL = L; if (k === S.me) { if (!smp('spark', .6)) beep(500 + L * 260, .08, 'square', .05); } } }
+    else { steer = k.dr * (.75 + .45 * c.steer * k.dr); steer = clamp(steer, k.dr * .3, k.dr * 1.25); k.drT += dt * (1 + .35 * Math.max(0, c.steer * k.dr)); k.turbo = Math.min(3, k.turbo + dt * (.22 + .1 * k.drL)); const L = k.drT > DL[3] ? 3 : k.drT > DL[2] ? 2 : k.drT > DL[1] ? 1 : 0; if (L > k.drL) { k.drL = L; if (k === S.me) { if (!smp('spark', .6)) beep(500 + L * 260, .08, 'square', .05); } } }
   }
   const tr = steer * 2.2 * clamp(k.v / 55, -.5, 1) * (1 - .22 * Math.abs(k.v) / (k.vmax * 1.2)) * (inAir ? .3 : 1);
   k.h += tr * dt; k.tilt += (steer - k.tilt) * Math.min(1, dt * 10);
@@ -289,6 +291,12 @@ function stepKart(k, dt, c) {
   k.x += Math.cos(k.h) * k.v * dt; k.y += Math.sin(k.h) * k.v * dt;
   if (k.x < 6 || k.y < 6 || k.x > TS - 6 || k.y > TS - 6) { k.x = clamp(k.x, 6, TS - 6); k.y = clamp(k.y, 6, TS - 6); k.v *= .9; }
   for (const d of TR.deco) { const r = (d.t === 'stand' ? 24 : d.t === 'rock' ? 8 : d.t === 'sign' ? 3 : 5) + 5, dx = k.x - d.x, dy = k.y - d.y, dd = Math.hypot(dx, dy); if (dd < r && dd > .01) { k.x = d.x + dx / dd * r; k.y = d.y + dy / dd * r; k.v *= .6; } }   // los árboles, rocas y gradas no se atraviesan
+  // marcas de neumáticos: derrape o giro cerrado a gran velocidad
+  k.skid = (!inAir && road && (k.dr || (Math.abs(steer) > .85 && k.v > 72)) && k.spin <= 0) ? 1 : 0;
+  if (k.skid) for (const sd of [-1, 1]) {
+    const px = k.x - Math.cos(k.h) * 5 - Math.sin(k.h) * 3.6 * sd, py = k.y - Math.sin(k.h) * 5 + Math.cos(k.h) * 3.6 * sd;
+    for (let q = 0; q < 2; q++) { const xx = (px + q) | 0, yy = (py) | 0; if (xx > 0 && yy > 0 && xx < TS && yy < TS) { const c = TR.tex[yy * TS + xx]; TR.tex[yy * TS + xx] = 0xff000000 | ((((c >> 16) & 255) * .42) << 16) | ((((c >> 8) & 255) * .42) << 8) | ((c & 255) * .42); } }
+  }
   if (k.air <= 0 && k.v > 40) for (const r of TR.ramps) { const dx = k.x - r.x, dy = k.y - r.y, f = dx * Math.cos(r.a) + dy * Math.sin(r.a), l = -dx * Math.sin(r.a) + dy * Math.cos(r.a); if (Math.abs(f) < 9 && Math.abs(l) < TR.hw * .55) { k.air = k.airT = .35 + k.v / 160; k.trick = k.ai && rnd() < .4 + .5 * TR.def.skill ? 1 : 0; k.dr && endDrift(k); if (k === S.me) SFX.jump(); break; } }
   locate(k);
 }
@@ -313,6 +321,7 @@ function aiControl(k, dt) {
   }
   // esquiva obstáculos del circuito
   for (const it of S.items) if (it.t === 'banana') { const dx = it.x - k.x, dy = it.y - k.y, f = dx * Math.cos(k.h) + dy * Math.sin(k.h), l = -dx * Math.sin(k.h) + dy * Math.cos(k.h); if (f > 8 && f < 60 && Math.abs(l) < 12 && rnd() < .5 + .5 * def.skill) steer = clamp(steer - Math.sign(l || 1) * .9, -1, 1); }
+  if (k.turbo >= 1 && k.boost <= 0 && k.air <= 0 && Math.abs(steer) < .25 && curv[k.idx] < .1 && S.t > 0 && rnd() < dt * .5) { k.turbo -= 1; k.boost = 1.2; }
   // derrapa en curvas medias
   const drift = def.skill > .6 && curv[k.idx] > .16 && curv[k.idx] < .5 && Math.abs(steer) > .45 && k.v > 55 && k.air <= 0;
   return { steer, accel, brake, drift };
@@ -349,10 +358,10 @@ function updateRace(dt) {
   if (s.t < 0 && !me.ai) { if (c.accel && me.gas === null) me.gas = s.t; if (!c.accel) me.gas = null; }
   for (const k of s.karts) {
     let ctl;
-    if (k === me && !me.ai) { ctl = c; if (inp.item) useItem(me); if (inp.turbo && me.air > 0) me.trick = 1; }
+    if (k === me && !me.ai) { ctl = c; if (inp.item) useItem(me); if (inp.turbo) { if (me.air > 0) me.trick = 1; else if (me.turbo >= 1 && me.boost <= 0 && s.t > 0) { me.turbo -= 1; me.boost = 1.4; me.v = Math.max(me.v, me.vmax * 1.1); SFX.boost(); toast('¡NITRO!', .8); } } }
     else ctl = aiControl(k, dt);
     // ayuda a los rivales: si van muy rezagados o muy por delante, un pequeño ajuste
-    if (k.ai && k !== me && s.t > 0) { const gap = (me.tot - k.tot); k.vmax = k.vmax * .999 + (TR.def.vmax * (TR.def.ai[0] + (TR.def.ai[1] - TR.def.ai[0]) * ((k.i - 1) / 4)) * (1 + clamp(gap / 400, -.04, .06))) * .001; }
+    if (k.ai && k !== me && s.t > 0) { const gap = (me.tot - k.tot); k.vmax = k.vmax * .999 + (TR.def.vmax * (TR.def.ai[0] + (TR.def.ai[1] - TR.def.ai[0]) * ((k.i - 1) / 6)) * (1 + clamp(gap / 400, -.04, .06))) * .001; }
     stepKart(k, dt, ctl);
   }
   inp.item = inp.turbo = false;
@@ -429,7 +438,8 @@ function hud() {
   ord.slice(0, 4).forEach((k, i) => { const y = 18 + i * 22; R(2, y, 22, 22, k === me ? '#f28c28' : '#f4f4f4'); R(4, y + 2, 18, 18, '#2a2230'); const im = SHEETS[k.r.sheet]; if (im && im.naturalWidth) ctx.drawImage(im, 0, 0, 64, 64, 2, y - 1, 24, 24); });
   T(me.rank + 'º', 4, H - 7, '#ffd23f', 28, 'left', '#6a4a00');
   // turbo
-  for (let i = 0; i < 3; i++) { const on = me.dr && me.drL > i; R(W - 52 + i * 16, H - 12, 14, 6, '#0009'); R(W - 51 + i * 16, H - 11, 12, 4, on ? DCOL[i + 1] : '#333'); } T('△ DERRAPE', W - 4, H - 15, '#fff', 6, 'right');
+  for (let i = 0; i < 3; i++) { const f = clamp(me.turbo - i, 0, 1); R(W - 52 + i * 16, H - 12, 14, 6, '#0009'); R(W - 51 + i * 16, H - 11, 12 * f, 4, f >= 1 ? '#ff9a1f' : '#4da3ff'); }
+  if (me.dr && me.drL > 0) R(W - 52, H - 7, 14 * me.drL / 1.5, 2, DCOL[me.drL]); T('△ NITRO  ○ DERRAPE', W - 4, H - 15, '#fff', 6, 'right');
   if (tele) { R(W - 78, 64, 76, 38, '#000a'); T(Math.round(Math.abs(me.v) * 1.6) + ' km/h', W - 5, 74, '#7CFC8A', 7, 'right'); T('DERR ' + (me.dr ? me.drL + ' ' + me.drT.toFixed(1) + 's' : '-'), W - 5, 83, '#ffd23f', 7, 'right'); T('V ' + clamp(me.lap, 1, s.laps) + '/' + s.laps + ' CP ' + (me.cps & 15).toString(2), W - 5, 92, '#fff', 7, 'right'); T(Math.round(fps) + ' fps', W - 5, 101, '#cfe', 7, 'right'); }
   if (me.wrong > 1) T('¡SENTIDO CONTRARIO!', W / 2, 70, '#ff4d4d', 10, 'center', '#000');
   // minimapa
@@ -458,7 +468,7 @@ function drawSelect() {
   });
   R(26, 152, 62, 14, '#0009'); T('◀', 18, 162, '#fff', 10, 'center'); T('VUELTAS: ' + sel.laps, 57, 162, '#fff', 8, 'center'); T('▶', 96, 162, '#fff', 10, 'center');
   R(122, 152, 108, 14, '#0009'); T('RIVALES: ' + ['FÁCILES', 'NORMALES', 'EXPERTOS'][sel.track], 176, 162, '#fff', 7, 'center');
-  T('✕ CORRER  □ VUELTAS  △ PISTA  ← JUEGO  T datos', W / 2, 180, '#cfe', 6, 'center');
+  T('✕ CORRER □ VUELTAS △ PISTA ○ DERRAPE', W / 2, 180, '#cfe', 6, 'center');
 }
 function updateSelect(dt) {
   selT += dt; const c = readInput(), e = c.steer > .6 ? 1 : c.steer < -.6 ? -1 : 0;
@@ -473,9 +483,9 @@ function updateSelect(dt) {
 function drawResults() {
   const s = S; ctx.fillStyle = '#12123a'; ctx.fillRect(0, 0, W, H);
   T(s.pos === 1 ? '¡VICTORIA!' : 'RESULTADOS', W / 2, 22, '#ffd23f', 16, 'center');
-  s.order.forEach((k, i) => { const y = 32 + i * 17; R(18, y, W - 36, 15, k === s.me ? '#f28c28' : '#0009'); T((i + 1) + 'º', 24, y + 11, '#ffd23f', 9); const im = SHEETS[k.r.sheet]; if (im && im.naturalWidth) ctx.drawImage(im, 0, 0, 64, 64, 46, y - 5, 24, 24); T(k.r.name + (k === s.me ? ' (TÚ)' : ''), 76, y + 11, '#fff', 8); T(k.fin ? fmt(k.finT) : '—', W - 22, y + 11, '#cfe', 8, 'right'); });
-  T(s.prize ? '+' + s.prize + ' MONEDAS' : 'SIN PREMIO', W / 2, 150, s.prize ? '#ffd23f' : '#aaa', 11, 'center'); T('TOTAL ● ' + s.coins + (s.rec ? '   ¡RÉCORD!' : ''), W / 2, 164, '#fff', 8, 'center');
-  if (Math.floor(selT * 2) % 2 || true) T('✕ OTRA CARRERA', W / 2, 180, '#cfe', 7, 'center');
+  s.order.forEach((k, i) => { const y = 28 + i * 15; R(18, y, W - 36, 14, k === s.me ? '#f28c28' : '#0009'); T((i + 1) + 'º', 24, y + 11, '#ffd23f', 9); const im = SHEETS[k.r.sheet]; if (im && im.naturalWidth) ctx.drawImage(im, 0, 0, 64, 64, 46, y - 5, 24, 24); T(k.r.name + (k === s.me ? ' (TÚ)' : ''), 76, y + 11, '#fff', 8); T(k.fin ? fmt(k.finT) : '—', W - 22, y + 11, '#cfe', 8, 'right'); });
+  T(s.prize ? '+' + s.prize + ' MONEDAS' : 'SIN PREMIO', W / 2, 158, s.prize ? '#ffd23f' : '#aaa', 11, 'center'); T('TOTAL ● ' + s.coins + (s.rec ? '   ¡RÉCORD!' : ''), W / 2, 170, '#fff', 8, 'center');
+  if (Math.floor(selT * 2) % 2 || true) T('✕ OTRA CARRERA', W / 2, 181, '#cfe', 7, 'center');
 }
 function updateResults(dt) { const s = S; s.rt += dt; const c = readInput(); if (s.rt > .8 && c.accel && !updateResults.was) { SFX.ok(); toSelect(); } updateResults.was = c.accel; if (inp.back) { toSelect(); } inp.item = inp.turbo = inp.menu = inp.back = false; }
 

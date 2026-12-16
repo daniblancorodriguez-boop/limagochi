@@ -4,7 +4,7 @@
    · Web Push: muestra el aviso salvo que la app esté a la vista.
    · Al tocar un aviso enfoca (o abre) la app.
    ========================================================================== */
-const VERSION = 'limagochi-v3.71.3';
+const VERSION = 'limagochi-v3.72.0';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.json',
   'version.js', 'radio.js', 'hd.js', 'hd/limita.png', 'hd/child_naughty.png', 'hd/teen_good.png', 'hd/teen_naughty.png', 'hd/flor.png', 'hd/brote.png', 'hd/marchita.png', 'hd/guerrera.png', 'hd/grunona.png', 'hd/rebelde.png', 'hd/piruleta.png', 'hd/glotona.png', 'hd/gominola.png', 'hd/estrella.png', 'hd/baby.png', 'hd/egg.png', 'hd/items.png', 'sprites.js', 'items.js', 'config.js', 'audio.js', 'world.js', 'notify.js', 'bugs.js', 'forms2.js', 'sumo.js', 'faces.js', 'skins.js', 'fondos.js', 'navidad.js', 'pesadilla.js', 'season.js', 'progress.js', 'guide.js', 'backup.js', 'account.js', 'custom.js', 'lib/qrcode.js', 'mail.js', 'visit.js', 'mghd.js', 'minigames.js', 'games2.js', 'arcade.js', 'robodog_frames.js', 'robodog.js', 'paintings.js', 'studio.js', 'kitchen.js', 'school.js', 'voice.js', 'first.js', 'glyphs_map.js', 'glyphs.js', 'game.js',
