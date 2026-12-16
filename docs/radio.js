@@ -37,6 +37,19 @@ function tvPlay(i, vol) {
   } catch { /* audio no disponible */ }
 }
 function tvStop() { try { if (tva && !tva.paused) tva.pause(); } catch { /* */ } }
+/* Sonidos de las habilidades del estudio (piano según nivel, pintura, máquina de escribir): una pista en bucle */
+let ska = null, skcur = '';
+function skPlay(file, vol) {
+  try {
+    if (!ska) { ska = new Audio(); ska.loop = true; ska.preload = 'none'; }
+    const f = 'snd/skill/' + file + '.mp3';
+    if (skcur !== f) { skcur = f; ska.src = f; }
+    ska.volume = Math.max(0, Math.min(1, vol));
+    if (ska.paused) { const p = ska.play(); if (p && p.catch) p.catch(() => { skcur = ''; }); }
+  } catch { /* audio no disponible */ }
+}
+function skStop() { try { if (ska && !ska.paused) ska.pause(); } catch { /* */ } }
+L.skillsnd = { play: skPlay, stop: skStop, playing: () => !!ska && !ska.paused, file: () => (ska && !ska.paused ? skcur : '') };
 L.tvsnd = { play: tvPlay, stop: tvStop, count: TVS.length, playing: () => !!tva && !tva.paused };
 L.radio = { onEnd: null, stations: STATIONS, play, stop, playing: () => !!a && !a.paused };
 })();

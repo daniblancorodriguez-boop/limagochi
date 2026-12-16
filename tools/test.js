@@ -620,6 +620,19 @@ test('recetario: se descubre experimentando, las partidas viejas las conocen tod
   noErrors(p);
 });
 
+test('estudio: cada habilidad tiene su sonido (piano según nivel, pintura, escritura)', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const S = LIMA.studio, out = [], at = lv => S.skillFile('music', { music: { lv } });
+    const want = [[0, 'piano_bad'], [9, 'piano_bad'], [10, 'piano_soft'], [29, 'piano_soft'], [30, 'piano_mid'], [54, 'piano_mid'], [55, 'piano_good'], [79, 'piano_good'], [80, 'piano_high'], [99, 'piano_high']];
+    want.forEach(([lv, f]) => { if (at(lv) !== f) out.push(`nivel ${lv}: ${at(lv)} ≠ ${f}`); });
+    if (S.skillFile('painting', {}) !== 'paint') out.push('pintura'); if (S.skillFile('writing', {}) !== 'type') out.push('escritura');
+    return out;
+  });
+  eq(r.join(' | '), '', 'sonidos');
+  for (const f of ['piano_bad', 'piano_soft', 'piano_mid', 'piano_good', 'piano_high', 'paint', 'type']) ok(fs.existsSync(path.join(DOCS, 'snd/skill', f + '.mp3')), 'falta el audio ' + f);
+});
+
 test('pantallas: todos los botones y menús se abren sin errores', async () => {
   const p = await fresh();
   const n = await p.evaluate(() => {

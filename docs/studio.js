@@ -190,12 +190,16 @@ function play(q, seed) {
   }
   return at;
 }
-setInterval(() => {                                                       // mientras practica música en el estudio, suena
-  const a = A && A(); if (!a || !a.S) return;
-  const s = a.S(), t = s.talent;
-  if (!t || !t.practice || t.practice.k !== 'music' || document.hidden || !a.isHere || a.isHere() !== 'studio') return;
-  play(t.music.lv);
-}, 6500);
+/** Pista según la habilidad: piano (malo <10 · medio bajo <30 · medio <55 · bueno <80 · alto), pintura y máquina de escribir. */
+const pianoFile = lv => (lv < 10 ? 'piano_bad' : lv < 30 ? 'piano_soft' : lv < 55 ? 'piano_mid' : lv < 80 ? 'piano_good' : 'piano_high');
+const skillFile = (k, t) => (k === 'music' ? pianoFile(t.music.lv) : k === 'painting' ? 'paint' : k === 'writing' ? 'type' : null);
+setInterval(() => {                                                       // mientras practica en el estudio, suena su pista en bucle
+  const a = A && A(); if (!a || !a.S || !L.skillsnd) return;
+  const s = a.S(), t = s.talent, P = t && t.practice;
+  const want = P && !document.hidden && a.isHere && a.isHere() === 'studio' && a.sound.enabled() && !s.sleeping && !s.pause && s.stage !== 'dead';
+  const f = want ? skillFile(P.k, t) : null;
+  if (f) L.skillsnd.play(f, P.k === 'music' ? 0.55 : 0.7); else L.skillsnd.stop();
+}, 500);
 
 /* ------------------------------ práctica ------------------------------ */
 const working = () => { const t = T(); return t.practice ? t.practice.k : null; };
@@ -296,7 +300,7 @@ function openTalent(k) {
     nodes.push(a.btn(`${TAL[k].icon} Sesión larga · ${m} min`, () => begin(k, m)));
     if (m > 12) nodes.push(a.btn('Sesión corta · 10 min', () => begin(k, 10)));
   }
-  if (k === 'music') nodes.push(a.btn('🔊 Escuchar cómo toca', () => { play(lvOf('music')); a.setMsg(`🎵 Toca con nivel ${Math.floor(lvOf('music'))}`, 3000); }));
+  if (k === 'music') nodes.push(a.btn('🔊 Escuchar cómo toca', () => { L.skillsnd && L.skillsnd.play(pianoFile(lvOf('music')), 0.55); setTimeout(() => L.skillsnd && !T().practice && L.skillsnd.stop(), 9000); a.setMsg(`🎵 Toca con nivel ${Math.floor(lvOf('music'))}`, 3000); }));
   if (k === 'writing') nodes.push(a.p(`Libro en curso: ${t.book.length}/${CHAPTERS} capítulos`));
   nodes.push(a.btn('🧾 Obras y mercado', market), a.btn('Cerrar', a.closePanel, 'ghost'));
   a.openPanel(nodes);
@@ -449,5 +453,5 @@ function xpTalent(k, base) {
   x.lv = Math.min(99, x.lv + base * Math.pow(1 - x.lv / 100, 1.6)); x.mx = Math.max(x.mx, x.lv); x.idle = 0;
   return x.lv;
 }
-L.studio = { save, session, xp, xpTalent, extraLv, EXTRA, showBar, ITEMS, TAL, KEYS, fix, blank, tick, stress, stop, working, petPos, drawBack, drawItems, drawFx, hit, open, openStatus, market, play, lvOf, nActive, maxMin, priceOf };
+L.studio = { skillFile, save, session, xp, xpTalent, extraLv, EXTRA, showBar, ITEMS, TAL, KEYS, fix, blank, tick, stress, stop, working, petPos, drawBack, drawItems, drawFx, hit, open, openStatus, market, play, lvOf, nActive, maxMin, priceOf };
 })();
