@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.65.0 · gestos espontáneos y lluvia
+
+Limagochi ahora hace cosas por su cuenta cada 10–25 s: **hipo**, **estirarse** (también al despertar), y según el momento: **estornudo** y **escalofrío** si está enfermo, **rascarse** si está sucio o hay cacas, **seguir con la mirada** a un bicho, **mirar por la ventana** cuando llueve, **saltar en el sofá**, **abrazar el peluche** y **correr tras la pelota** (los dos últimos ya existían al tocar el objeto; ahora también salen solos). En la cocina lleva **gorro de chef** mientras cocina. Nuevo: **lluvia** (cada media hora hay un 20 % de que llueva; se ve en la ventana y en el jardín). Todo usa las caras HD que ya existían más movimiento y partículas.
+
 ## v3.64.0 · radio
 
 Nueva radio en la tienda (Muebles, **80 🪙**). Se coloca en una balda de la pared del salón, junto a la tele. Se enciende, y suenan **9 canciones libres de derechos una detrás de otra** (en bucle); desde su menú: canción anterior, siguiente y apagar. Mientras suena da felicidad y salen notas musicales. En el salón se oye normal, en el cuarto, el estudio y la cocina más baja, y en el jardín no se oye. Se apaga al dormir o en pausa. Audios en `docs/snd/radio/` (mono 56 kbps, ~9 MB; no se precachean, van por red) y lógica en `docs/radio.js`. El estado (encendida y canción) se guarda.

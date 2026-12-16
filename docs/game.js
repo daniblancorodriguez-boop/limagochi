@@ -464,10 +464,10 @@ function tick(dt) {
   if (s.sleeping) {
     s.energy = clamp(s.energy + R.sleep * dt);
     if (cycleOn() && L.world.isMorningAt(clockNow()) && s.energy >= 50) {            // amanece: se despierta solo
-      s.sleeping = false;
+      s.sleeping = false; if (!quiet) fx('q_stretch', 2200);
       if (!quiet) setMsg('☀️ ¡Ha amanecido! Se despierta');
     } else if (s.energy >= 100 && !night) {                                         // de noche sigue durmiendo hasta que amanezca
-      s.sleeping = false; s.happy = clamp(s.happy + 5);
+      s.sleeping = false; s.happy = clamp(s.happy + 5); if (!quiet) fx('q_stretch', 2200);
       if (!quiet) setMsg('¡Buenos días! Ha descansado');
     }
   } else {
@@ -1560,7 +1560,14 @@ function drawPet(now, frame, f) {
   else if (t === 'refuse' || t === 'confused') face = 'sad';
   else if (t === 't_dead') face = 'sleep';
   else if (t === 't_zen') face = 'sleep';
-  else if (t === 't_yawn') face = 'eat';
+  else if (t === 't_yawn' || t === 'q_stretch') face = 'eat';
+  else if (t === 'q_sneeze') face = p > 0.55 && p < 0.8 ? 'shock' : 'sick';
+  else if (t === 'q_hiccup') face = (p % 0.4) < 0.12 ? 'shock' : 'idle';
+  else if (t === 'q_shiver') face = 'sick';
+  else if (t === 'q_scratch') face = 'bored';
+  else if (t === 'q_look') face = 'shock';
+  else if (t === 'q_window') face = 'sad';
+  else if (t === 'q_sofa') face = 'happy';
   else if (t === 'angry') face = 'angry';
   else if (t === 'shock') face = 'shock';
   else if (t === 'happy' || t.startsWith('t_') || t === 'heal' || s.pause) face = 'happy';
@@ -1587,6 +1594,8 @@ function drawPet(now, frame, f) {
   else if (u === 'sun') { bx = 31; by = 19; slot = 'sun'; }
   else if (u === 'pool') { bx = 30; by = 12 - frame; slot = 'pool'; }
   else if (has('robodog') && L.robodog && L.robodog.playing()) { bx = L.robodog.petX(); by = 11; }              // juega con Lima robot: se queda a la izquierda y tira de la cuerda
+  else if (t === 'q_sofa') { bx = ROOM.sofa.x - 3; by = ROOM.sofa.y - 13 - Math.round(Math.abs(Math.sin(p * Math.PI * 4)) * 6); }
+  else if (t === 'q_window') { bx = 27; by = 11; }
   else if (now < hugUntil) { const t = teddyPos(); bx = Math.max(0, t.x - 15); by = 11; }
   else if (now < ballUntil) { bx = 14 + Math.round(Math.sin(now / 260) * 3); by = 11 - (Math.floor(now / 130) % 2); }
   else if (!s.sleeping && !f) { const dog = here() === 'bedroom' && has('robodog'); if (dog) bx = 6; bx += Math.round(Math.sin(now / 1800) * (s.sick ? 2 : dog ? 4 : 8)); by -= frame; }   // pasea (en el cuarto con Lima robot, sin taparlo)
@@ -1611,6 +1620,13 @@ function drawPet(now, frame, f) {
   if (t === 't_yawn') y += Math.floor(now / 300) % 2;
   if (t === 't_pino') { inv = true; x += Math.round(Math.sin(now / 140) * 1); y -= Math.round(Math.abs(Math.sin(p * Math.PI * 3)) * 2); }
   if (t === 'confused') x += Math.round(Math.sin(now / 90) * 1);
+  if (t === 'q_sneeze') { if (p < 0.5) y += 1; else if (p < 0.8) { y -= 2; x -= 1; } }
+  if (t === 'q_hiccup') y -= (p % 0.4) < 0.12 ? 3 : 0;
+  if (t === 'q_shiver') x += Math.floor(now / 55) % 2 ? 1 : -1;
+  if (t === 'q_scratch') { x += Math.floor(now / 80) % 2; flip = Math.floor(now / 500) % 2 === 1; }
+  if (t === 'q_stretch') y -= Math.round(Math.sin(p * Math.PI) * 3);
+  if (t === 'q_look') { const b = bugBox(); if (b) flip = b.x + b.w / 2 < x + 12; y -= Math.round(Math.abs(Math.sin(now / 200)) * 1); }
+  if (t === 'q_window') flip = false;
 
   if (inv) {                                                                // pino: boca abajo
     g.save(); g.translate(x + 12, y + topRow(rows) + 11); g.scale(1, -1);
@@ -1624,7 +1640,7 @@ function drawPet(now, frame, f) {
     const small = u === 'sun' || u === 'pool';                               // en la tumbona y la piscina se ve más pequeña
     const cos = !small && L.season.active(s);                                 // disfraz de temporada, encima de su forma (sin versión HD: usa el sprite clásico)
     const hd = !small && !cos && hdSet(id);
-    const HDF = { t_yawn: 'yawn', t_kiss: 'kiss', t_dance: 'dance', t_sing: 'sing', t_wave: 'wave', t_clap: 'clap', t_zen: 'zen', t_spin: 'laugh' };
+    const HDF = { t_yawn: 'yawn', q_stretch: 'yawn', q_sneeze: p > 0.55 && p < 0.8 ? 'shock' : 'sick', q_hiccup: (p % 0.4) < 0.12 ? 'shock' : 'idle', t_kiss: 'kiss', t_dance: 'dance', t_sing: 'sing', t_wave: 'wave', t_clap: 'clap', t_zen: 'zen', t_spin: 'laugh' };
     if (hd) drawHD(hd, oldOnly ? 'back' : HDF[t] || (u === 'tv' && !t && s.room.tv && !s.sleeping && !s.sick ? tvChan().face : '') || (face === 'happy' && !t && avg > 92 && !s.sick ? 'love' : face), now, x, y, { flip });
     else if (small && hdSet(id) && !oldOnly && !L.season.active(s) && drawProp(u === 'sun' ? 'g_pet_sun' : 'g_pet_pool', (id === 'marchita' ? 1 : id === 'gominola' ? 2 : 0) * 2 + Math.floor(now / 700) % 2, u === 'sun' ? 33.5 : 33.7, u === 'sun' ? 25 : 15.7)) { /* tumbado en la tumbona / flotando en la piscina (HD) */ }
     else drawSprite(rows, x, y, { flip, sick: s.sick, scale: small ? 0.6 : 1 });
@@ -1660,6 +1676,17 @@ function drawPet(now, frame, f) {
   if (t === 't_kiss') for (let i = 0; i < 2; i++) { const q = ((now / 700) + i * 0.5) % 1; drawHeart(Math.round(x + 22 + q * 12), Math.round(y + topRow(rows) + 3 - q * 8)); }
   if (t === 't_zen') for (let i = 0; i < 3; i++) { const a = now / 500 + i * 2.1; R1(Math.round(x + 12 + Math.cos(a) * 14), Math.round(y + 12 + Math.sin(a) * 6), 2, 2, tint('#ffd84d')); }
   if (t === 't_yawn') { const q = (now / 600) % 1; R1(x + 13, y + topRow(rows) + 6, 1, 1, C.dark); drawZ(Math.round(x + 22 + q * 3), Math.round(y + 4 - q * 6), false); }
+  if (t === 'q_sneeze' && p > 0.58 && p < 0.9) for (let i = 0; i < 5; i++) { const q = (p - 0.58) * 3 + i * 0.05; R1(Math.round(x - 1 - q * 9), Math.round(y + topRow(rows) + 6 + (i - 2) * 1.5 * q * 3), 1, 1, tint('#dff3ff')); }
+  if (t === 'q_hiccup' && (p % 0.4) < 0.12) { R1(x + 21, y + topRow(rows) + 1, 1, 3, C.ink); R1(x + 21, y + topRow(rows) + 5, 1, 1, C.ink); R1(x + 23, y + topRow(rows) + 2, 1, 3, C.ink); R1(x + 23, y + topRow(rows) + 6, 1, 1, C.ink); }
+  if (t === 'q_shiver') for (let i = 0; i < 3; i++) { const q = ((now / 500) + i / 3) % 1; R1(x + 1 + i * 10, Math.round(y + topRow(rows) - 1 + q * 5), 1, 2, tint('#7fc8ff')); }
+  if (t === 'q_scratch') for (let i = 0; i < 3; i++) { const q = ((now / 300) + i / 3) % 1; R1(Math.round(x + 18 + q * 5), Math.round(y + 10 + i * 2 - q * 3), 2, 1, tint('#b99a6a')); }
+  if (t === 'q_stretch') { R1(x + 3, y + 5, 1, 2, C.ink); R1(x + 20, y + 5, 1, 2, C.ink); }
+  if (t === 'q_window' && p > 0.1 && p < 0.9) R1(x + 20 + Math.floor(now / 400) % 2, y + topRow(rows) + 2, 1, 1, tint('#7fc8ff'));
+  if (t === 'q_sofa' && Math.floor(now / 200) % 2) drawNote(x + 24, y + 4);
+  if (here() === 'kitchen' && L.kitchen.cooking() && !(u === 'sun' || u === 'pool')) {                  // gorro de chef mientras cocina
+    const hd2 = hdSet(id), hy = (hd2 ? y + 7 + hd2.m.top / 3 : y + topRow(rows) + 1) - 4;
+    R1(x + 6, hy + 2, 12, 4, '#ffffff'); R1(x + 5, hy + 1, 5, 3, '#ffffff'); R1(x + 14, hy + 1, 5, 3, '#ffffff'); R1(x + 8, hy - 1, 8, 3, '#ffffff'); R1(x + 6, hy + 5, 12, 1, '#c9d3dc'); R1(x + 9, hy, 1, 2, '#e8eef3'); R1(x + 14, hy, 1, 2, '#e8eef3');
+  }
   if (t === 't_sing') {
     drawNote(x + 24 + Math.round(Math.sin(now / 200) * 2), Math.round(y + 8 - p * 12));
     drawNote(x - 5 + Math.round(Math.cos(now / 220) * 2), Math.round(y + 12 - ((p * 12 + 5) % 12)));
@@ -2183,6 +2210,33 @@ function drawBeachPet(now, rows) {
 }
 
 /** Ventana: salón (centro) y habitación (con luna de noche). */
+/* lluvia: cada media hora, de forma determinista, hay un 20 % de que llueva (se ve por la ventana y en el jardín) */
+function raining() { const k = Math.floor(clockNow() / 1800000); const h = Math.sin(k * 12.9898) * 43758.5453; return (h - Math.floor(h)) < 0.2; }
+function drawRain(now, x0, y0, w, h) {
+  for (let i = 0; i < 9; i++) { const sp = 0.9 + (i % 3) * 0.35, q = ((now / 700) * sp + i * 0.37) % 1; R1(x0 + ((i * 7 + 3) % w), y0 + Math.round(q * (h - 2)), 1, 2, tint('#cfe8ff')); }
+}
+/* gestos espontáneos: estornudo, hipo, escalofrío, rascarse, mirar un bicho o la lluvia, saltar en el sofá, abrazar el peluche, correr tras la pelota */
+let nextQuirk = 0;
+function quirk(now) {
+  const s = state;
+  if (now < nextQuirk || current || evo || guess.active || !panel.hidden) return;
+  if (s.sleeping || s.pause || s.stage === 'egg' || s.stage === 'dead' || s.room.use || L.school.isAway() || now < hugUntil || now < ballUntil) return;
+  if (here() === 'studio' && L.studio.working()) return;
+  if (here() === 'kitchen' && L.kitchen.cooking()) return;
+  nextQuirk = now + 9000 + Math.random() * 14000;
+  const pool = [['q_hiccup', 1500, 1], ['q_stretch', 2000, 1]];
+  if (s.sick) pool.push(['q_sneeze', 1600, 4], ['q_shiver', 2000, 4]);
+  if (s.dirt >= 30 || s.poops) pool.push(['q_scratch', 2200, 4]);
+  if (bug && bugBox()) pool.push(['q_look', 2600, 6]);
+  const salon = here() === 'salon' && !s.sick;
+  if (salon && raining()) pool.push(['q_window', 3200, 5]);
+  if (salon && has('sofa')) pool.push(['q_sofa', 2400, 2]);
+  if (salon && has('teddy')) pool.push(['hug', 3500, 2]);
+  if (salon && has('ball')) pool.push(['ball', 5000, 2]);
+  let t = Math.random() * pool.reduce((a, q) => a + q[2], 0), pick = pool[0];
+  for (const q of pool) { t -= q[2]; if (t <= 0) { pick = q; break; } }
+  if (pick[0] === 'hug') hugUntil = now + pick[1]; else if (pick[0] === 'ball') ballUntil = now + pick[1]; else fx(pick[0], pick[1]);
+}
 function drawWindow(now) {
   const bed = here() === 'bedroom', x = bed ? 31 : 29, y = 3, w = 11, h = 10;
   R1(x - 1, y - 1, w + 2, h + 2, C.ink);
@@ -2190,6 +2244,7 @@ function drawWindow(now) {
   R1(x, y, w, h, ph0 === 'night' ? '#16224d' : ph0 === 'dusk' ? '#f2a56a' : '#8fc8ff');
   R1(x + w / 2 - 0.5, y, 1, h, C.ink); R1(x, y + h / 2 - 0.5, w, 1, C.ink);
   if (bed && cycleOn() && L.world.isNight()) { R1(x + 2, y + 1, 2, 2, C.bg); }
+  if (raining()) drawRain(now, x, y, w, h);
 }
 
 function drawScene(now) {
@@ -2208,6 +2263,7 @@ function drawScene(now) {
 
   if (!gar && !stu) for (const [x, y, w, h] of state.art) R1(x, y, w, h, C.dark);       // garabatos (los muebles quedan por delante)
   if (!s.pause) drawHouse(now);
+  if (gar && raining() && !s.pause) drawRain(now, 0, 0, 48, 34);
   if ((gar || s.pause) && cycleOn() && L.world.isNight()) { g.fillStyle = 'rgba(10,20,60,.38)'; g.fillRect(0, 0, W, H); }
   if (here() === 'studio') L.studio.drawFx(now);
   if (s.stage !== 'egg') for (let i = 0; i < s.poops; i++) drawPoop([6, 35, 14, 27][i], 29, frame);
@@ -2529,7 +2585,7 @@ function sim(min, fromTs) {
 }
 
 L.drawItem = drawItem;
-L.api = { lazy, lazyNo, petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
+L.api = { fx, quirk, raining, lazy, lazyNo, petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
   ctx: g, drawProp, hdOn: () => hdOn, view: (x, y, w, h) => { sctx.drawImage(draw, 0, 0, 96, 72); return sctx.getImageData(x, y, w, h); }, W, H, colors: C, S: () => state, setMsg, fx, peek, hud, reward, render, canPlay,
   openPanel, closePanel, p, btn, row, line, clamp, rand, save: Store.save, sound: Sound, drawSprite, petRows,
   tint, isQuiet: () => quiet, startVacation, showered, drawHeart, getSave: () => JSON.stringify(state), replaceState,
@@ -2610,7 +2666,7 @@ function init() {
     const now = Date.now();
     step((now - lastTick) / 60000 * speed);
     lastTick = now;
-    watch();
+    watch(); quirk(now);
   }, 1000);
   let lastRender = 0;                                   // animación: rápida mientras hay efecto, lenta en reposo
   setInterval(() => { const n = Date.now(), dog = L.robodog && L.robodog.playing(); if (dog || ((evo || current || watering || moving) && n - lastRender >= 90) || n - lastRender >= 250) { lastRender = n; render(); } }, 50);     // 20 fps mientras juega Lima robot

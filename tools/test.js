@@ -807,6 +807,20 @@ test('radio: 9 canciones, se compra, se enciende, cambia de emisora y da felicid
   noErrors(p);
 });
 
+test('gestos: estornudo, hipo, escalofrío, rascarse, estirarse, mirar, ventana y sofá se dibujan sin errores', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(async () => {
+    const a = LIMA.api, s = a.S(); LIMA.settings.set('cycle', false); LIMA.settings.set('hd', true); a.setHD(true); a.closePanel();
+    s.stage = 'child'; s.form = 'child_good'; s.sleeping = false; s.room.where = 'salon'; s.room.use = null; s.owned.push('sofa');
+    let ok = 0;
+    for (const n of ['q_sneeze', 'q_hiccup', 'q_shiver', 'q_scratch', 'q_stretch', 'q_look', 'q_window', 'q_sofa']) { a.fx(n, 2000); for (let i = 0; i < 6; i++) { a.render(); await new Promise(r => setTimeout(r, 120)); } ok++; }
+    for (let i = 0; i < 40; i++) a.quirk(Date.now() + 1e9 + i);      // el programador no rompe nada
+    return { ok, rain: typeof a.raining() };
+  });
+  eq(r.ok, 8); eq(r.rain, 'boolean');
+  noErrors(p);
+});
+
 test('playa: tumbado en la tumbona con gafas de sol y sin muebles', async () => {
   const p = await fresh();
   const r = await p.evaluate(() => {
