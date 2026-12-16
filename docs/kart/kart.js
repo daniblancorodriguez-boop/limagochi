@@ -155,7 +155,18 @@ function drawFloor(cx, cy, ch) {
 /* ------------------------------------------------------------------ sonido ------------------------------------------------------------------ */
 let AC = null, eng = null, engG = null, muted = store.get('mute', false);
 function audio() { if (AC) { if (AC.state === 'suspended') AC.resume(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); eng = AC.createOscillator(); engG = AC.createGain(); eng.type = 'sawtooth'; eng.frequency.value = 50; engG.gain.value = 0; eng.connect(engG).connect(AC.destination); eng.start(); loadSamples(); } catch { AC = null; } }
-const BUF = {}; function loadSamples() { for (const n of ['turbo', 'drift', 'pick', 'throw', 'hit', 'shield', 'land', 'rocket', 'tick', 'go', 'lap', 'win', 'ok', 'jump', 'spark']) fetch('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { BUF[n] = d; }).catch(() => { /* suena el sintetizador */ }); }
+const BUF = {}; function loadSamples() { for (const n of ['turbo', 'drift', 'pick', 'throw', 'hit', 'shield', 'land', 'rocket', 'tick', 'go', 'lap', 'win', 'ok', 'jump', 'spark', 'idle', 'run']) fetch('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { BUF[n] = d; }).catch(() => { /* suena el sintetizador */ }); }
+let EI = null, ER = null;     // motor real: dos bucles (ralentí y en marcha) cuyo volumen y velocidad siguen al coche
+function loopNode(n) { const s = AC.createBufferSource(), g = AC.createGain(), d = BUF[n].duration; s.buffer = BUF[n]; s.loop = true; s.loopStart = .06; s.loopEnd = d - .06; g.gain.value = 0; s.connect(g).connect(AC.destination); s.start(); return { s, g }; }
+function engineUpdate(k, off) {
+  if (!AC || !BUF.idle || !BUF.run) return false;
+  if (!EI) { EI = loopNode('idle'); ER = loopNode('run'); }
+  const sp = clamp(Math.abs(k.v) / k.vmax, 0, 1.4), on = muted || off ? 0 : 1, t = AC.currentTime;
+  EI.g.gain.setTargetAtTime(on * .7 * (1 - clamp(sp * 3.5, 0, 1)), t, .05); ER.g.gain.setTargetAtTime(on * .75 * clamp(sp * 3, 0, 1), t, .05);
+  EI.s.playbackRate.setTargetAtTime(.9 + .5 * sp, t, .05); ER.s.playbackRate.setTargetAtTime(.6 + 1.0 * sp + (k.boost > 0 ? .15 : 0), t, .05);
+  return true;
+}
+function engineOff() { if (EI) { const t = AC.currentTime; EI.g.gain.setTargetAtTime(0, t, .05); ER.g.gain.setTargetAtTime(0, t, .05); } }
 function smp(n, v = .9) { const b = BUF[n]; if (!b || !AC || muted) return false; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = v; s.connect(g).connect(AC.destination); s.start(); return true; }
 function beep(f, d = .12, type = 'square', vol = .06, slide = 0) { if (!AC || muted) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); }
 const SFX = { pick: () => smp('pick') || (beep(660, .08), setTimeout(() => beep(990, .1), 70)), hit: () => smp('hit', 1) || beep(220, .4, 'sawtooth', .1, -150), boost: () => smp('turbo') || beep(300, .35, 'sawtooth', .07, 600), throw: () => smp('throw') || beep(500, .12, 'triangle', .08, -200), shield: () => smp('shield') || beep(700, .3, 'triangle', .06, 500), land: () => smp('land') || beep(300, .35, 'sawtooth', .07, 600), rocket: () => smp('rocket') || beep(300, .35, 'sawtooth', .07, 600), drift: () => smp('drift', .5) || beep(180, .1, 'sawtooth', .05), tick: () => smp('tick', .7) || beep(440, .1), go: () => smp('go') || beep(880, .35), jump: () => smp('jump') || beep(400, .25, 'triangle', .07, 500), spark: () => smp('spark', .6), lap: () => smp('lap') || void (() => { beep(660, .1); setTimeout(() => beep(880, .1), 100); setTimeout(() => beep(1320, .18), 200); })(), ok: () => smp('ok', .6) || beep(740, .08), win: () => smp('win') || void (() => { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2, 'triangle', .08), i * 130)); })() };
@@ -331,7 +342,7 @@ function collide() {
 /* ------------------------------------------------------------------ bucle de la carrera ------------------------------------------------------------------ */
 function updateRace(dt) {
   const s = S; if (inp.menu) { s.pause = !s.pause; inp.menu = false; } if (inp.rst) { inp.rst = false; newRace(); return; }
-  if (s.pause) { if (inp.back) { inp.back = false; s.pause = false; toSelect(); } if (inp.item) { inp.item = false; newRace(); return; } if (inp.turbo) { tele = !tele; store.set('tele', tele); } inp.item = inp.turbo = false; return; }
+  if (s.pause) { engineOff(); if (inp.back) { inp.back = false; s.pause = false; toSelect(); } if (inp.item) { inp.item = false; newRace(); return; } if (inp.turbo) { tele = !tele; store.set('tele', tele); } inp.item = inp.turbo = false; return; }
   s.clock += dt; s.t += dt;
   if (s.t < 0) { const c = Math.ceil(-s.t); if (c !== s.count && c <= 3) { s.count = c; SFX.tick(); } } else if (s.count !== 0) { s.count = 0; SFX.go(); toast('¡YA!', 1); for (const k of s.karts) if (k.ai) k.v = 0; if (!s.me.ai && s.me.gas !== null && s.me.gas >= -.4) { s.me.boost = 1.3; s.me.v = s.me.vmax * 1.1; SFX.rocket(); toast('¡ARRANQUE COHETE!', 1.4); } }
   const c = readInput(), me = s.me;
@@ -350,7 +361,8 @@ function updateRace(dt) {
   const cm = s.cam; cm.h += angDiff(me.h, cm.h) * Math.min(1, dt * 7); cm.x = me.x - Math.cos(cm.h) * 30; cm.y = me.y - Math.sin(cm.h) * 30;
   if (s.msgT > 0) s.msgT -= dt;
   me.wrong = (Math.abs(angDiff(me.h, TR.ang[me.idx])) > 2.1 && Math.abs(me.v) > 12) ? (me.wrong || 0) + dt : 0;
-  if (engG && AC) engG.gain.value = muted ? 0 : (s.pause ? 0 : .012 + me.v / 120 * .012), eng && (eng.frequency.value = 55 + me.v * 1.1 + (me.boost > 0 ? 60 : 0));
+  if (engineUpdate(me, s.pause)) { if (engG) engG.gain.value = 0; }
+  else if (engG && AC) engG.gain.value = muted ? 0 : (s.pause ? 0 : .012 + me.v / 120 * .012), eng && (eng.frequency.value = 55 + me.v * 1.1 + (me.boost > 0 ? 60 : 0));
   // fin de la carrera: el jugador acabó + 3 s, o todos acabaron
   if ((me.fin && s.clock - s.finishedAt > 3) || s.karts.every(k => k.fin)) finishRace();
 }
@@ -358,9 +370,9 @@ function finishRace() {
   const order = S.karts.slice().sort((a, b) => (b.fin - a.fin) || (a.fin && b.fin ? a.finT - b.finT : b.tot - a.tot)), pos = order.indexOf(S.me) + 1, prize = [20, 10, 5][pos - 1] || 0;
   const coins = store.get('coins', 0) + prize; store.set('coins', coins);
   const best = store.get('best', {}); let rec = false; if (S.me.fin && (!best[S.def.id + S.laps] || S.me.finT < best[S.def.id + S.laps])) { best[S.def.id + S.laps] = S.me.finT; store.set('best', best); rec = true; }
-  S = Object.assign(S, { mode: 'results', order, pos, prize, coins, rec, rt: 0 }); if (engG) engG.gain.value = 0;
+  S = Object.assign(S, { mode: 'results', order, pos, prize, coins, rec, rt: 0 }); if (engG) engG.gain.value = 0; engineOff();
 }
-function toSelect() { S = { mode: 'select' }; TR = null; if (engG) engG.gain.value = 0; }
+function toSelect() { S = { mode: 'select' }; TR = null; if (engG) engG.gain.value = 0; engineOff(); }
 
 /* ------------------------------------------------------------------ dibujo ------------------------------------------------------------------ */
 function proj(wx, wy, cam) { const fx = Math.cos(cam.h), fy = Math.sin(cam.h), dx = wx - cam.x, dy = wy - cam.y, zc = dx * fx + dy * fy, xc = -dx * fy + dy * fx; if (zc < 12 || zc > 700) return null; const s = F / zc; return { x: W / 2 + xc * s, y: HOR + HC * s, s, zc }; }
