@@ -2392,7 +2392,9 @@ function drawScene(now) {
   const stu = here() === 'studio' || here() === 'kitchen';
   const bgDone = s.pause ? bgOutdoor('playa', now) : gar ? bgOutdoor('jardin', now) : stu ? false : bgIndoor(here() === 'bedroom' ? 'cuarto' : 'salon', true);
   if (!bgDone) { if (gar) drawGardenBack(now); else if (here() === 'studio') L.studio.drawBack(); else if (here() === 'kitchen') L.kitchen.drawBack(); else drawWallpaper(); }
-  L.world.decor(g, L.world.event(), now, W, H);
+  const evNow = L.world.event(), xmHD = hdOn && evNow && evNow.id === 'navidad' && !!hdItem('xm_tree');
+  L.world.decor(g, evNow, now, W, H, xmHD);
+  if (xmHD) { const fr = Math.floor(now / 500) % 2; drawProp('xm_tree', fr, 37.2, 17.5); drawProp('xm_gifts', 0, 33.5, 27.8); if (!gar && !stu) drawProp('xm_wreath', 0, 42.5, 1.5); }
   if (s.pause) { if (bgDone) drawBeachLounge(); else drawBeach(now); } else if (!gar && !stu) drawWindow(now);
   if (!gar && !stu && !s.pause && !bgDone) for (let x = 0; x < W; x += 2) R1(x, 33, 1, 1, C.dark);
 

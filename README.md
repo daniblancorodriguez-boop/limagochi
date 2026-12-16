@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.68.1 · decoración de Navidad en HD
+
+En HD, el árbol de Navidad (con luces que parpadean y estrella), los regalos del pie y la corona de la pared son sprites HD (`tools/hd/navidad.py`, en el atlas `items.png`). En modo clásico se mantiene el árbol de píxeles. La carcasa navideña no se toca.
+
 ## v3.68.0 · tiempo exclusivo, sonido de tele y fondos coordinados
 
 El tiempo es ahora exclusivo: o hace sol, o llueve, o nieva (la nieve solo en Navidad). Llueve o nieva solo en el jardín y por la ventana; dentro de casa ya no cae nieve. La tele tiene dos sonidos (`snd/tv/tv1.mp3`, `tv2.mp3`) que suenan en bucle, uno al azar cada vez que se enciende (sustituyen al pitido antiguo). Los fondos dinámicos generales (cuarto, salón, jardín, estudio, cocina, playa) se coordinan con el juego: tinte si no hace sol, lluvia o nieve en el jardín, resplandor parpadeante de la tele, luz cálida de la lámpara y de los fogones, oscuridad al dormir. Los fondos especiales no se tocan.

@@ -110,7 +110,7 @@ function sky(g, W, H, t) {
 }
 
 const ROW = (n, c) => c.repeat(n);
-function decor(g, ev, t, W, H) {
+function decor(g, ev, t, W, H, hd) {
   if (!ev) return;
   const id = ev.id;
   if (id === 'halloween') {
@@ -118,7 +118,7 @@ function decor(g, ev, t, W, H) {
     const bx = ((t / 70) % 62) - 8, by = 5 + Math.round(Math.sin(t / 300) * 2);
     draw(g, Math.round(bx), by, Math.floor(t / 180) % 2 ? ['k...k', 'kkkkk', '.k.k.'] : ['.kkk.', 'kkkkk', 'k...k'], { k: '#2b2233' });
   } else if (id === 'navidad') {
-    draw(g, 41, 20, ['..y..', '.ggg.', '..g..', '.ggg.', 'ggggg', '.ggg.', 'ggggg', 'ggggg', '..n..'], { y: '#ffd84d', g: '#3f7a35', n: '#6b4a1f' });
+    if (!hd) draw(g, 41, 20, ['..y..', '.ggg.', '..g..', '.ggg.', 'ggggg', '.ggg.', 'ggggg', 'ggggg', '..n..'], { y: '#ffd84d', g: '#3f7a35', n: '#6b4a1f' });
   } else if (id === 'sanvalentin') {
     for (let i = 0; i < 4; i++) {
       const y = 32 - Math.floor((t / 100 + i * 9) % 36);
