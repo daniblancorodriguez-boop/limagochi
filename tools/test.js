@@ -821,6 +821,22 @@ test('gestos: estornudo, hipo, escalofrío, rascarse, estirarse, mirar, ventana 
   noErrors(p);
 });
 
+test('minijuegos HD: fondos a color, objetos HD y suciedad con moscas se dibujan sin errores', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(async () => {
+    const a = LIMA.api, s = a.S(); LIMA.settings.set('cycle', false); LIMA.settings.set('hd', true); a.setHD(true); a.closePanel();
+    s.stage = 'child'; s.form = 'child_good'; s.sleeping = false; s.dirt = 95; s.room.where = 'salon'; s.room.use = null;
+    await new Promise(r => setTimeout(r, 500)); a.render();
+    const bgs = await Promise.all(['cielo', 'noche', 'campo', 'suave'].map(n => fetch(`bg/hd/mg_${n}.png`, { method: 'HEAD' }).then(r => r.ok)));
+    const used = [];
+    for (const k of ['flappy', 'dodge', 'brick', 'penalty', 'memory', 'shower']) { LIMA.mini.start(k); await new Promise(r => setTimeout(r, 350)); used.push(LIMA.mini.active()); LIMA.mini.stop(); }
+    s.dirt = 0; a.closePanel();
+    return { bgs, used, hd: LIMA.mghd.on() };
+  });
+  ok(r.bgs.every(Boolean), 'existen los 4 fondos'); ok(r.used.every(Boolean), 'los 6 minijuegos arrancan'); ok(r.hd, 'HD activo');
+  noErrors(p);
+});
+
 test('playa: tumbado en la tumbona con gafas de sol y sin muebles', async () => {
   const p = await fresh();
   const r = await p.evaluate(() => {

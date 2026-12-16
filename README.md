@@ -345,6 +345,13 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.66.0 · minijuegos y suciedad en HD
+
+- **Minijuegos**: ahora usan la mascota HD (mismo tamaño y cara) y fondos a color: **Lima Vuela** (cielo, nubes, colinas, tubos con luz y sombra, monedas giratorias), **Esquiva** y **Bloques** (noche con luna y montañas, rocas con sombra y grieta, monedas que giran, ladrillos de colores, bola), **Penaltis** (portería con red, césped a rayas, portero HD y balón), y fondo suave en **Eco Lima**, **Ducha** y **Visita** (el amigo también sale en HD). Controles, dificultad y límites de monedas no cambian. Fondos en `docs/bg/hd/mg_*.png` (`python3 tools/build_mg_hd.py`), dibujo en `docs/mghd.js`.
+- **Suciedad**: manchas de barro con volumen y goterones, 3 moscas con alas que baten y olor verde ondulado.
+- **Lima robot**: pelota roja de goma con brillo, cuerda trenzada de dos tonos y sombra en el suelo.
+- Con HD apagado todo se dibuja como antes. Pendiente: los juegos del casino, pesca y carrera solo cambian el sprite de la mascota (su pantalla sigue clásica).
+
 ## v3.65.0 · gestos espontáneos y lluvia
 
 Limagochi ahora hace cosas por su cuenta cada 10–25 s: **hipo**, **estirarse** (también al despertar), y según el momento: **estornudo** y **escalofrío** si está enfermo, **rascarse** si está sucio o hay cacas, **seguir con la mirada** a un bicho, **mirar por la ventana** cuando llueve, **saltar en el sofá**, **abrazar el peluche** y **correr tras la pelota** (los dos últimos ya existían al tocar el objeto; ahora también salen solos). En la cocina lleva **gorro de chef** mientras cocina. Nuevo: **lluvia** (cada media hora hay un 20 % de que llueva; se ve en la ventana y en el jardín). Todo usa las caras HD que ya existían más movimiento y partículas.

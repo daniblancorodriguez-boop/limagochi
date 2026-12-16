@@ -14,7 +14,8 @@ window.LIMA = window.LIMA || {};
 
 let cur = null, raf = 0, last = 0;
 const A = () => LIMA.api;
-const r5 = v => Math.round(v * 2) / 2;            // alinea a píxel de canvas (medio píxel lógico)
+const r5 = v => Math.round(v * 2) / 2;
+const M = () => L.mghd;                          // dibujo HD de los minijuegos (mghd.js)            // alinea a píxel de canvas (medio píxel lógico)
 
 function box(g, x, y, w, h, fill, line) {
   g.fillStyle = line; g.fillRect(r5(x), r5(y), r5(w), r5(h));
@@ -118,8 +119,13 @@ function flappy() {
       if (s.y + R > FLOOR || s.y - R < 0) die();
     },
     draw() {
-      g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
-      for (const p of s.pipes) {
+      const hd = M().bg('cielo');
+      if (!hd) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); }
+      for (const p of s.pipes) if (hd) {
+        const top = p.gy - GAP / 2, bot = p.gy + GAP / 2;
+        M().pipe(p.x, -1, PW, top + 1 - 2); M().pipeCap(p.x - 1, top - 3, PW + 2, 3);
+        M().pipe(p.x, bot + 3, PW, FLOOR - bot - 3); M().pipeCap(p.x - 1, bot, PW + 2, 3);
+      } else {
         const top = p.gy - GAP / 2, bot = p.gy + GAP / 2;
         box(g, p.x, -1, PW, top + 1, C.mid, C.ink);
         box(g, p.x - 1, top - 3, PW + 2, 3, C.light, C.ink);
@@ -128,12 +134,12 @@ function flappy() {
       }
       for (const p of s.pipes) if (p.coin && !p.got) {           // monedas
         const cx = r5(p.x + PW / 2), cy = r5(p.gy + p.coin.dy);
+        if (hd) { M().coin(cx, cy); continue; }
         g.fillStyle = C.ink; g.fillRect(cx - 1.5, cy - 2, 3, 4); g.fillRect(cx - 2, cy - 1.5, 4, 3);
         g.fillStyle = C.light; g.fillRect(cx - 1, cy - 1.5, 2, 3);
         g.fillStyle = C.dark; g.fillRect(cx - 0.5, cy - 1, 1, 2);
       }
-      g.fillStyle = C.dark; g.fillRect(0, FLOOR, W, H - FLOOR);
-      g.fillStyle = C.ink; g.fillRect(0, FLOOR, W, 0.5);
+      if (!hd) { g.fillStyle = C.dark; g.fillRect(0, FLOOR, W, H - FLOOR); g.fillStyle = C.ink; g.fillRect(0, FLOOR, W, 0.5); }
       a.drawSprite(rows, r5(BX - 6), r5(s.y - 6), { scale: 0.5 });
     }
   };
@@ -188,8 +194,7 @@ function memory() {
       }
     },
     draw() {
-      g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
-      g.fillStyle = C.dark; g.fillRect(0, H - 3, W, 3);
+      if (!M().bg('suave')) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); g.fillStyle = C.dark; g.fillRect(0, H - 3, W, 3); }
       a.drawSprite(rows, r5(W / 2 - 6), r5(3), { scale: 0.5 });
       for (let i = 0; i < 4; i++) {
         const on = s.lit === i, x = px(i);
@@ -259,8 +264,7 @@ function shower() {
       else { s.rinse += dt; if (s.rinse > 1.2) finish(); }
     },
     draw() {
-      g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
-      g.fillStyle = C.dark; g.fillRect(0, H - 3, W, 3);
+      if (!M().bg('suave')) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); g.fillStyle = C.dark; g.fillRect(0, H - 3, W, 3); }
       a.drawSprite(rows, PX, PY, {});
       g.fillStyle = '#6b4a1f';
       for (const sp of spots) if (sp.hp > 0) {
@@ -317,12 +321,11 @@ function visit(card) {
       }
     },
     draw() {
-      g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
-      g.fillStyle = C.dark; g.fillRect(0, 24, W, 0.5);
+      if (!M().bg('suave')) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); g.fillStyle = C.dark; g.fillRect(0, 24, W, 0.5); }
       const bob = k => (s.act >= 0 && s.actT > 0 && ((Math.floor(s.actT * 6) + k) % 2)) ? -2 : 0;
       const jy = s.phase === 'arrive' ? Math.abs(Math.sin(s.t * 9)) * -2 : 0;
       a.drawSprite(mine, 0, 2 + bob(0), {});
-      a.drawSprite(guestRows, Math.round(s.gx), Math.round(2 + bob(1) + jy), { flip: true });
+      if (!a.drawFormHD(card.form, 'happy', Math.round(s.gx), Math.round(2 + bob(1) + jy), { flip: true })) a.drawSprite(guestRows, Math.round(s.gx), Math.round(2 + bob(1) + jy), { flip: true });
       // objeto que viaja entre los dos
       if (s.actT > 0 && s.act >= 1) {
         const q = 1 - s.actT / 1.7, px = 12 + Math.abs(Math.sin(q * Math.PI * 2)) * 0 + q * 24, py = 12 - Math.sin(q * Math.PI * (s.act === 2 ? 4 : 1)) * (s.act === 2 ? 5 : 3);
@@ -400,18 +403,22 @@ function penalty() {
       }
     },
     draw() {
-      g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
-      g.fillStyle = C.light; g.fillRect(0, 22, W, H - 22);                      // césped
-      g.fillStyle = C.dark; for (let x = 0; x < W; x += 6) g.fillRect(x, 24 + (x % 12 ? 2 : 0), 3, 0.5);
-      // portería
-      g.fillStyle = C.mid;
-      for (let x = GX0 + 2; x < GX1; x += 3) g.fillRect(x, GY0, 0.5, GY1 - GY0);
-      for (let y = GY0 + 2; y < GY1; y += 3) g.fillRect(GX0, y, GX1 - GX0, 0.5);
-      g.fillStyle = C.ink; g.fillRect(GX0 - 1, GY0 - 1, GX1 - GX0 + 2, 1); g.fillRect(GX0 - 1, GY0 - 1, 1, GY1 - GY0 + 1); g.fillRect(GX1, GY0 - 1, 1, GY1 - GY0 + 1);
+      const hd = M().bg('campo');
+      if (!hd) {
+        g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+        g.fillStyle = C.light; g.fillRect(0, 22, W, H - 22);                      // césped
+        g.fillStyle = C.dark; for (let x = 0; x < W; x += 6) g.fillRect(x, 24 + (x % 12 ? 2 : 0), 3, 0.5);
+        // portería
+        g.fillStyle = C.mid;
+        for (let x = GX0 + 2; x < GX1; x += 3) g.fillRect(x, GY0, 0.5, GY1 - GY0);
+        for (let y = GY0 + 2; y < GY1; y += 3) g.fillRect(GX0, y, GX1 - GX0, 0.5);
+        g.fillStyle = C.ink; g.fillRect(GX0 - 1, GY0 - 1, GX1 - GX0 + 2, 1); g.fillRect(GX0 - 1, GY0 - 1, 1, GY1 - GY0 + 1); g.fillRect(GX1, GY0 - 1, 1, GY1 - GY0 + 1);
+      }
       // portero
       const dive = s.phase === 'shot' || s.phase === 'res', kx = dive ? s.kx : 24, tilt = dive ? (s.kz - 1) * 3 : 0;
+      if (a.drawFormHD('rebelde', dive ? 'shock' : 'idle', r5(kx - 6 + tilt), GY1 - 14, { scale: 0.5 })) { /* portero HD */ } else {
       g.fillStyle = C.ink; g.fillRect(r5(kx - 2 + tilt * 0.3), GY1 - 9, 4, 6); g.fillRect(r5(kx - 4 + tilt), GY1 - 8 - (dive ? 1 : 0), 8, 1.5);
-      g.fillStyle = C.bg; g.fillRect(r5(kx - 1.5 + tilt * 0.3), GY1 - 12, 3, 3); g.fillStyle = C.ink; g.fillRect(r5(kx - 1.5 + tilt * 0.3), GY1 - 12, 3, 0.5);
+      g.fillStyle = C.bg; g.fillRect(r5(kx - 1.5 + tilt * 0.3), GY1 - 12, 3, 3); g.fillStyle = C.ink; g.fillRect(r5(kx - 1.5 + tilt * 0.3), GY1 - 12, 3, 0.5); }
       // mira
       if (s.phase === 'aim') {
         const x = r5(s.cx), y = (GY0 + GY1) / 2;
@@ -420,7 +427,7 @@ function penalty() {
       }
       // balón
       const bx = r5(s.ball.x), by = r5(s.ball.y);
-      g.fillStyle = C.ink; g.fillRect(bx - 2, by - 2, 5, 5); g.fillStyle = C.bg; g.fillRect(bx - 1, by - 1, 3, 3); g.fillStyle = C.ink; g.fillRect(bx, by, 1, 1);
+      if (hd) M().ball(s.ball.x + 0.5, s.ball.y + 0.5); else { g.fillStyle = C.ink; g.fillRect(bx - 2, by - 2, 5, 5); g.fillStyle = C.bg; g.fillRect(bx - 1, by - 1, 3, 3); g.fillStyle = C.ink; g.fillRect(bx, by, 1, 1); }
       // mascota que chuta
       const hop = s.hop > 0 ? -Math.abs(Math.sin(s.hop * 12)) * 3 : 0;
       a.drawSprite(rows, r5(SPOT.x - 6 - 10), r5(24 + hop), { scale: 0.5 });

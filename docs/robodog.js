@@ -100,6 +100,14 @@ function blit(f, x, y, flip) {
 }
 function ball(x, y) {
   const a = A(), g = a.ctx;
+  if (a.hdOn()) {                                                               // HD: pelota de goma roja con brillo y franja
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, FLOOR + 0.2, 1.7, 0.5, 0, 0, 7); g.fill();
+    g.fillStyle = '#7a1a14'; g.beginPath(); g.arc(x, y, 1.75, 0, 7); g.fill();
+    g.fillStyle = '#e0392f'; g.beginPath(); g.arc(x - 0.1, y - 0.1, 1.5, 0, 7); g.fill();
+    g.fillStyle = '#f6f0e0'; g.fillRect(x - 1.4, y - 0.15, 2.8, 0.3);
+    g.fillStyle = '#ff9a8a'; g.beginPath(); g.arc(x - 0.6, y - 0.7, 0.45, 0, 7); g.fill();
+    return;
+  }
   g.fillStyle = a.tint('#2b1a10'); g.fillRect(r5(x - 1.5), r5(y - 1), 3, 2); g.fillRect(r5(x - 1), r5(y - 1.5), 2, 3);
   g.fillStyle = a.tint('#e0392f'); g.fillRect(r5(x - 1), r5(y - 1), 2, 2); g.fillStyle = a.tint('#ffb0a0'); g.fillRect(r5(x - 1), r5(y - 1), 0.5, 0.5);
 }
@@ -128,6 +136,7 @@ function draw(now) {
   try { tick(now); } catch (e) { S = null; }
   if (L.school.isAway() || S) return;
   const d = dims(), y = FLOOR - d.h / 2, a = A(), g = a.ctx, f = idleFrame(now);
+  if (a.hdOn()) { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(X + d.w / 4, FLOOR + 0.3, d.w / 4 - 1, 0.8, 0, 0, 7); g.fill(); }
   blit(f, X, r5(y), false);
   if (f !== F.sleep) { const m = mouth(F.idle, X, false); ball(m.x + 1, FLOOR - 1.5); }      // su pelota entre las patas
   if (f !== F.sleep) {                                                    // bombilla de la antena
@@ -142,12 +151,20 @@ function drawFx(now) {
   const m = mouth(dog.f, x, dog.flip);
   if (S.mode === 'tug' && S.ph !== 'prep' && S.ph !== 'end' || S.mode === 'tug' && S.ph === 'prep' && S.t > 0.1) {
     const pb = a.petBox(), ex = pb.x + 21, ey = pb.y + 17, taut = dog.f === F.pullA, slack = taut ? 0.2 : 2.4, nn = 28;
-    for (let i = 0; i <= nn; i++) {
+    if (a.hdOn()) {                                                           // HD: cuerda trenzada con dos tonos y nudo
+      const pts = []; for (let i = 0; i <= nn; i++) { const u = i / nn; pts.push([m.x + (ex - m.x) * u, m.y + (ey - m.y) * u + Math.sin(Math.PI * u) * slack]); }
+      for (const [col, w, off] of [['#8a6a38', 0.9, 0.12], ['#e3c27f', 0.7, 0], ['#f6e2a8', 0.25, -0.12]]) {
+        g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); pts.forEach(([px, py], i) => i ? g.lineTo(px, py + off) : g.moveTo(px, py + off)); g.stroke();
+      }
+      g.fillStyle = '#b8955a'; g.beginPath(); g.arc(ex, ey, 0.9, 0, 7); g.fill();
+    }
+    else for (let i = 0; i <= nn; i++) {
       const u = i / nn, px = m.x + (ex - m.x) * u, py = m.y + (ey - m.y) * u + Math.sin(Math.PI * u) * slack;
       g.fillStyle = a.tint(i % 4 < 2 ? '#e3c27f' : '#b8955a'); g.fillRect(r5(px), r5(py), 0.5, 0.5);
       g.fillStyle = a.tint(i % 4 < 2 ? '#b8955a' : '#e3c27f'); g.fillRect(r5(px), r5(py + 0.5), 0.5, 0.5);
     }
   }
+  if (a.hdOn()) { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x + d.w / 4, FLOOR + 0.3, d.w / 4 - 1, 0.8, 0, 0, 7); g.fill(); }
   blit(dog.f, x, y, dog.flip);
   const bl = D().meta[dog.f].bulb, bx = dog.flip ? (d.w - 1 - bl[0]) / 2 : bl[0] / 2;
   g.fillStyle = a.tint(Math.floor(now / 300) % 2 ? '#ff5a5a' : '#8a3030'); g.fillRect(x + bx, y + bl[1] / 2, 1, 0.5);

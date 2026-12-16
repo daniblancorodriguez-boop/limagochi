@@ -1327,6 +1327,20 @@ function drawHD(h, face, now, x, y, o = {}) {
 
 const topRow = rows => { const i = rows.findIndex(r => /[^.]/.test(r)); return i < 0 ? 0 : i; };
 
+/* minijuegos: si hay HD, el sprite clásico de la mascota se cambia por el HD con la misma cara y tamaño */
+function mgSprite(rows, x, y, o = {}) {
+  if (hdOn && rows) {
+    const set = SPR[spriteId() || 'baby'], h = set && hdSet(spriteId() || 'baby');
+    const face = h && Object.keys(set).find(k => set[k] === rows);
+    if (face) { const k = o.scale || 1; g.save(); g.translate(x, y); g.scale(k, k); drawHD(h, face, Date.now(), 0, 0, { flip: o.flip }); g.restore(); return; }
+  }
+  drawSprite(rows, x, y, o);
+}
+/* otra forma (visita, portero) en HD; false si no hay HD y hay que usar el sprite clásico */
+function drawFormHD(form, face, x, y, o = {}) {
+  const h = hdOn && hdSet(form); if (!h) return false;
+  const k = o.scale || 1; g.save(); g.translate(x, y); g.scale(k, k); drawHD(h, face, Date.now(), 0, 0, { flip: o.flip }); g.restore(); return true;
+}
 function petRows(face) {
   const id = spriteId() || 'baby';
   const set = SPR[id] || SPR.baby;
@@ -1457,6 +1471,26 @@ function drawDirt(now, x, y, rows) {
     dirtCache[key] = Array.from({ length: 9 }, () => cells[Math.floor(rnd() * cells.length)] || [12, 14]);
   }
   const n = Math.min(9, Math.floor((state.dirt - 20) / 9));
+  if (hdOn && hdSet(spriteId() || 'baby')) {                                                // HD: barro con volumen, moscas con alas y olor ondulado
+    for (let i = 0; i < n; i++) {
+      const [px, py] = dirtCache[key][i], r = 0.9 + (i % 3) * 0.3, cx = x + px + 1, cy = y + py + 0.5;
+      g.fillStyle = '#4a3010'; g.beginPath(); g.ellipse(cx, cy + 0.2, r * 1.15, r * 0.85, 0.3 * (i % 3), 0, 7); g.fill();
+      g.fillStyle = '#7a5428'; g.beginPath(); g.ellipse(cx, cy, r, r * 0.72, 0.3 * (i % 3), 0, 7); g.fill();
+      g.fillStyle = '#a87c46'; g.fillRect(cx - r * 0.5, cy - r * 0.4, r * 0.45, 0.3);
+      if (i % 2) { g.fillStyle = '#7a5428'; g.fillRect(cx + r, cy + 0.2, 0.4, 0.9); }                 // goterón
+    }
+    if (state.dirt >= 60) for (let i = 0; i < 3; i++) {
+      const a = now / (170 + i * 60) + i * 2.1, fx = x + 12 + Math.cos(a) * (12 + i), fy = y + top - 1 + Math.sin(a * 1.3) * (5 - i), up = Math.floor(now / 60 + i) % 2;
+      g.fillStyle = 'rgba(225,238,255,.9)'; g.fillRect(fx - 0.9, fy - (up ? 1 : 0.4), 0.9, 0.6); g.fillRect(fx + 0.2, fy - (up ? 1 : 0.4), 0.9, 0.6);
+      g.fillStyle = '#1d1a14'; g.fillRect(fx - 0.5, fy, 1.1, 0.8);
+    }
+    if (state.dirt >= 80) for (let i = 0; i < 3; i++) {
+      const q = (now / 900 + i / 3) % 1;
+      g.fillStyle = `rgba(120,170,60,${0.75 - q * 0.6})`;
+      for (let k = 0; k < 6; k++) g.fillRect(x + 4 + i * 8 + Math.sin(now / 260 + k * 0.9 + i) * 1.1, y + top - q * 7 - k * 0.5, 0.7, 0.55);
+    }
+    return;
+  }
   for (let i = 0; i < n; i++) { const [px, py] = dirtCache[key][i]; R1(x + px, y + py, 2, 1, tint('#6b4a1f')); R1(x + px + 1, y + py + 1, 1, 1, tint('#6b4a1f')); }
   if (state.dirt >= 60) for (let i = 0; i < 2; i++) {                 // moscas
     const a = now / (160 + i * 70) + i * 3;
@@ -2587,7 +2621,7 @@ function sim(min, fromTs) {
 L.drawItem = drawItem;
 L.api = { fx, quirk, raining, lazy, lazyNo, petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
   ctx: g, drawProp, hdOn: () => hdOn, view: (x, y, w, h) => { sctx.drawImage(draw, 0, 0, 96, 72); return sctx.getImageData(x, y, w, h); }, W, H, colors: C, S: () => state, setMsg, fx, peek, hud, reward, render, canPlay,
-  openPanel, closePanel, p, btn, row, line, clamp, rand, save: Store.save, sound: Sound, drawSprite, petRows,
+  openPanel, closePanel, p, btn, row, line, clamp, rand, save: Store.save, sound: Sound, drawSprite: mgSprite, drawFormHD, petRows,
   tint, isQuiet: () => quiet, startVacation, showered, drawHeart, getSave: () => JSON.stringify(state), replaceState,
   sim, newEgg, CFG,
   speed: () => speed, predictSchedule, restAt, setFine, setHD, paintIcons, openMenu, isHere: here, skillBar, feed, FOODS, openFeed, makeSick, openFridge

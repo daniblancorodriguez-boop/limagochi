@@ -106,12 +106,16 @@ function dodge() {
       if (!s.over && Math.floor(s.t * 4) !== Math.floor((s.t - dt) * 4)) hud();
     },
     draw() {
-      g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
-      g.fillStyle = C.dark; g.fillRect(0, GROUND, W, H - GROUND);
-      g.fillStyle = C.ink; g.fillRect(0, GROUND, W, 0.5);
-      g.fillStyle = C.light; XS.forEach(x => g.fillRect(x - 0.5, GROUND + 1, 1, 1));
+      const hd = L.mghd.bg('noche');
+      if (!hd) {
+        g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+        g.fillStyle = C.dark; g.fillRect(0, GROUND, W, H - GROUND);
+        g.fillStyle = C.ink; g.fillRect(0, GROUND, W, 0.5);
+        g.fillStyle = C.light; XS.forEach(x => g.fillRect(x - 0.5, GROUND + 1, 1, 1));
+      } else { a.ctx.fillStyle = 'rgba(20,16,40,.45)'; a.ctx.beginPath(); a.ctx.ellipse(s.x, GROUND + 1.5, 4.5, 0.9, 0, 0, 7); a.ctx.fill(); }
       for (const o of s.objs) {
-        if (o.type === 'rock') sprite(rock.rows, rock.pal, o.x - 3, o.y, 0.5);
+        if (o.type === 'rock') { if (hd) L.mghd.rock(o.x, o.y + 3, 3, o.x); else sprite(rock.rows, rock.pal, o.x - 3, o.y, 0.5); }
+        else if (hd) L.mghd.coin(o.x, o.y + 3, undefined, o.y);
         else coin(o.x, o.y + 3);
       }
       if (s.flash <= 0 || Math.floor(s.flash * 12) % 2) a.drawSprite(rows, r5(s.x - 6), r5(PET_TOP), { scale: 0.5 });
@@ -194,15 +198,17 @@ function brick() {
       else if (!s.over && bricks.every(b => b.dead) && !s.drops.length) { s.win = true; finish(''); a.sound.play('win'); }
     },
     draw() {
-      g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+      const hd = L.mghd.bg('noche');
+      if (!hd) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); }
       for (const b of bricks) {
         if (b.dead) continue;
+        if (hd) { const gc = g; gc.fillStyle = '#1d1a33'; gc.fillRect(r5(b.x), r5(b.y), BW, BH); gc.fillStyle = b.coin ? '#ffd23f' : ['#5a6bd8', '#4aa8e0', '#6ad6c0'][b.j]; gc.fillRect(r5(b.x + 0.4), r5(b.y + 0.4), BW - 0.8, BH - 0.8); gc.fillStyle = 'rgba(255,255,255,.45)'; gc.fillRect(r5(b.x + 0.4), r5(b.y + 0.4), BW - 0.8, 0.5); continue; }
         g.fillStyle = C.ink; g.fillRect(r5(b.x), r5(b.y), BW, BH);
         g.fillStyle = b.coin ? '#ffd84d' : [C.dark, C.mid, C.light][b.j];
         g.fillRect(r5(b.x + 0.5), r5(b.y + 0.5), BW - 1, BH - 1);
       }
-      for (const d of s.drops) coin(d.x, d.y + 2);
-      g.fillStyle = C.ink; g.fillRect(r5(s.bx), r5(s.by), BS, BS);
+      for (const d of s.drops) { if (hd) L.mghd.coin(d.x, d.y + 2, undefined, d.x); else coin(d.x, d.y + 2); }
+      if (hd) L.mghd.ball(s.bx + BS / 2, s.by + BS / 2, 1.2); else { g.fillStyle = C.ink; g.fillRect(r5(s.bx), r5(s.by), BS, BS); }
       if (s.flash <= 0 || Math.floor(s.flash * 12) % 2) a.drawSprite(rows, r5(s.px - 6), r5(PET_TOP), { scale: 0.5 });
     }
   };
