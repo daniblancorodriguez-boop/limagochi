@@ -1571,12 +1571,12 @@ function drawPet(now, frame, f) {
     const hd = !small && !cos && hdSet(id);
     const HDF = { t_yawn: 'yawn', t_kiss: 'kiss', t_dance: 'dance', t_sing: 'sing', t_wave: 'wave', t_clap: 'clap', t_zen: 'zen', t_spin: 'laugh' };
     if (hd) drawHD(hd, oldOnly ? 'back' : HDF[t] || (face === 'happy' && !t && avg > 92 && !s.sick ? 'love' : face), now, x, y, { flip });
-    else if (small && id === 'child_good' && hdSet(id) && !oldOnly && !L.season.active(s) && drawProp(u === 'sun' ? 'g_pet_sun' : 'g_pet_pool', Math.floor(now / 700) % 2, u === 'sun' ? 33.5 : 33.7, u === 'sun' ? 25 : 15.7)) { /* tumbado en la tumbona / flotando en la piscina (HD) */ }
+    else if (small && hdSet(id) && !oldOnly && !L.season.active(s) && drawProp(u === 'sun' ? 'g_pet_sun' : 'g_pet_pool', (id === 'marchita' ? 1 : id === 'gominola' ? 2 : 0) * 2 + Math.floor(now / 700) % 2, u === 'sun' ? 33.5 : 33.7, u === 'sun' ? 25 : 15.7)) { /* tumbado en la tumbona / flotando en la piscina (HD) */ }
     else drawSprite(rows, x, y, { flip, sick: s.sick, scale: small ? 0.6 : 1 });
     if (cos) L.season.pixels(cos, rows).forEach(([dx, dy, w, h, c]) => R1(x + (flip ? 24 - dx - w : dx), y + dy, w, h, c));
     if (!small) {
       const ev = L.world.event(), hatId = ev ? ev.id : s.hat;
-      if (hatId) L.world.hat(g, hatId, x, y + topRow(rows) + 1 + (hd ? 4 : 0));          // en HD la cabeza queda más abajo
+      if (hatId) L.world.hat(g, hatId, x, hd ? y + 7 + hd.m.top / 3 : y + topRow(rows) + 1);          // en HD el gorro va a la altura de la cabeza dibujada
       if (s.dirt >= 30 && !s.pause) drawDirt(now, x, y, rows);
     }
     if (u === 'pool') gPoolFront(now);
@@ -2027,6 +2027,10 @@ function bgOutdoor(name, now) {
 const LOUNGE = { x: 6, y: 26 };
 function drawBeachLounge() {
   const x0 = LOUNGE.x, y0 = LOUNGE.y, ux = 25;
+  if (hdOn && hdItem('g_umbrella') && hdItem('g_lounger')) {                                // sombrilla y tumbona HD (más grandes que en el jardín)
+    R1(x0 + 2, y0 + 7, 31, 1, '#d9bd7c');
+    drawProp('g_umbrella', 0, ux - 11.4, 8, 1.9); drawProp('g_lounger', 0, x0 - 0.5, y0 - 8.6, 2.6); return;
+  }
   R1(ux, 11, 1, 16, '#6b4a1f');                                                            // sombrilla
   [[8, ux - 7, ux + 7], [9, ux - 9, ux + 9], [10, ux - 11, ux + 11]].forEach(([yy, a, b]) => { for (let xx = a; xx <= b; xx++) R1(xx, yy, 1, 1, ((xx - a) >> 1) % 2 ? '#f7fbe6' : '#e0523f'); });
   R1(x0 + 2, y0 + 7, 31, 1, '#d9bd7c');                                                    // sombra en la arena
@@ -2053,6 +2057,10 @@ function eyeBand(rows) {
 }
 /** Vacaciones: el Limagochi tumbado en la tumbona (aplastado y reclinado hacia el respaldo), con gafas de sol. */
 function drawBeachPet(now, rows) {
+  if (hdOn && hdItem('g_pet_sun') && !L.season.active(state) && drawProp('g_pet_sun', (state.form === 'marchita' ? 1 : state.form === 'gominola' ? 2 : 0) * 2 + Math.floor(now / 900) % 2, LOUNGE.x + 2.5, LOUNGE.y - 15.3, 2.0)) {
+    if (Math.floor(now / 700) % 2) { R1(LOUNGE.x + 29, LOUNGE.y - 12, 1, 1, '#fff8c0'); R1(LOUNGE.x + 28, LOUNGE.y - 11, 3, 1, '#fff8c0'); R1(LOUNGE.x + 29, LOUNGE.y - 10, 1, 1, '#fff8c0'); }
+    return;
+  }
   const e = eyeBand(rows), ratio = 0.72, K = Math.round((e.bot - e.top + 1) * ratio), lift = Math.floor(now / 900) % 2 ? 1 : 0;
   const y0 = LOUNGE.y - K + 1 - lift, xb = LOUNGE.x + 20 - 12, sick = state.sick;
   const sh = k => -Math.round((K - 1 - k) * 0.3);

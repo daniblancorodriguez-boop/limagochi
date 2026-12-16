@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.60.0 · HD: playa, estudio y gorros
+
+Playa en HD (sombrilla de gajos, tumbona y la mascota tumbada con gafas de sol). Estudio en HD: caballete con su bote de pintura, escritorio con teclado, monitor (apagado/encendido) y folios. El gorro de Navidad y los eventos se colocan a la altura de la cabeza de cada forma (`top` en `LIMA.HD`). Tumbona y piscina: la marchita y la gominola tienen su propio color; el resto usa el cuerpo verde. Nuevos objetos en `tools/hd/studio.py` y `garden.py`. Aún sin HD: la suciedad (usa los píxeles del sprite clásico).
+
 ## v3.59.0 · todas las formas en HD, de espaldas y nuevas animaciones
 
 Con «Gráficos HD (beta)» las 16 formas (huevo, bebé, niño bueno y travieso, adolescentes, flor, brote, marchita, guerrera, grunona, rebelde, piruleta, glotona, gominola y estrella) se dibujan en HD, cada una con su hoja `docs/hd/<forma>.png` y la cara a su medida (ojos de estrella, ceño, colmillos, lengua…). De espaldas (pintando, escribiendo o tocando el piano) también hay vista HD, sin cara. Animaciones nuevas: amor (corazones que suben, cuando está feliz y lleno), baile, canto, saludo, aplauso, zen (aura) y risa (al dar vueltas); el huevo se agrieta en HD. El generador es `tools/build_hd.py` (`python3 tools/build_hd.py`). En la tumbona y la piscina solo Limita tiene versión HD; el resto usa el sprite pequeño clásico.

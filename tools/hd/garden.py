@@ -136,13 +136,17 @@ def poolfront(fr):
     for k in range(3):
         q=((fr/3)+k/3)%1; c.px(10+k*12,int(1-q*0),'#dff3ff')
     return c
+BODY=[['#27401a','#3b5a26','#5a8a34','#7fae45','#9cbf58','#b8d474','#dcec9c'],
+      ['#3a3410','#5a5018','#7f7424','#a39a4a','#c0b868','#dad48e','#ece8b4'],
+      ['#7a1f4a','#b0326e','#e0508f','#ff7ab0','#ffb0d0','#ffe0ee','#fff0f6']]
+_V=[0]
 def _crit(c,cx,cy,rx,ry):
-    m,i=c.ell(cx,cy,rx,ry); c.paint(m,i*.8,['#27401a','#3b5a26','#5a8a34','#7fae45','#9cbf58','#b8d474','#dcec9c'],'#1d2a12'); return m
+    m,i=c.ell(cx,cy,rx,ry); c.paint(m,i*.8,BODY[_V[0]],'#1d2a12' if _V[0]!=2 else '#5a1238'); return m
 def glasses(c,x,y,w):
     c.pts([(xx,y) for xx in range(x,x+w)],'#15151f'); c.pts([(xx,y+1) for xx in range(x,x+w)],'#15151f')
     c.pts([(x+1,y),(x+w-3,y)],'#8a9ac0'); c.pts([(x+w//2,y-1),(x+w//2,y)],'#15151f')
-def pet_sun(fr):
-    c=C(36,24); cy=15
+def pet_sun(fr,v=0):
+    _V[0]=v; c=C(36,24); cy=15
     _crit(c,18,cy,16,8+(fr%2)*.5)
     stem(c,6,6,9,'#2f7d32'); leaf(c,9,7,3,1.5,-.4)
     glasses(c,9,cy-4,10); glasses(c,22,cy-4,6) if False else None
@@ -150,8 +154,8 @@ def pet_sun(fr):
     c.pts([(15,cy+3),(16,cy+4),(17,cy+4),(18,cy+3)],'#4a1f2e')
     if fr%2: c.pts([(30,3),(30,5),(29,4),(31,4)],'#fff8c0')
     return c
-def pet_pool(fr):
-    c=C(33,27); y0=6+(fr%2)
+def pet_pool(fr,v=0):
+    _V[0]=v; c=C(33,27); y0=6+(fr%2)
     m=_crit(c,16,y0+9,13,9)
     stem(c,16,y0-4,y0,'#2f7d32'); leaf(c,19,y0-3,3,1.5,-.4)
     for sx in(-1,1):
@@ -163,3 +167,21 @@ def pet_pool(fr):
     m,i=c.ell(16,y0+18,15,5); c.paint(m,i,['#c02a50','#ff6a8a','#ffa0b8','#ffd0dc'],'#6a1028')
     m,i=c.ell(16,y0+18,9,2.4); c.paint(m,np.zeros(m.shape)+.2,['#1a5aa0','#2b7fc4'],None,dither=False)
     return c
+def umbrella():
+    c=C(36,30); cx=18
+    for y in range(11,30): c.px(cx,y,'#6b4a1f'); c.px(cx+1,y,'#4a321a'); c.px(cx-1,y,'#a8713a') if y>12 else None
+    for y in range(1,13):                                   # casquete: semielipse con gajos
+        hw=int(17*math.sqrt(max(0,1-((12-y)/11.0)**2)))
+        for x in range(cx-hw,cx+hw+1):
+            band=((x-(cx-17))//4)%2
+            base=['#e0523f','#fff8e6'][band]
+            sh=(x-cx)/17.0
+            col=mix_(base,'#000000',.12+.12*max(0,sh)) if sh>0 else mix_(base,'#ffffff',.18*(-sh))
+            c.px(x,y,col)
+    for x in range(cx-17,cx+18):                            # borde festoneado
+        if (x-cx+17)%4 in (0,1): c.px(x,12,'#7a1410')
+    c.pts([(cx,0),(cx,1)],'#ffd84d'); c.px(cx-5,4,'#ffffff')
+    return c
+def mix_(a,b,t):
+    A=[int(a[i:i+2],16) for i in (1,3,5)]; B=[int(b[i:i+2],16) for i in (1,3,5)]
+    return '#%02x%02x%02x'%tuple(round(x+(y-x)*t) for x,y in zip(A,B))

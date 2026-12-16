@@ -2,6 +2,7 @@
 """Genera docs/hd/limita.png (hoja de sprites HD) y docs/hd.js (tabla de caras) para la forma 'child_good'.
 Uso: python3 tools/build_hd.py   (necesita numpy y pillow)"""
 import os, sys, json, math
+import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'hd'))
 from PIL import Image
 import poses as P
@@ -71,7 +72,8 @@ def build(k, faces, fname):
         for i, f in enumerate(faces[n]): sheet.alpha_composite(pose(f, k), (i * 64, r * 64))
         meta[n] = [r, len(faces[n])]
     sheet.save(os.path.join(out, 'hd', fname), optimize=True)
-    HD[k] = {'sheet': 'hd/' + fname, 'cell': 64, 'anchor': [32, 58], 'at': [12, 22], 'faces': meta}
+    top = int(np.where(np.array(sheet.crop((0, 0, 64, 64)))[..., 3].max(axis=1) > 0)[0].min())      # fila más alta del dibujo (para el gorro)
+    HD[k] = {'sheet': 'hd/' + fname, 'cell': 64, 'anchor': [32, 58], 'at': [12, 22], 'top': top, 'faces': meta}
     return sheet.size
 for k in FORMS: print(k, build(k, FACES, 'limita.png' if k == 'child_good' else k + '.png'))
 print('egg', build('egg', EGG, 'egg.png'))

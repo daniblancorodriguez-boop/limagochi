@@ -386,8 +386,10 @@ function drawItems(now) {
   put(76, 12, 8, 8, '#ffd84d'); put(77, 13, 6, 6, '#ffb300'); put(79, 14, 2, 4, '#ffd84d');
   // caballete
   if (owns('painting')) { A().ctx.save(); A().ctx.translate(1, 0);
-    put(10, 46, 2, 14, '#6b4a1f'); put(26, 46, 2, 14, '#6b4a1f'); put(18, 30, 2, 28, '#8a5a2c');
-    put(8, 26, 22, 18, '#6b4a1f'); put(10, 28, 18, 14, '#fff8e6');
+    if (!(hdArt() && A().drawProp('st_easel', 0, 4, 13))) {
+      put(10, 46, 2, 14, '#6b4a1f'); put(26, 46, 2, 14, '#6b4a1f'); put(18, 30, 2, 28, '#8a5a2c');
+      put(8, 26, 22, 18, '#6b4a1f'); put(10, 28, 18, 14, '#fff8e6');
+    }
     const last = t.works.filter(x => x.k === 'painting').slice(-1)[0];
     const P0 = t.practice, hdp = hdArt();
     if (hdp && w === 'painting' && P0 && P0.seed) { put(10, 29, 16, 12, '#fff8e6'); art(P0.seed, Math.max(lvOf('painting'), 26), 5, 14.5, 8, 6, Math.min(1, P0.min / Math.max(1, P0.total) * 1.05)); }
@@ -400,14 +402,17 @@ function drawItems(now) {
       paintArt((x, y, ww, hh, c) => put(10 + x, 29 + y, ww, hh, c), sv.seed || 1, Math.max(lvOf('painting'), 26)); cx.restore();
     }
     else if (last) paintArt((x, y, ww, hh, c) => put(10 + x, 29 + y, ww, hh, c), last.seed, last.q);
-    put(30, 50, 4, 8, '#c98f4a'); put(30, 50, 4, 2, '#e0392f');                           // pinturas
+    if (!hdArt()) { put(30, 50, 4, 8, '#c98f4a'); put(30, 50, 4, 2, '#e0392f'); }           // pinturas (en HD van en el dibujo del caballete)
     A().ctx.restore();
   }
   // escritorio
   if (owns('writing')) { A().ctx.save(); A().ctx.translate(-2, -3);
-    put(36, 46, 30, 4, '#8a5a2c'); put(36, 46, 30, 1, '#a8713a'); put(38, 50, 3, 12, '#6b4a1f'); put(61, 50, 3, 12, '#6b4a1f');
-    put(44, 36, 14, 10, '#cfd6de'); put(45, 37, 12, 7, w === 'writing' ? '#ffffff' : '#2a3a4f'); put(41, 45, 20, 2, '#9aa5b1');
-    put(38, 43, 5, 3, '#fff8e6'); put(38, 43, 5, 1, '#e0e0e0');
+    if (hdArt() && A().drawProp('st_desk', 0, 18, 22)) { A().drawProp('st_monitor', w === 'writing' ? 1 : 0, 22, 17.5); A().drawProp('st_paper', 0, 18.2, 20.8); }
+    else {
+      put(36, 46, 30, 4, '#8a5a2c'); put(36, 46, 30, 1, '#a8713a'); put(38, 50, 3, 12, '#6b4a1f'); put(61, 50, 3, 12, '#6b4a1f');
+      put(44, 36, 14, 10, '#cfd6de'); put(45, 37, 12, 7, w === 'writing' ? '#ffffff' : '#2a3a4f'); put(41, 45, 20, 2, '#9aa5b1');
+      put(38, 43, 5, 3, '#fff8e6'); put(38, 43, 5, 1, '#e0e0e0');
+    }
     if (w === 'writing') for (let i = 0; i < 3; i++) put(47, 39 + i * 2, 4 + (Math.floor(now / 300) + i) % 4, 1, '#2a2433');
     A().ctx.restore();
   }
