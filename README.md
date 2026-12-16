@@ -405,3 +405,6 @@ Cuando Limagochi pinta, escribe o toca música (de espaldas), conserva el gorro 
 
 ### v3.67.4 – Ventana pequeña al arrancar
 Al abrir el juego la carcasa podía salir pequeña en una esquina hasta refrescar. La columna de la página ahora ocupa todo el ancho y la carcasa se recoloca al terminar de cargar, al volver a primer plano y al girar el móvil.
+
+### v3.67.5 – Pantalla pequeña en una esquina (causa real)
+La captura mostraba la escena dibujada a 1/6 de tamaño en la esquina de la pantalla: el navegador móvil a veces descarta el lienzo (poca memoria, volver a la app) y el contexto vuelve con la escala por defecto. Ahora se comprueba y restaura la escala antes de cada dibujado y de cada presentación.

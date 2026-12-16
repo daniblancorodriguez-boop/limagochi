@@ -267,7 +267,10 @@ function applyMode() {
   if (fine && !hdOn) { inBuf = sctx.getImageData(0, 0, 96, 72); in32 = new Uint32Array(inBuf.data.buffer); outImg = vctx.createImageData(192, 144); out32 = new Uint32Array(outImg.data.buffer); }
   present();
 }
+/* los móviles pueden descartar el lienzo (memoria, volver a la app): el contexto vuelve con la escala por defecto y todo se dibujaba a 1/6 en una esquina */
+function fixCtx() { const m = g.getTransform(); if (m.a !== SC || m.d !== SC) { g.setTransform(SC, 0, 0, SC, 0, 0); g.imageSmoothingEnabled = false; } }
 function present() {
+  fixCtx();
   vctx.imageSmoothingEnabled = false;
   if (hdOn) { vctx.drawImage(draw, 0, 0); return; }
   sctx.drawImage(draw, 0, 0, 96, 72);
@@ -2343,6 +2346,7 @@ function drawWindow(now) {
 }
 
 function drawScene(now) {
+  fixCtx();
   const s = state, frame = Math.floor(now / 500) % 2;
   if (current && now > current.start + current.dur) current = null;
   const f = current;
