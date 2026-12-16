@@ -152,7 +152,10 @@ const keys = {}, touch = { steer: 0, accel: false, brake: false };
 const BTN = { bTri: [604, 654, 34], bSq: [549, 706, 34], bCir: [658, 706, 34], bX: [604, 758, 34], bMenu: [384, 815, 28], bBack: [480, 815, 28], stick: [252, 872, 78] };
 const container = $('c');
 function layout() {
-  const w = Math.min(innerWidth, innerHeight * 0.75); container.style.width = w + 'px';
+  /* se recorta el margen gris de la imagen para que la consola ocupe toda la pantalla */
+  const CX = 135, CY = 135, CW = 594, CH = 890, sc = Math.min(innerWidth / CW, innerHeight / CH), v = $('v');
+  v.style.width = CW * sc + 'px'; v.style.height = CH * sc + 'px';
+  container.style.width = 864 * sc + 'px'; container.style.left = -CX * sc + 'px'; container.style.top = -CY * sc + 'px';
   for (const [id, [x, y, r]] of Object.entries(BTN)) { const e = $(id); e.style.left = x / 8.64 + '%'; e.style.top = y / 11.52 + '%'; e.style.width = 2 * r / 8.64 + '%'; e.style.aspectRatio = '1'; }
   const kn = $('knob'); kn.style.width = 96 / 8.64 + '%'; kn.style.aspectRatio = '1'; setKnob(0, 0);
 }

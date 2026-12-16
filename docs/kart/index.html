@@ -8,7 +8,8 @@
 <style>
   html, body { margin: 0; height: 100%; background: #dcdcdc; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   body { display: grid; place-items: center; }
-  #c { position: relative; background: url(console.jpg) center / 100% 100% no-repeat; aspect-ratio: 864 / 1152; }
+  #v { position: relative; overflow: hidden; }
+  #c { position: absolute; background: url(console.jpg) center / 100% 100% no-repeat; aspect-ratio: 864 / 1152; }
   #k { position: absolute; left: 22.22%; top: 15.8%; width: 55.56%; height: 32.12%; image-rendering: pixelated; background: #000; }
   .z { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); -webkit-tap-highlight-color: transparent; }
   .z.on::after { content: ''; position: absolute; inset: -22%; border-radius: 50%; background: radial-gradient(circle, rgba(255,225,90,.55), rgba(255,225,90,.25) 55%, rgba(255,225,90,0) 72%); }
@@ -18,12 +19,12 @@
 </style>
 </head>
 <body>
-<div id="c">
+<div id="v"><div id="c">
   <canvas id="k" width="240" height="185"></canvas>
   <div id="knob"></div>
   <div class="z" id="bTri"></div><div class="z" id="bSq"></div><div class="z" id="bCir"></div><div class="z" id="bX"></div>
   <div class="z" id="bMenu"></div><div class="z" id="bBack"></div><div class="z" id="stick"></div>
-</div>
+</div></div>
 <script src="kart.js"></script>
 </body>
 </html>

@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.70.3 · Lima Kart más grande
+
+La consola del Lima Kart se recorta para quitar el margen gris de la imagen: ocupa todo el ancho (o el alto) de la pantalla, con la pantalla de juego y los botones ~50 % más grandes. Los botones táctiles siguen alineados.
+
 ## v3.70.2 · estudio
 
 Se quita el bote de pintura de junto al caballete. «Escuchar cómo toca» vuelve a sonar (la pista se cortaba al instante) durante unos 9 s.
