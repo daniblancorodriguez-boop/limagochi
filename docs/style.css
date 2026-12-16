@@ -14,6 +14,7 @@ html, body { margin: 0; }
 body {
   min-height: 100dvh;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);   /* columna a todo el ancho: sin esto, al arrancar la carcasa podía calcularse diminuta en una esquina */
   place-items: center;
   padding: 12px;
   background: var(--page, #1a1e2a);
@@ -28,7 +29,7 @@ body {
 button { font: inherit; cursor: pointer; touch-action: manipulation; }
 [hidden] { display: none !important; }
 
-.device { width: min(100%, 380px); }
+.device { width: min(100%, 380px); min-width: min(100%, 280px); }
 
 /* ---------- Carcasa (imagen; ver skins.js) ---------- */
 .shell {

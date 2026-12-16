@@ -2724,6 +2724,12 @@ function init() {
   setFine(L.settings.get('fine') !== false);
   setHD(L.settings.get('hd') === true);
   setInterval(() => { if (!document.hidden) present(); }, 50);
+  /* al abrir la app (sobre todo instalada) el navegador a veces calcula mal el tamaño de la ventana y la carcasa sale pequeña en una esquina:
+     se recoloca al terminar de cargar, al volver a primer plano y al girar */
+  const relayout = () => { try { L.skins.apply(); const d = document.querySelector('.device'); if (d) { d.style.display = 'none'; void d.offsetHeight; d.style.display = ''; } dispatchEvent(new Event('resize')); } catch { /* */ } };
+  addEventListener('load', () => { setTimeout(relayout, 150); setTimeout(relayout, 900); });
+  addEventListener('pageshow', relayout); addEventListener('orientationchange', () => setTimeout(relayout, 250));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) relayout(); });
   let tvStep = 0;
   setInterval(() => {                                    // la tele encendida suena bajito (solo si la ves en el salón)
     const s = state; if (!s || quiet || !s.room || !s.room.tv || s.sleeping || s.pause || document.hidden || here() !== 'salon' || !Sound.enabled()) return;

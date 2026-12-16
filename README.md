@@ -402,3 +402,6 @@ Los gorros y accesorios de cabeza de los 5 eventos (Noel, bruja, Cupido, flores,
 
 ### v3.67.3 – Disfraces de espaldas
 Cuando Limagochi pinta, escribe o toca música (de espaldas), conserva el gorro y la ropa del disfraz o del evento; la barba y las gafas se ocultan porque quedan en la cara.
+
+### v3.67.4 – Ventana pequeña al arrancar
+Al abrir el juego la carcasa podía salir pequeña en una esquina hasta refrescar. La columna de la página ahora ocupa todo el ancho y la carcasa se recoloca al terminar de cargar, al volver a primer plano y al girar el móvil.
