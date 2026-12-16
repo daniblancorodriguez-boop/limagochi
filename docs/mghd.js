@@ -100,6 +100,62 @@ L.mghd = {
     }
     g.restore();
   },
+  /** Mano de piedra, papel o tijera (kind 0/1/2), centrada en (cx, cy), ~12 u de alto; cuff = color de la manga; flip la espeja. */
+  hand(kind, cx, cy, k = 1, cuff = '#4aa86a', flip = false, glow = false) {
+    const g = ctx(); g.save(); g.translate(cx, cy); g.scale((flip ? -1 : 1) * k, k);
+    const OUT = '#6a3a1e', SK = '#ffcf9a', SH = '#e8a46c', HI = '#fff0d4';
+    const rr = (x, y, w, h, r, c, grow = 0) => { g.fillStyle = c; g.beginPath(); const X = x - grow, Y = y - grow, Wd = w + grow * 2, Hd = h + grow * 2; g.roundRect ? g.roundRect(X, Y, Wd, Hd, r + grow) : g.rect(X, Y, Wd, Hd); g.fill(); };
+    const el = (x, y, rx, ry, rot, c, grow = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx + grow, ry + grow, rot, 0, 7); g.fill(); };
+    if (glow) { g.fillStyle = 'rgba(255,230,90,.35)'; g.beginPath(); g.arc(0, 0, 8.5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,230,90,.25)'; g.beginPath(); g.arc(0, 0, 10.5, 0, 7); g.fill(); }
+    const cuffDraw = () => { rr(-4.4, 3.8, 8.8, 3.2, 0.8, '#2a2030'); rr(-4, 4, 8, 2.8, 0.6, '#f4f4f0'); rr(-4, 5.4, 8, 1.4, 0.4, cuff); };
+    const shapes = [];                                                                     // [dibujo(grow, color)...]
+    if (kind === 0) {                                                                      // piedra: puño cerrado
+      shapes.push((c, gr) => rr(-4.3, -2.2, 8.6, 6.6, 2.4, c, gr));
+      for (let i = 0; i < 4; i++) shapes.push((c, gr) => el(-3.2 + i * 2.15, -2.4 + (i % 3 === 1 ? -0.3 : 0), 1.25, 1.5, 0, c, gr));
+      shapes.push((c, gr) => el(-1.2, 1.4, 3.2, 1.5, 0.15, c, gr));
+    } else if (kind === 1) {                                                               // papel: mano abierta
+      shapes.push((c, gr) => rr(-3.6, -0.8, 7.2, 5.6, 2, c, gr));
+      [[-2.7, -6.4, 4.6], [-0.9, -7.6, 5.6], [0.9, -7.2, 5.2], [2.7, -5.6, 3.9]].forEach(([x, y, h]) => shapes.push((c, gr) => rr(x - 0.85, y, 1.7, h + 1.4, 0.85, c, gr)));
+      shapes.push((c, gr) => el(-4.2, 0.8, 1.0, 2.5, -0.7, c, gr));
+    } else {                                                                               // tijera: índice y corazón en V
+      shapes.push((c, gr) => rr(-3.6, -0.6, 7.2, 5.4, 2.2, c, gr));
+      shapes.push((c, gr) => { g.save(); g.translate(-0.9, -0.5); g.rotate(-0.28); rr(-0.85, -7, 1.7, 7.4, 0.85, c, gr); g.restore(); });
+      shapes.push((c, gr) => { g.save(); g.translate(1.4, -0.5); g.rotate(0.28); rr(-0.85, -7, 1.7, 7.4, 0.85, c, gr); g.restore(); });
+      shapes.push((c, gr) => el(2.7, 0.6, 1.0, 1.1, 0, c, gr)); shapes.push((c, gr) => el(3.6, 1.9, 0.9, 1.0, 0, c, gr));
+      shapes.push((c, gr) => el(-3.3, 1.6, 1.0, 1.7, -0.6, c, gr));
+    }
+    shapes.forEach(f => f(OUT, 0.35)); shapes.forEach(f => f(SK, 0));
+    if (kind === 0) { el(1, 3.4, 3.2, 0.9, 0, SH); [-1.1, 1.1].forEach(x => { g.fillStyle = SH; g.fillRect(x + 0.2, -3.2, 0.12, 1.4); }); g.fillStyle = SH; g.fillRect(-3.2, -0.2, 7, 0.15); }
+    else { g.fillStyle = SH; g.fillRect(-3.1, 3.7, 6.2, 0.9); }
+    g.fillStyle = HI; g.fillRect(-3, -0.4, 1.4, 0.35);
+    cuffDraw(); g.restore();
+  },
+  /** Valla de salto: dos postes y barra a rayas (x = centro, y = suelo). */
+  hurdle(x, y) {
+    const g = ctx();
+    g.fillStyle = '#3a3a48'; g.fillRect(x - 2.3, y - 5.2, 0.9, 5.2); g.fillRect(x + 1.4, y - 5.2, 0.9, 5.2);
+    g.fillStyle = '#7a7a8c'; g.fillRect(x - 2.3, y - 5.2, 0.35, 5.2); g.fillRect(x + 1.4, y - 5.2, 0.35, 5.2);
+    for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#fafafa' : '#e0392f'; g.fillRect(x - 2.6 + i * 0.95, y - 5.4, 0.95, 1.5); }
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x - 2.6, y - 3.9, 5.7, 0.3); g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(x, y + 0.1, 3, 0.5, 0, 0, 7); g.fill();
+  },
+  /** Pista de atletismo con dos calles; floor = línea de suelo de cada calle, cam = desplazamiento. */
+  track(floors, cam) {
+    const g = ctx(), W = A().W;
+    g.fillStyle = '#5faa5a'; g.fillRect(0, 0, W, A().H);
+    for (let x = -((cam * 0.5) % 8); x < W; x += 8) { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(x, 0, 4, A().H); }
+    floors.forEach(fy => {
+      g.fillStyle = '#b8583c'; g.fillRect(0, fy - 12, W, 12); g.fillStyle = '#d0704c'; g.fillRect(0, fy - 12, W, 5); g.fillStyle = '#a04a30'; g.fillRect(0, fy - 1, W, 1);
+      g.fillStyle = '#fafafa'; g.fillRect(0, fy - 12, W, 0.5); g.fillRect(0, fy, W, 0.5);
+      g.fillStyle = 'rgba(255,255,255,.35)'; for (let x = -((cam * 1) % 6); x < W; x += 6) g.fillRect(x, fy - 6, 3, 0.3);
+    });
+  },
+  /** Meta con arco de cuadros. */
+  finish(x) {
+    const g = ctx();
+    for (let j = 0; j < 12; j++) for (let i = 0; i < 2; i++) { g.fillStyle = (i + j) % 2 ? '#222' : '#fafafa'; g.fillRect(x + i * 1.2, 22 + j, 1.2, 1); }
+    for (let j = 0; j < 12; j++) for (let i = 0; i < 2; i++) { g.fillStyle = (i + j) % 2 ? '#222' : '#fafafa'; g.fillRect(x + i * 1.2, 6 + j, 1.2, 1); }
+    g.fillStyle = '#3a3a48'; g.fillRect(x - 0.4, 2, 0.8, 32); g.fillRect(x + 2.6, 2, 0.8, 32); g.fillStyle = '#e0392f'; g.fillRect(x - 0.4, 2, 4, 2.2); g.fillStyle = '#fafafa'; g.fillRect(x + 0.4, 2.7, 2.2, 0.7);
+  },
   /** Balón de fútbol. */
   ball(cx, cy, r = 2.3) {
     const g = ctx(); g.fillStyle = '#b8bcc8'; g.beginPath(); g.arc(cx, cy, r + 0.25, 0, 7); g.fill();

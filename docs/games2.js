@@ -362,10 +362,19 @@ function rps() {
     draw() {
       if (!L.mghd.bg('suave')) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); }
       const shake = s.phase === 'shake' ? Math.abs(Math.sin(s.t * 14)) * 3 : 0;
-      const sh = (h, x) => { const hand = HANDS[h]; spr(hand.rows, hand.pal, x, 5 + (s.phase === 'shake' ? -shake * 0.6 : 0), 1); };
+      const hdh = L.mghd.on();
+      const sh = (h, x) => {
+        if (hdh) {
+          const win = s.phase === 'show' && ((x < 20 && (s.you - s.her + 3) % 3 === 1) || (x > 20 && (s.you - s.her + 3) % 3 === 2));
+          L.mghd.hand(h, x + 6, 10 + (s.phase === 'shake' ? -shake * 0.7 : 0) - (win ? Math.abs(Math.sin(s.t * 10)) * 1.2 : 0), 1.15, x < 20 ? '#4aa86a' : '#e0708a', x > 20, win);
+          return;
+        }
+        const hand = HANDS[h]; spr(hand.rows, hand.pal, x, 5 + (s.phase === 'shake' ? -shake * 0.6 : 0), 1);
+      };
       if (s.phase === 'shake' || s.phase === 'pick') { sh(0, 8); sh(0, 28); }
       else { sh(s.you, 8); sh(s.her, 28); }
-      for (let y = 2; y < 17; y += 3) rect(23.5, y, 1, 1.5, C.dark);
+      if (hdh) { g.fillStyle = '#6a8a50'; g.font = 'bold 3px monospace'; g.textAlign = 'center'; g.fillText('VS', 24, 12); g.textAlign = 'left'; if (s.phase === 'show') { g.fillStyle = '#ffd84d'; for (let i = 0; i < 6; i++) { const a2 = s.t * 3 + i, r = 2 + s.t * 5; g.fillRect(24 + Math.cos(a2 + i) * r, 9 + Math.sin(a2 * 1.3 + i) * r * 0.7, 0.7, 0.7); } } }
+      else for (let y = 2; y < 17; y += 3) rect(23.5, y, 1, 1.5, C.dark);
     }
   };
 }
@@ -404,16 +413,19 @@ function race() {
       }
     },
     draw() {
-      if (!L.mghd.bg('suave')) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); }
-      const cam = Math.max(0, s.x - PX);
-      for (const gy of [18, 34]) { rect(0, gy, W, 1, C.ink); for (let x = -((cam * 1) % 6); x < W; x += 6) rect(x, gy + 1, 3, 0.5, C.dark); }
+      const hdr = L.mghd.on(), cam = Math.max(0, s.x - PX);
+      if (hdr) L.mghd.track([18, 34], cam); else if (!L.mghd.bg('suave')) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); }
+      if (!hdr) for (const gy of [18, 34]) { rect(0, gy, W, 1, C.ink); for (let x = -((cam * 1) % 6); x < W; x += 6) rect(x, gy + 1, 3, 0.5, C.dark); }
       const fx = LEN - cam + PX;                                                  // meta
-      if (fx < W + 4) for (let j = 0; j < 17; j += 2) { rect(fx, 3 + j, 1.5, 1, C.ink); rect(fx + 1.5, 4 + j, 1.5, 1, C.ink); }
-      for (const h of s.hurdles) { const hx = h - cam + PX; if (hx > -3 && hx < W + 3) { rect(hx - 1, 29, 2, 5, C.ink); rect(hx - 2, 29, 4, 1, C.mid); } }
+      if (hdr && fx < W + 4) L.mghd.finish(fx);
+      else if (fx < W + 4) for (let j = 0; j < 17; j += 2) { rect(fx, 3 + j, 1.5, 1, C.ink); rect(fx + 1.5, 4 + j, 1.5, 1, C.ink); }
+      for (const h of s.hurdles) { const hx = h - cam + PX; if (hx > -3 && hx < W + 3) { if (hdr) L.mghd.hurdle(hx, 34); else { rect(hx - 1, 29, 2, 5, C.ink); rect(hx - 2, 29, 4, 1, C.mid); } } }
       // rival (abajo del todo está la mascota)
       const rx = s.rx - cam + PX, rj = s.rstun > 0 ? 0 : Math.abs(Math.sin(s.t * 9)) * 1.5;
-      rect(rx - 4, 12 - rj, 9, 6, C.dark); rect(rx - 3, 13 - rj, 7, 4, C.mid); rect(rx + 1, 14 - rj, 1, 1, C.ink); rect(rx + 3, 14 - rj, 1, 1, C.ink);
+      if (hdr) { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(rx, 18, 3.5, 0.6, 0, 0, 7); g.fill(); a.drawFormHD('rebelde', s.rstun > 0 ? 'shock' : 'angry', r5(rx - 6), r5(18 - 12 - rj + 1), { scale: 0.5 }); }
+      else { rect(rx - 4, 12 - rj, 9, 6, C.dark); rect(rx - 3, 13 - rj, 7, 4, C.mid); rect(rx + 1, 14 - rj, 1, 1, C.ink); rect(rx + 3, 14 - rj, 1, 1, C.ink); }
       const px = s.x - cam + PX, bob = s.jump ? s.y : (s.stun > 0 ? 0 : Math.abs(Math.sin(s.t * 12)) * -1);
+      if (hdr) { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(px, 34, 3.5 - (s.jump ? 1 : 0), 0.6, 0, 0, 7); g.fill(); if (!s.jump && s.stun <= 0) for (let i = 0; i < 3; i++) { const q = ((s.t * 3) + i / 3) % 1; g.fillStyle = `rgba(230,200,170,${0.6 - q * 0.6})`; g.beginPath(); g.arc(px - 4 - q * 4, 33.2 - q * 1.5, 0.5 + q * 0.7, 0, 7); g.fill(); } }
       a.drawSprite(rows, r5(px - 6), r5(34 - 12 + bob + 1), { scale: 0.5 });
       if (s.stun > 0) { rect(px + 4, 20, 1, 1, C.ink); rect(px + 6, 21, 1, 1, C.ink); }
     }
