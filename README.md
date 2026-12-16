@@ -350,7 +350,8 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - **Minijuegos**: ahora usan la mascota HD (mismo tamaño y cara) y fondos a color: **Lima Vuela** (cielo, nubes, colinas, tubos con luz y sombra, monedas giratorias), **Esquiva** y **Bloques** (noche con luna y montañas, rocas con sombra y grieta, monedas que giran, ladrillos de colores, bola), **Penaltis** (portería con red, césped a rayas, portero HD y balón), y fondo suave en **Eco Lima**, **Ducha** y **Visita** (el amigo también sale en HD). Controles, dificultad y límites de monedas no cambian. Fondos en `docs/bg/hd/mg_*.png` (`python3 tools/build_mg_hd.py`), dibujo en `docs/mghd.js`.
 - **Suciedad**: manchas de barro con volumen y goterones, 3 moscas con alas que baten y olor verde ondulado.
 - **Lima robot**: pelota roja de goma con brillo, cuerda trenzada de dos tonos y sombra en el suelo.
-- Con HD apagado todo se dibuja como antes. Pendiente: los juegos del casino, pesca y carrera solo cambian el sprite de la mascota (su pantalla sigue clásica).
+- v3.66.1: también **Pesca** (cielo y agua con degradado), **Carrera**, **Tragaperras**, **Ruleta** y **Piedra, papel o tijera** con fondo suave y mascota HD.
+- Con HD apagado todo se dibuja como antes.
 
 ## v3.65.0 · gestos espontáneos y lluvia
 

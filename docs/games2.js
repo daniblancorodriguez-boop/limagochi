@@ -108,7 +108,7 @@ function slots() {
       if (s.t >= s.stop[2] + 0.25) result();
     },
     draw() {
-      g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+      if (!L.mghd.bg('suave')) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); }
       rect(1, 1, 46, 16, C.dark); rect(2, 2, 44, 14, C.light);
       for (let i = 0; i < 3; i++) {
         const x = 4 + i * 14, y = 3, w = 12, h = 12;
@@ -186,7 +186,7 @@ function roulette(mode) {
       if (q >= 1) { s.rot = s.rot1; result(); }
     },
     draw() {
-      g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+      if (!L.mghd.bg('suave')) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); }
       const cx = 24, cy = 10, R = 8, TAU = Math.PI * 2;
       for (let py = -R; py <= R; py += 0.5) for (let px = -R; px <= R; px += 0.5) {
         const r = Math.hypot(px + 0.25, py + 0.25);
@@ -266,9 +266,11 @@ function fishing() {
       }
     },
     draw() {
-      g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
-      rect(0, 14, W, H - 14, C.mid); for (let x = 0; x < W; x += 5) rect(x + ((Math.floor(s.bob * 2) + x) % 2), 17 + (x % 3) * 5, 3, 0.5, C.light);
-      rect(0, 14, W, 1, C.ink);
+      const hdw = L.mghd.bg('cielo');
+      if (!hdw) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); rect(0, 14, W, H - 14, C.mid); }
+      else { const gr = g.createLinearGradient(0, 14, 0, H); gr.addColorStop(0, '#5ab4e8'); gr.addColorStop(1, '#2a6aa8'); g.fillStyle = gr; g.fillRect(0, 14, W, H - 14); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, 14, W, 0.6); for (let x = 0; x < W; x += 5) { g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(x + ((Math.floor(s.bob * 2) + x) % 2), 17 + (x % 3) * 5, 3, 0.4); } }
+      if (!hdw) for (let x = 0; x < W; x += 5) rect(x + ((Math.floor(s.bob * 2) + x) % 2), 17 + (x % 3) * 5, 3, 0.5, C.light);
+      if (!hdw) rect(0, 14, W, 1, C.ink);
       rect(0, 22, 14, 2, C.dark); rect(1, 24, 2, 8, C.dark); rect(11, 24, 2, 8, C.dark);          // muelle
       a.drawSprite(rows, 0, 11 - 10, { scale: 0.5 });
       const bx = 30, by = 20 + (s.phase === 'bite' ? 3 + Math.abs(Math.sin(s.t * 20)) * 1.5 : Math.sin(s.bob * 3) * 0.6);
@@ -345,7 +347,7 @@ function rps() {
       }
     },
     draw() {
-      g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+      if (!L.mghd.bg('suave')) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); }
       const shake = s.phase === 'shake' ? Math.abs(Math.sin(s.t * 14)) * 3 : 0;
       const sh = (h, x) => { const hand = HANDS[h]; spr(hand.rows, hand.pal, x, 5 + (s.phase === 'shake' ? -shake * 0.6 : 0), 1); };
       if (s.phase === 'shake' || s.phase === 'pick') { sh(0, 8); sh(0, 28); }
@@ -389,7 +391,7 @@ function race() {
       }
     },
     draw() {
-      g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+      if (!L.mghd.bg('suave')) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); }
       const cam = Math.max(0, s.x - PX);
       for (const gy of [18, 34]) { rect(0, gy, W, 1, C.ink); for (let x = -((cam * 1) % 6); x < W; x += 6) rect(x, gy + 1, 3, 0.5, C.dark); }
       const fx = LEN - cam + PX;                                                  // meta
