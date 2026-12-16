@@ -408,3 +408,11 @@ Al abrir el juego la carcasa podía salir pequeña en una esquina hasta refresca
 
 ### v3.67.5 – Pantalla pequeña en una esquina (causa real)
 La captura mostraba la escena dibujada a 1/6 de tamaño en la esquina de la pantalla: el navegador móvil a veces descarta el lienzo (poca memoria, volver a la app) y el contexto vuelve con la escala por defecto. Ahora se comprueba y restaura la escala antes de cada dibujado y de cada presentación.
+
+### Lima Kart (versión jugable independiente) – `docs/kart/`
+Minijuego de karts **fuera del juego principal**, en su propia página (`/kart/`), con la carcasa de consola de `docs/kart/console.jpg`.
+- **Controles táctiles sobre la imagen:** joystick = dirección, ✕ acelerar, ○ frenar, □ usar objeto, △ turbo, ☰ pausa, ← salir. Teclado: flechas/WASD, X o ↑ acelerar, Espacio objeto, Shift turbo, Esc pausa.
+- **3 pistas** (Circuito Verde fácil, Costa Lima media, Volcán Lima difícil), **1–3 vueltas**, 6 Limagochis HD. La dificultad de los rivales depende de la pista (velocidad, puntería y uso de objetos).
+- Suelo en modo 7 con textura procedural, fondo con paralaje, gradas en la salida, cajas de objetos (plátano, caparazón, champiñón), barra de turbo de 3 cargas, minimapa y retratos.
+- Premio: 20 / 10 / 5 monedas para 1º / 2º / 3º (se guardan aparte, en `localStorage` bajo `limakart.*`; aún no se suman al juego principal) y mejor tiempo por pista y vueltas.
+- Depuración: `?go=1&laps=1&auto=1&speed=6` arranca una carrera con el piloto automático a velocidad ×6.
