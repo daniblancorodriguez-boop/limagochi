@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.70.0 · tienda y menú reorganizados, bebidas y recetario
+
+Tienda en 6 secciones: Alimentación (cocina: nevera, fogón y cafetera; ingredientes especiales que no caducan —huevos, harina, chocolate, queso, especias—; platos gourmet y bebidas), Hogar, Jardín, Carcasa, Estudio (ahora con la caña mejor) y Regalos. Bebidas nuevas: 2 energéticas (⚡) y 3 «de la felicidad» (😊), que se toman desde la nevera en «🥤 Bebidas». Menú: Ajustes, Buzón, Colegio/Trabajo, Trucos y palabras, Visitas, Guía, Logros (con álbum y libro de insectos), Historial y Nuevo huevo. Cocina: 10 recetas nuevas con los ingredientes especiales y **recetas por descubrir**: en el fogón, 🧪 Experimentar permite mezclar ingredientes (hasta 3 unidades de cada uno, 6 en total); una mezcla correcta descubre la receta y se cocina; una incorrecta no gasta nada y da pistas («vas por buen camino»). El 📖 Recetario muestra las conocidas y pistas de las ocultas. Las partidas anteriores conservan sus 14 recetas; las nuevas empiezan con 3.
+
 ## v3.69.1 · Pesadilla: avisos legibles
 
 Con la carcasa Pesadilla antes de Navidad, los avisos, el nombre de sala, el selector de salas y las pistas vuelven a tener letra oscura sobre fondo claro.

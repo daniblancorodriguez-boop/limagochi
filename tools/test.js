@@ -197,7 +197,7 @@ test('cocina: todas las recetas se cocinan y los platos se comen', async () => {
   const r = await p.evaluate(() => {
     const a = LIMA.api, s = a.S(), K = LIMA.kitchen, out = [];
     s.stage = 'adult'; s.form = 'flor'; s.owned.push('fridge2', 'stove');
-    s.talent.extra.cooking.lv = 99;
+    s.talent.extra.cooking.lv = 99; s.kitchen.known = K.RECIPES.map(r => r.id);
     for (const rc of K.RECIPES) {
       Object.keys(rc.need).forEach(i => { s.inv[i] = (s.inv[i] || 0) + rc.need[i]; }); K.sync();
       s.kitchen.plates = []; s.kitchen.cook = null;
@@ -559,6 +559,63 @@ test('tienda: se puede comprar en todas las secciones', async () => {
   });
   ok(r.n >= 6, 'secciones de la tienda: ' + r.n);
   eq(r.out.join(' | '), '', 'compras');
+  eq(r.bad.join(','), '', 'valores rotos');
+  noErrors(p);
+});
+
+test('tienda y menú: 6 secciones, bebidas, ingredientes y orden del menú', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const a = LIMA.api, s = a.S(), out = [];
+    s.stage = 'adult'; s.form = 'flor'; s.lp = 9999; s.meta.first.on = false;
+    T.click('[data-action=shop]');
+    const cats = [...document.querySelectorAll('#panel button')].map(b => b.textContent).filter(t => !/Cerrar/.test(t)).join('|');
+    const want = ['Alimentación', 'Hogar', 'Jardín', 'Carcasa', 'Estudio', 'Regalos'];
+    want.forEach((w, i) => { if (!cats.split('|')[i] || !cats.split('|')[i].includes(w)) out.push('sección ' + w); });
+    const open = name => { a.closePanel(); T.click('[data-action=shop]'); [...document.querySelectorAll('#panel button')].find(b => b.textContent.includes(name)).click(); };
+    open('Estudio'); if (![...document.querySelectorAll('#panel button')].some(b => b.textContent.includes('Caña'))) out.push('caña en Estudio');
+    open('Jardín'); if ([...document.querySelectorAll('#panel button')].some(b => b.textContent.includes('Caña'))) out.push('caña sigue en Jardín');
+    open('Alimentación');
+    ['Nevera mejorada', 'Huevos', 'Harina', 'Chocolate', 'Queso', 'Especias', 'Sushi', 'Bebida energética', 'Cóctel'].forEach(n => { if (![...document.querySelectorAll('#panel button')].some(b => b.textContent.includes(n))) out.push('falta ' + n); });
+    [...document.querySelectorAll('#panel button')].find(b => b.textContent.includes('Bebida energética')).click();
+    if (!(s.inv.energetica > 0)) out.push('no compra bebida');
+    s.owned.push('fridge2'); s.energy = 20; a.closePanel(); a.openFridge();
+    const b = [...document.querySelectorAll('#panel button')].find(x => x.textContent.includes('Bebidas')); if (!b) out.push('sin botón Bebidas'); else { b.click(); [...document.querySelectorAll('#panel button')].find(x => x.textContent.includes('energética')).click(); if (!(s.energy > 40)) out.push('la energética no da energía'); }
+    a.closePanel(); a.openMenu();
+    const menu = [...document.querySelectorAll('#panel button')].map(b => b.textContent).join('|');
+    const order = ['Ajustes', 'Buzón', 'Trabajo', 'Trucos', 'Visitas', 'Guía', 'Logros', 'Historial', 'Nuevo huevo'];
+    let last = -1; order.forEach(o => { const i = menu.indexOf(o); if (i < 0 || i < last) out.push('orden menú ' + o); last = i; });
+    [...document.querySelectorAll('#panel button')].find(b => b.textContent.includes('Logros')).click();
+    ['Álbum', 'insectos'].forEach(n => { if (!document.querySelector('#panel').textContent.includes(n)) out.push('logros sin ' + n); });
+    return { out, bad: T.broken() };
+  });
+  eq(r.out.join(' | '), '', 'tienda y menú');
+  eq(r.bad.join(','), '', 'valores rotos');
+  noErrors(p);
+});
+
+test('recetario: se descubre experimentando, las partidas viejas las conocen todas', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const a = LIMA.api, s = a.S(), K = LIMA.kitchen, out = [];
+    s.stage = 'adult'; s.form = 'flor'; s.owned.push('fridge2', 'stove'); s.talent.extra.cooking.lv = 50;
+    if (s.kitchen.known.join() !== 'r_salad,r_soup,r_compot') out.push('recetas iniciales: ' + s.kitchen.known.join());
+    const old = K.fix({ plates: [], basic: {} }); if (old.known.length !== 14) out.push('partida vieja: ' + old.known.length);
+    s.inv.harina = 2; s.inv.huevo = 2; K.sync();
+    K.openStove();
+    const click = t => { const b = [...document.querySelectorAll('#panel button')].find(x => x.textContent.includes(t)); if (!b) { out.push('no hay botón ' + t); return false; } b.click(); return true; };
+    click('Experimentar'); click('Harina'); click('Harina'); click('Huevos'); click('Huevos');
+    click('Cocinar la mezcla');
+    if (!s.kitchen.known.includes('r_bizc')) out.push('no descubre el bizcocho');
+    if (!s.kitchen.cook) out.push('no empieza a cocinar');
+    a.sim(240, T.at(10));
+    if (s.inv.harina !== 0 || s.inv.huevo !== 0) out.push('no gasta ingredientes');
+    if (!s.kitchen.plates.length) out.push('no hay plato');
+    s.inv.huevo = 1; K.openStove(); click('Experimentar'); click('Huevos'); click('Cocinar la mezcla');
+    if (s.inv.huevo !== 1) out.push('una mezcla mala gasta ingredientes');
+    return { out, bad: T.broken() };
+  });
+  eq(r.out.join(' | '), '', 'recetario');
   eq(r.bad.join(','), '', 'valores rotos');
   noErrors(p);
 });
@@ -1051,7 +1108,7 @@ test('carcasas: la básica con 5 colores, compra en la tienda y cambio desde Aju
     K.set('galaxia'); out.noBuy = K.current();                       // sin comprar vuelve a la básica
     s.lp = 1000; const sk = K.list.find(x => x.id === 'sakura');
     document.querySelector('[data-action=shop]').click();
-    [...document.querySelectorAll('#panel button')].find(x => /Carcasas/.test(x.textContent)).click();
+    [...document.querySelectorAll('#panel button')].find(x => /Carcasa/.test(x.textContent)).click();
     [...document.querySelectorAll('#panel button')].find(x => /Sakura/.test(x.textContent)).click();
     out.bought = s.owned.includes('skin_sakura') && s.lp === 1000 - sk.cost; out.now = K.current();
     out.ar = document.querySelector('.shell').style.aspectRatio.replace(/\s/g, '') === '662/969';

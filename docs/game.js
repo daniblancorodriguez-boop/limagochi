@@ -74,6 +74,11 @@ const FOODS = [
   { id: 'florlunar', stock: true, grp: 'snack',   cat: 'snack', icon: '🏵', name: 'Flor lunar (regalo)', hunger: 0, happy: 45, weight: 0, disc: 2, diet: 'veg' },
   { id: 'pez',       stock: true, grp: 'healthy', cat: 'meal',  icon: '🐟', name: 'Pez fresco', hunger: 26, happy: 1, energy: 4, weight: 0.6, disc: 2, diet: 'meat' },
   { id: 'miel',      stock: true, grp: 'snack',   cat: 'snack', icon: '🍯', name: 'Miel',      hunger: 6,  happy: 24, weight: 1, disc: -2, diet: 'candy', sweet: 0.6 },
+  { id: 'energetica', stock: true, drink: true, grp: 'drink', cat: 'drink', icon: '🥤', name: 'Bebida energética', hunger: 0, happy: 2, energy: 28, weight: 0.3, disc: -3, diet: 'candy', sweet: 0.4, cost: 12 },
+  { id: 'superenerg', stock: true, drink: true, grp: 'drink', cat: 'drink', icon: '🔋', name: 'Súper energética', hunger: 0, happy: 3, energy: 50, weight: 0.5, disc: -6, diet: 'candy', sweet: 0.7, cost: 22 },
+  { id: 'zumosonrisa', stock: true, drink: true, grp: 'drink', cat: 'drink', icon: '🧃', name: 'Zumo sonrisa 🙂', hunger: 2, happy: 26, weight: 0.3, disc: 0, diet: 'candy', sweet: 0.3, cost: 10 },
+  { id: 'teburbujas', stock: true, drink: true, grp: 'drink', cat: 'drink', icon: '🧋', name: 'Té de burbujas 😄', hunger: 3, happy: 38, weight: 0.6, disc: 0, diet: 'candy', sweet: 0.5, cost: 16 },
+  { id: 'coctel', stock: true, drink: true, grp: 'drink', cat: 'drink', icon: '🍹', name: 'Cóctel sin alcohol 🤩', hunger: 2, happy: 52, weight: 0.5, disc: 0, diet: 'candy', sweet: 0.6, cost: 24 },
   { id: 'sushi', grp: 'gourmet', cat: 'meal',  icon: '🍣', name: 'Sushi gourmet', hunger: 40, happy: 15, weight: 1,  disc: 0, diet: 'meat',  gourmet: true, cost: 12 },
   { id: 'paella',grp: 'gourmet', cat: 'meal',  icon: '🥘', name: 'Paella',      hunger: 45, happy: 12, weight: 1.5, disc: 0,  diet: 'meat',  gourmet: true, cost: 15 },
   { id: 'limecake', grp: 'gourmet', cat: 'snack', icon: '🎂', name: 'Tarta de lima', hunger: 15, happy: 40, weight: 2, disc: 0, diet: 'candy', sweet: 0, gourmet: true, cost: 18 }
@@ -104,7 +109,12 @@ const CROPS = {
   florlunar: { icon: '🏵', name: 'flor lunar', need: 1440, lv: 95, seed: 30, sell: 55, single: true, night: true }
 };
 const SELL_EXTRA = { manzana: 3, pez: 6, miel: 6 };              // otros ingredientes que también se venden (y dan precio a los platos)
-const sellOf = id => (CROPS[id] ? CROPS[id].sell : SELL_EXTRA[id]) || 0;
+/** Ingredientes especiales de la tienda (no se estropean): sirven para las recetas nuevas. */
+const SPECIAL = {
+  huevo: { icon: '🥚', name: 'Huevos', cost: 3, val: 2 }, harina: { icon: '🌾', name: 'Harina', cost: 2, val: 1 }, chocolate: { icon: '🍫', name: 'Chocolate', cost: 5, val: 3 },
+  queso: { icon: '🧀', name: 'Queso', cost: 5, val: 3 }, especias: { icon: '🧂', name: 'Especias', cost: 4, val: 2 }
+};
+const sellOf = id => (CROPS[id] ? CROPS[id].sell : SELL_EXTRA[id] || (SPECIAL[id] && SPECIAL[id].val)) || 0;
 const seedCost = k => CROPS[k].seed || SEED_COST;
 const gLv = () => L.studio.extraLv('gardening');
 const cropOpen = k => gLv() >= (CROPS[k].lv || 0);
@@ -616,13 +626,14 @@ function openFridge() {
   if (!state.owned.includes('fridge2')) { L.kitchen.basicMenu(); return; }
   L.kitchen.sync();
   const gour = FOODS.filter(f => f.gourmet && state.inv[f.id] > 0);
-  const nGour = gour.reduce((n, f) => n + state.inv[f.id], 0);
+  const nGour = gour.reduce((n, f) => n + state.inv[f.id], 0), nDri = FOODS.filter(f => f.drink).reduce((n, f) => n + (state.inv[f.id] || 0), 0);
   openPanel([
     p('¿Qué le das?'),
     btn('🥗 Sanas', () => feedList('healthy')),
     btn('🍔 Comida rápida', () => feedList('fast')),
     btn('🍬 Snacks', () => feedList('snack')),
     ...(nGour ? [btn(`🎒 Gourmet (${nGour})`, () => feedList('gourmet'))] : []),
+    ...(nDri ? [btn(`🥤 Bebidas (${nDri})`, () => feedList('drink'))] : []),
     ...(state.kitchen.plates.length ? [btn(`🍽️ Platos cocinados (${state.kitchen.plates.length})`, () => L.kitchen.openPlates())] : []),
     btn('Cancelar', closePanel, 'ghost')
   ]);
@@ -631,7 +642,7 @@ function openFridge() {
 function feedList(cat) {
   const list = cat === 'gourmet' ? FOODS.filter(f => f.gourmet && state.inv[f.id] > 0)
                                  : FOODS.filter(f => !f.gourmet && f.grp === cat && (!f.stock || state.inv[f.id] > 0));
-  const title = { healthy: 'Sanas · dan energía y disciplina', fast: 'Rápida · anima, pero ensucia y engorda', snack: 'Snacks · animan, pero engordan', gourmet: 'Gourmet' }[cat];
+  const title = { healthy: 'Sanas · dan energía y disciplina', fast: 'Rápida · anima, pero ensucia y engorda', snack: 'Snacks · animan, pero engordan', gourmet: 'Gourmet', drink: 'Bebidas · energía y felicidad al instante' }[cat];
   const ev = L.world.event();
   const seasonal = ev && (cat === 'healthy' || cat === 'snack') ? L.world.EVENT_FOODS.filter(f => f.event === ev.id && f.cat === (cat === 'snack' ? 'snack' : 'meal')) : [];
   openPanel([
@@ -648,6 +659,7 @@ function feed(f) {
   if (s.sick) { refuse('Está enfermo: cúralo primero'); return; }
   if (f.cat === 'meal' && s.hunger >= 98) { refuse('No quiere más, está lleno'); return; }
   if (f.cat === 'snack' && s.happy >= 98) { refuse('Ya está muy feliz'); return; }
+  if (f.cat === 'drink' && ((f.energy && s.energy >= 96) || (!f.energy && s.happy >= 98))) { refuse(f.energy ? 'No necesita más energía' : 'Ya está muy feliz'); return; }
   const old = (f.gourmet || f.stock) ? L.kitchen.oldest(f.id) : -1;
   if (f.gourmet || f.stock) { if (!(s.inv[f.id] > 0)) return; s.inv[f.id]--; }
   else if (f.fromBasic) { if (!(s.kitchen.basic[f.id] > 0)) return; s.kitchen.basic[f.id]--; }
@@ -673,7 +685,7 @@ function feed(f) {
   s.weight = clamp(s.weight + f.weight * (f.grp === 'healthy' ? CFG.healthyWeightK : 1), minW(), 99);
   s.food[f.diet]++;
   L.first && L.first.did('feed');
-  L.progress.stat('fed'); if (f.cat === 'snack') L.progress.stat('snacks'); if (f.gourmet) L.progress.stat('gourmet');
+  L.progress.stat('fed'); if (f.cat === 'snack' || f.cat === 'drink') L.progress.stat('snacks'); if (f.gourmet) L.progress.stat('gourmet');
   s.sweetLoad += f.sweet || 0;
   fx('eat', 2600, { food: f }); Sound.play('eat'); showFatBar();
   if (old > 0.85 && !s.sick && Math.random() < 0.35) makeSick('🤢 La comida estaba pasada: se ha puesto malo');
@@ -809,20 +821,28 @@ function menuBtn(name, emoji, label, right, onClick) {
   paintIcons(b);
   return b;
 }
+function openAchMenu() {
+  const m = state.meta;
+  openPanel([
+    p('🏆 Logros'),
+    menuBtn('logros', '🏆', 'Logros', `${Object.keys(m.ach).length}/${L.progress.ACH.length}`, () => L.progress.openAchievements(openAchMenu)),
+    menuBtn('album', '📖', 'Álbum', `${Object.keys(m.album).length}/${L.progress.ALBUM.length}`, () => L.progress.openAlbum(openAchMenu)),
+    menuBtn('bugs', '🦋', 'Libro de insectos', '', () => L.progress.openBugs(openAchMenu)),
+    btn('Atrás', openMenu, 'ghost')
+  ], { full: true });
+}
 function openMenu() {
   const s = state, m = s.meta, un = L.mail && L.mail.unread ? L.mail.unread() : 0;
   openPanel([
     p('☰ Menú'),
-    menuBtn('logros', '🏆', 'Logros', `${Object.keys(m.ach).length}/${L.progress.ACH.length}`, () => L.progress.openAchievements(openMenu)),
-    menuBtn('album', '📖', 'Álbum', `${Object.keys(m.album).length}/${L.progress.ALBUM.length}`, () => L.progress.openAlbum(openMenu)),
-    menuBtn('bugs', '🦋', 'Insectos', '', () => L.progress.openBugs(openMenu)),
-    menuBtn('mail', '✉️', 'Buzón', un ? `(${un})` : '', () => L.mail.open(openMenu)),
-    menuBtn('visit', '🤝', 'Visitas', '', () => L.visit.open(openMenu)),
-    menuBtn('voice', '🎓', 'Trucos y palabras', '', () => L.voice && L.voice.open()),
     ...(L.first && L.first.active() ? [menuBtn('logros', '🌟', 'Primeros pasos', `${L.first.count()}/${L.first.steps.length}`, () => L.first.open(openMenu))] : []),
-    menuBtn('guide', '❓', 'Guía', '', () => L.guide.open(openMenu)),
     menuBtn('settings', '⚙️', 'Ajustes', '', () => L.backup.openSettings(openMenu)),
-    menuBtn(state.stage === 'adult' ? 'work' : 'school', state.stage === 'adult' ? '💼' : '🏫', state.stage === 'adult' ? 'Trabajo' : 'Colegio', '', () => L.school.open(openMenu)),
+    menuBtn('mail', '✉️', 'Buzón', un ? `(${un})` : '', () => L.mail.open(openMenu)),
+    menuBtn(s.stage === 'adult' ? 'work' : 'school', s.stage === 'adult' ? '💼' : '🏫', s.stage === 'adult' ? 'Trabajo' : 'Colegio', '', () => L.school.open(openMenu)),
+    menuBtn('voice', '🎓', 'Trucos y palabras', '', () => L.voice && L.voice.open()),
+    menuBtn('visit', '🤝', 'Visitas', '', () => L.visit.open(openMenu)),
+    menuBtn('guide', '❓', 'Guía', '', () => L.guide.open(openMenu)),
+    menuBtn('logros', '🏆', 'Logros', `${Object.keys(m.ach).length}/${L.progress.ACH.length}`, openAchMenu),
     menuBtn('history', '📜', 'Historial', `${(m.history || []).length}`, () => openHistory(openMenu)),
     menuBtn('egg', '🥚', 'Nuevo huevo', '', openNewEgg),
     btn('Cerrar', closePanel, 'ghost')
@@ -1128,8 +1148,7 @@ function itemThumb(id) {
 
 let shopCat = null;
 const SHOP_CATS = [
-  ['food', '🍣 Comida gourmet'], ['skins', '🐚 Carcasas'], ['furn', '🛋️ Muebles y juguetes'],
-  ['garden', '🌳 Jardín y semillas'], ['kitchen', '🍳 Cocina'], ['studio', '🎨 Estudio (talentos)'], ['gifts', '🎁 Flores para regalar']
+  ['food', '🍣 Alimentación'], ['furn', '🛋️ Hogar'], ['garden', '🌳 Jardín'], ['skins', '🐚 Carcasa'], ['studio', '🎨 Estudio'], ['gifts', '🎁 Regalos']
 ];
 function shopOwnBtn(i, where) {
   const own = state.owned.includes(i.id);
@@ -1138,9 +1157,17 @@ function shopOwnBtn(i, where) {
 function shopNodes(cat) {
   const s = state, nodes = [];
   if (cat === 'food') {
-    nodes.push(p('Sin nevera mejorada, la comida gourmet se estropea en 1 día'));
+    nodes.push(p('🍳 Cocina'));
+    L.kitchen.ITEMS.forEach(i => nodes.push(shopOwnBtn(i, 'en la cocina')));
+    nodes.push(p('🧂 Ingredientes especiales (no caducan) · para recetas por descubrir'));
+    Object.entries(SPECIAL).forEach(([id, f]) =>
+      nodes.push(btn(`${f.icon} ${f.name} · ${f.cost}🪙 (tienes ${s.inv[id] || 0})`, () => buy({ id, name: f.name, cost: f.cost, inv: true }), '', s.lp < f.cost)));
+    nodes.push(p('🍣 Platos gourmet · sin nevera mejorada se estropean en 1 día'));
     FOODS.filter(f => f.gourmet).forEach(f =>
       nodes.push(btn(`${f.icon} ${f.name} · ${f.cost}🪙 (tienes ${s.inv[f.id] || 0})`, () => buy(f), '', s.lp < f.cost)));
+    nodes.push(p('🥤 Bebidas · energía y felicidad al instante'));
+    FOODS.filter(f => f.drink).forEach(f =>
+      nodes.push(btn(`${f.icon} ${f.name} · ${f.cost}🪙 · ${f.energy ? '+' + f.energy + '⚡' : '+' + f.happy + '😊'} (tienes ${s.inv[f.id] || 0})`, () => buy(f), '', s.lp < f.cost)));
   } else if (cat === 'skins') {
     nodes.push(...L.skins.shopNodes(() => openShop('skins')));
   } else if (cat === 'bg') {
@@ -1159,13 +1186,12 @@ function shopNodes(cat) {
       nodes.push(wrap);
     });
   } else if (cat === 'garden') {
-    GARDEN_ITEMS.forEach(i => nodes.push(shopOwnBtn(i, 'en el jardín')));
+    GARDEN_ITEMS.filter(i => i.id !== 'rod').forEach(i => nodes.push(shopOwnBtn(i, 'en el jardín')));
     if (s.owned.includes('plot')) Object.keys(CROPS).filter(cropOpen).forEach(k =>
       nodes.push(btn(`${CROPS[k].icon} Semillas de ${CROPS[k].name} · ${seedCost(k)}🪙 → vende ${CROPS[k].single ? '' : '2×'}${CROPS[k].sell}🪙 (tienes ${s.inv['seed_' + k] || 0})`, () => buySeed(k), '', s.lp < seedCost(k))));
-  } else if (cat === 'kitchen') {
-    L.kitchen.ITEMS.forEach(i => nodes.push(shopOwnBtn(i, 'en la cocina')));
   } else if (cat === 'studio') {
     L.studio.ITEMS.forEach(i => nodes.push(shopOwnBtn(i, 'en el estudio')));
+    GARDEN_ITEMS.filter(i => i.id === 'rod').forEach(i => nodes.push(shopOwnBtn(i, 'para pescar')));
   } else if (cat === 'gifts') {
     nodes.push(p('Se regalan por enlace desde ☰ Menú → Visitas → 🎁. Alegran mucho a tu amigo.'));
     Object.entries(L.visit.FLOWERS).forEach(([id, f]) =>
@@ -1199,7 +1225,7 @@ function buy(item) {
   const s = state;
   if (s.lp < item.cost) { setMsg('Te faltan Lima Points'); return; }
   s.lp -= item.cost;
-  if (item.gourmet || item.inv) s.inv[item.id] = (s.inv[item.id] || 0) + 1;
+  if (item.gourmet || item.inv || item.drink) s.inv[item.id] = (s.inv[item.id] || 0) + 1;
   else { s.owned.push(item.id); if (item.type === 'bg') s.bg = item.key; if (item.id === 'apple') s.garden.apple = { m: 0, wet: WET, fruits: 0, fm: 0 }; }
   Sound.play('coin'); setMsg(`Comprado: ${item.name}`); L.first && L.first.did('buy');
   Store.save(); render(); openShop(shopCat);
@@ -2769,7 +2795,7 @@ function sim(min, fromTs) {
 }
 
 L.drawItem = drawItem;
-L.api = { fx, quirk, raining, weather, forceWeather: v => { wxForce = v; }, lazy, lazyNo, petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
+L.api = { SPECIAL, fx, quirk, raining, weather, forceWeather: v => { wxForce = v; }, lazy, lazyNo, petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
   ctx: g, drawProp, hdOn: () => hdOn, view: (x, y, w, h) => { sctx.drawImage(draw, 0, 0, 96, 72); return sctx.getImageData(x, y, w, h); }, W, H, colors: C, S: () => state, setMsg, fx, peek, hud, reward, render, canPlay,
   openPanel, closePanel, p, btn, row, line, clamp, rand, save: Store.save, sound: Sound, drawSprite: mgSprite, drawFormHD, petRows,
   tint, isQuiet: () => quiet, startVacation, showered, drawHeart, getSave: () => JSON.stringify(state), replaceState,
