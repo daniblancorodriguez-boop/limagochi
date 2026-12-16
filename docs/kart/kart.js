@@ -154,9 +154,11 @@ function drawFloor(cx, cy, ch) {
 
 /* ------------------------------------------------------------------ sonido ------------------------------------------------------------------ */
 let AC = null, eng = null, engG = null, muted = store.get('mute', false);
-function audio() { if (AC) { if (AC.state === 'suspended') AC.resume(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); eng = AC.createOscillator(); engG = AC.createGain(); eng.type = 'sawtooth'; eng.frequency.value = 50; engG.gain.value = 0; eng.connect(engG).connect(AC.destination); eng.start(); } catch { AC = null; } }
+function audio() { if (AC) { if (AC.state === 'suspended') AC.resume(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); eng = AC.createOscillator(); engG = AC.createGain(); eng.type = 'sawtooth'; eng.frequency.value = 50; engG.gain.value = 0; eng.connect(engG).connect(AC.destination); eng.start(); loadSamples(); } catch { AC = null; } }
+const BUF = {}; function loadSamples() { for (const n of ['turbo', 'drift', 'pick', 'throw', 'hit', 'shield', 'land', 'rocket']) fetch('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(d => { BUF[n] = d; }).catch(() => { /* suena el sintetizador */ }); }
+function smp(n, v = .9) { const b = BUF[n]; if (!b || !AC || muted) return false; const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = v; s.connect(g).connect(AC.destination); s.start(); return true; }
 function beep(f, d = .12, type = 'square', vol = .06, slide = 0) { if (!AC || muted) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02); }
-const SFX = { pick: () => { beep(660, .08); setTimeout(() => beep(990, .1), 70); }, hit: () => beep(220, .4, 'sawtooth', .1, -150), boost: () => beep(300, .35, 'sawtooth', .07, 600), throw: () => beep(500, .12, 'triangle', .08, -200), tick: () => beep(440, .1), go: () => beep(880, .35), lap: () => { beep(660, .1); setTimeout(() => beep(880, .1), 100); setTimeout(() => beep(1320, .18), 200); }, ok: () => beep(740, .08), win: () => { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2, 'triangle', .08), i * 130)); } };
+const SFX = { pick: () => smp('pick') || (beep(660, .08), setTimeout(() => beep(990, .1), 70)), hit: () => smp('hit', 1) || beep(220, .4, 'sawtooth', .1, -150), boost: () => smp('turbo') || beep(300, .35, 'sawtooth', .07, 600), throw: () => smp('throw') || beep(500, .12, 'triangle', .08, -200), shield: () => smp('shield') || beep(700, .3, 'triangle', .06, 500), land: () => smp('land') || beep(300, .35, 'sawtooth', .07, 600), rocket: () => smp('rocket') || beep(300, .35, 'sawtooth', .07, 600), drift: () => smp('drift', .5) || beep(180, .1, 'sawtooth', .05), tick: () => beep(440, .1), go: () => beep(880, .35), lap: () => { beep(660, .1); setTimeout(() => beep(880, .1), 100); setTimeout(() => beep(1320, .18), 200); }, ok: () => beep(740, .08), win: () => { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, .2, 'triangle', .08), i * 130)); } };
 
 /* ------------------------------------------------------------------ entrada: táctil + teclado ------------------------------------------------------------------ */
 const inp = { steer: 0, accel: false, brake: false, item: false, turbo: false, menu: false, back: false, rst: false };   // item/turbo/menu/back son flancos
@@ -237,7 +239,7 @@ function pickItem(k) {
 function useItem(k) {
   if (!k.item) return; const it = k.item; k.item = null;
   if (it === 'mush') { k.boost = 1.6; k.v = Math.max(k.v, k.vmax * 1.2); if (k === S.me) SFX.boost(); }
-  else if (it === 'shield') { k.shield = 5; if (k === S.me) { SFX.boost(); toast('¡ESCUDO!', 1); } }
+  else if (it === 'shield') { k.shield = 5; if (k === S.me) { SFX.shield(); toast('¡ESCUDO!', 1); } }
   else if (it === 'bolt') { S.items.push({ t: 'bolt', x: k.x + Math.cos(k.h) * 14, y: k.y + Math.sin(k.h) * 14, h: k.h, owner: k, age: 0, life: 2.6 }); if (k === S.me) SFX.throw(); }
   else if (it === 'banana') { S.items.push({ t: 'banana', x: k.x - Math.cos(k.h) * 16, y: k.y - Math.sin(k.h) * 16, life: 60 }); if (k === S.me) SFX.throw(); }
   else { S.items.push({ t: 'shell', x: k.x + Math.cos(k.h) * 14, y: k.y + Math.sin(k.h) * 14, h: k.h, owner: k, age: 0, life: 5 }); if (k === S.me) SFX.throw(); }
@@ -256,7 +258,7 @@ function stepKart(k, dt, c) {
   if (k.fin) c = { steer: c.steer * .4, accel: false, brake: true };
   if (k.shield > 0) k.shield -= dt;
   const inAir = k.air > 0;
-  if (inAir) { k.air -= dt; if (k.air <= 0) { k.air = 0; if (k.trick) { k.trick = 0; k.boost = 1.1; k.v = Math.max(k.v, k.vmax * 1.15); if (k === S.me) { SFX.boost(); toast('¡TRUCO!', 1); } } } }
+  if (inAir) { k.air -= dt; if (k.air <= 0) { k.air = 0; if (k.trick) { k.trick = 0; k.boost = 1.1; k.v = Math.max(k.v, k.vmax * 1.15); if (k === S.me) { SFX.land(); toast('¡TRUCO!', 1); } } } }
   if (c.accel) { if (k.v < 0) k.v += 170 * dt; else k.v += (vmax - k.v) * Math.min(1, dt * 1.5); }
   else if (!c.brake) k.v += k.v > 0 ? -Math.min(k.v, 35 * dt) : Math.min(-k.v, 35 * dt);
   if (c.brake) { if (k.v > 3) k.v -= 170 * dt; else k.v = Math.max(-35, k.v - 70 * dt); }
@@ -264,7 +266,7 @@ function stepKart(k, dt, c) {
   if (k.v > vmax) k.v -= (k.v - vmax) * Math.min(1, dt * 3);
   if (!road && !inAir && k.v > 0 && k.v < 28 && c.accel) k.v = 28;      // en la hierba nunca te quedas atascado
   // derrape: mantener △ con dirección bloquea el ángulo base y carga chispas (3 niveles)
-  if (!inAir && c.drift && !k.dr && k.v > 45 && Math.abs(c.steer) > .3 && k.spin <= 0) { k.dr = Math.sign(c.steer); k.drT = 0; k.drL = 0; if (k === S.me) beep(180, .1, 'sawtooth', .05); }
+  if (!inAir && c.drift && !k.dr && k.v > 45 && Math.abs(c.steer) > .3 && k.spin <= 0) { k.dr = Math.sign(c.steer); k.drT = 0; k.drL = 0; if (k === S.me) SFX.drift(); }
   let steer = c.steer;
   if (k.dr) {
     if (!c.drift || k.v < 35 || k.spin > 0 || inAir) endDrift(k);
@@ -331,7 +333,7 @@ function updateRace(dt) {
   const s = S; if (inp.menu) { s.pause = !s.pause; inp.menu = false; } if (inp.rst) { inp.rst = false; newRace(); return; }
   if (s.pause) { if (inp.back) { inp.back = false; s.pause = false; toSelect(); } if (inp.item) { inp.item = false; newRace(); return; } if (inp.turbo) { tele = !tele; store.set('tele', tele); } inp.item = inp.turbo = false; return; }
   s.clock += dt; s.t += dt;
-  if (s.t < 0) { const c = Math.ceil(-s.t); if (c !== s.count && c <= 3) { s.count = c; SFX.tick(); } } else if (s.count !== 0) { s.count = 0; SFX.go(); toast('¡YA!', 1); for (const k of s.karts) if (k.ai) k.v = 0; if (!s.me.ai && s.me.gas !== null && s.me.gas >= -.4) { s.me.boost = 1.3; s.me.v = s.me.vmax * 1.1; SFX.boost(); toast('¡ARRANQUE COHETE!', 1.4); } }
+  if (s.t < 0) { const c = Math.ceil(-s.t); if (c !== s.count && c <= 3) { s.count = c; SFX.tick(); } } else if (s.count !== 0) { s.count = 0; SFX.go(); toast('¡YA!', 1); for (const k of s.karts) if (k.ai) k.v = 0; if (!s.me.ai && s.me.gas !== null && s.me.gas >= -.4) { s.me.boost = 1.3; s.me.v = s.me.vmax * 1.1; SFX.rocket(); toast('¡ARRANQUE COHETE!', 1.4); } }
   const c = readInput(), me = s.me;
   if (s.t < 0 && !me.ai) { if (c.accel && me.gas === null) me.gas = s.t; if (!c.accel) me.gas = null; }
   for (const k of s.karts) {
