@@ -24,5 +24,19 @@ function play(i, vol) {
   } catch { /* audio no disponible */ }
 }
 function stop() { try { if (a && !a.paused) a.pause(); } catch { /* */ } }
+/* Sonido de la tele: dos pistas, una u otra en bucle mientras está encendida */
+const TVS = ['snd/tv/tv1.mp3', 'snd/tv/tv2.mp3'];
+let tva = null, tvcur = '';
+function tvPlay(i, vol) {
+  try {
+    const f = TVS[(i | 0) % TVS.length];
+    if (!tva) { tva = new Audio(); tva.loop = true; tva.preload = 'none'; }
+    if (tvcur !== f) { tvcur = f; tva.src = f; }
+    tva.volume = Math.max(0, Math.min(1, vol));
+    if (tva.paused) { const p = tva.play(); if (p && p.catch) p.catch(() => { tvcur = ''; }); }
+  } catch { /* audio no disponible */ }
+}
+function tvStop() { try { if (tva && !tva.paused) tva.pause(); } catch { /* */ } }
+L.tvsnd = { play: tvPlay, stop: tvStop, count: TVS.length, playing: () => !!tva && !tva.paused };
 L.radio = { onEnd: null, stations: STATIONS, play, stop, playing: () => !!a && !a.paused };
 })();

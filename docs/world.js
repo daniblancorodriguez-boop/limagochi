@@ -119,7 +119,6 @@ function decor(g, ev, t, W, H) {
     draw(g, Math.round(bx), by, Math.floor(t / 180) % 2 ? ['k...k', 'kkkkk', '.k.k.'] : ['.kkk.', 'kkkkk', 'k...k'], { k: '#2b2233' });
   } else if (id === 'navidad') {
     draw(g, 41, 20, ['..y..', '.ggg.', '..g..', '.ggg.', 'ggggg', '.ggg.', 'ggggg', 'ggggg', '..n..'], { y: '#ffd84d', g: '#3f7a35', n: '#6b4a1f' });
-    for (let i = 0; i < 9; i++) px(g, (i * 5 + Math.round(Math.sin(t / 900 + i) * 2) + 48) % 48, Math.floor((t / 90 + i * 11) % 34), 1, 1, '#f7fbe6');
   } else if (id === 'sanvalentin') {
     for (let i = 0; i < 4; i++) {
       const y = 32 - Math.floor((t / 100 + i * 9) % 36);

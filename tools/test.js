@@ -861,7 +861,6 @@ test('tele: apagada es estática y encendida se anima', async () => {
     const a = LIMA.api, s = a.S(); LIMA.settings.set('cycle', false);
     s.stage = 'adult'; s.sleeping = false; s.meta.first.on = false; s.owned.push('tv', 'sofa'); s.room.where = 'salon'; s.room.tv = on; s.room.use = on ? 'tv' : 'sit';
     for (let i = 0; i < 30; i++) a.render();                                            // la mascota llega a su sitio (fuera del recuadro de la tele)
-    LIMA.sound.play('tvNote', 0);
   }, on);
   const diff = (a, b) => a.reduce((n, v, i) => n + (v !== b[i] ? 1 : 0), 0);
   await setup(false); const o1 = await grab(); await p.waitForTimeout(700); const o2 = await grab();

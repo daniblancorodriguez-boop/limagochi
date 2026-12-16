@@ -8,7 +8,7 @@ let force = 'auto';                                   // solo para probar: 'auto
 const ROOMS = { bedroom: 'cuarto', salon: 'salon', garden: 'jardin', studio: 'estudio', kitchen: 'cocina' };
 const GLOW = { 'salon': 'rgba(120,160,255,.45)', 'jardin': 'rgba(150,190,255,.35)', 'playa': 'rgba(150,190,255,.35)', 'estudio': 'rgba(255,200,120,.5)', 'cocina': 'rgba(235,150,90,.4)', 'cuarto': 'rgba(255,170,90,.5)', 'dbz': 'rgba(90,170,255,.65)', 'nar': 'rgba(255,120,40,.6)', 'pk': 'rgba(255,215,60,.6)', 'pe': 'rgba(150,190,255,.55)' };
 const layers = [0, 1].map(() => { const d = document.createElement('div'); d.className = 'fx'; document.body.prepend(d); return d; });
-let idx = 0, cur = '', snd = null, armed = false, xmOn = false;                  // armed: no suena al abrir el juego, solo al activarlo
+let curW = null, idx = 0, cur = '', snd = null, armed = false, xmOn = false;                  // armed: no suena al abrir el juego, solo al activarlo
 
 /* Sonido de activación de las carcasas con fondo propio (respeta el sonido del juego) */
 const snds = {};
@@ -107,8 +107,8 @@ function over(on) {                                   // destello por encima de 
 }
 function update() {
   const b = document.body;
-  if (!enabled) { b.classList.remove('dyn', 'f-day', 'f-night', 'blk'); layers.forEach(l => l.classList.remove('on')); over(false); const ni = document.getElementById('narIntro'); if (ni) ni.remove(); cur = ''; xmOn = false; return; }
-  const w = want(); if (!w) return;
+  if (!enabled) { curW = null; b.classList.remove('dyn', 'f-day', 'f-night', 'blk'); layers.forEach(l => l.classList.remove('on')); over(false); const ni = document.getElementById('narIntro'); if (ni) ni.remove(); cur = ''; xmOn = false; return; }
+  const w = want(); if (!w) return; curW = w;
   over(w.room === 'dbz'); if (w.room === 'dbz') place();
   const key = w.room + (w.night ? '-n' : '-d');
   b.classList.add('dyn'); b.classList.toggle('blk', w.room === 'pk'); b.classList.toggle('f-night', w.night); b.classList.toggle('f-day', !w.night);
@@ -129,6 +129,47 @@ function update() {
   requestAnimationFrame(() => { next.classList.add('on'); old.classList.remove('on'); });
   idx ^= 1;
 }
+
+/* Capa viva sobre los fondos GENERALES (no las carcasas con fondo propio): lluvia / nieve fuera, y resplandor de la tele, de la luz y del fuego,
+   coordinados con lo que pasa en el juego. */
+const GENERAL = ['cuarto', 'salon', 'jardin', 'estudio', 'cocina', 'playa'];
+const cvx = document.createElement('canvas'); cvx.id = 'wxfx'; cvx.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0'; layers[1].after(cvx);
+const cx = cvx.getContext('2d'); let wxLast = 0, wxClear = true, drops = null, flakes = null, tvC = [0, 0];
+const rnd = (a, b) => a + Math.random() * (b - a);
+function wxFrame(t) {
+  requestAnimationFrame(wxFrame);
+  if (t - wxLast < 33) return; const dt = Math.min(0.1, (t - wxLast) / 1000); wxLast = t;
+  const w = curW, ok = enabled && w && GENERAL.includes(w.room) && !document.hidden && L.api && L.api.S();
+  if (!ok) { if (!wxClear) { cx.clearRect(0, 0, cvx.width, cvx.height); wxClear = true; } return; }
+  wxClear = false;
+  const W = innerWidth, H = innerHeight; if (cvx.width !== W || cvx.height !== H) { cvx.width = W; cvx.height = H; drops = flakes = null; }
+  cx.clearRect(0, 0, W, H);
+  const s = L.api.S(), r = s.room || {}, wx = L.api.weather ? L.api.weather() : 'sun', night = !!w.night;
+  const outdoor = w.room === 'jardin';
+  // tiempo: el cielo se apaga un poco con lluvia o nieve (también se nota dentro de casa)
+  if (wx !== 'sun' && w.room !== 'playa') { cx.fillStyle = night ? 'rgba(8,16,36,.22)' : 'rgba(80,100,130,.24)'; cx.fillRect(0, 0, W, H); }
+  if (outdoor && wx === 'rain') {
+    if (!drops) drops = Array.from({ length: Math.round(W * H / 5200) }, () => ({ x: rnd(0, W), y: rnd(0, H), v: rnd(700, 1100), l: rnd(10, 22) }));
+    cx.strokeStyle = night ? 'rgba(170,200,255,.45)' : 'rgba(210,230,255,.55)'; cx.lineWidth = 1.2; cx.beginPath();
+    for (const d of drops) { d.y += d.v * dt; d.x -= d.v * dt * 0.18; if (d.y > H) { d.y = -20; d.x = rnd(0, W + 80); } cx.moveTo(d.x, d.y); cx.lineTo(d.x + d.l * 0.18, d.y - d.l); }
+    cx.stroke();
+  } else if (outdoor && wx === 'snow') {
+    if (!flakes) flakes = Array.from({ length: Math.round(W * H / 6500) }, () => ({ x: rnd(0, W), y: rnd(0, H), v: rnd(25, 70), r: rnd(1.2, 3.2), p: rnd(0, 6.28) }));
+    for (const f of flakes) { f.y += f.v * dt; f.p += dt * 1.6; f.x += Math.sin(f.p) * 18 * dt; if (f.y > H + 4) { f.y = -4; f.x = rnd(0, W); } cx.fillStyle = 'rgba(255,255,255,.88)'; cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 7); cx.fill(); }
+  }
+  const here = L.api.isHere && L.api.isHere(), ms = performance.now();
+  const glow = (px, py, rx, col, a) => { const g = cx.createRadialGradient(px, py, 0, px, py, rx); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); cx.fillStyle = g; cx.fillRect(px - rx, py - rx, rx * 2, rx * 2); };
+  const k = night ? 1 : 0.55;
+  if (r.tv && w.room === 'salon' && !s.sleeping) {                       // resplandor de la tele: parpadea y cambia de tono
+    if (Math.floor(ms / 140) !== tvC[0]) { tvC = [Math.floor(ms / 140), Math.random()]; }
+    const f = 0.75 + tvC[1] * 0.5, col = ['110,165,255', '150,125,255', '120,215,255', '235,240,255'][Math.floor(tvC[1] * 4) % 4];
+    glow(W * 0.3, H * 0.62, Math.max(W, H) * 0.7, col, 0.3 * f * k); glow(W * 0.3, H * 0.62, Math.max(W, H) * 0.32, '235,245,255', 0.16 * f * k);
+  }
+  if (r.lamp && w.room === 'cuarto' && !s.sleeping) { const f = 0.94 + Math.sin(ms / 900) * 0.06; glow(W * 0.82, H * 0.2, Math.max(W, H) * 0.6, '255,190,100', 0.34 * f * k); glow(W * 0.82, H * 0.2, Math.max(W, H) * 0.25, '255,230,170', 0.2 * f * k); }
+  if (w.room === 'cocina' && L.kitchen && L.kitchen.cooking && L.kitchen.cooking()) { const f = 0.8 + Math.random() * 0.4; glow(W * 0.5, H * 0.58, Math.max(W, H) * 0.55, '255,140,60', 0.26 * f * k); }
+  if (s.sleeping) { cx.fillStyle = 'rgba(4,6,18,.35)'; cx.fillRect(0, 0, W, H); }
+}
+requestAnimationFrame(wxFrame);
 L.fondos = {
   on: () => enabled,
   toggle() { enabled = !enabled; try { localStorage.setItem(KEY, enabled ? '1' : '0'); } catch { /* */ } cur = ''; update(); },

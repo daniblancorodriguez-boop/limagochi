@@ -1903,6 +1903,14 @@ function radioSync() {
   if (want && here() !== 'garden') R.play(r.st | 0, here() === 'salon' ? 0.5 : 0.18); else R.stop();      // en el jardín no se oye; en otras salas, más baja
   R.onEnd = () => { if (state.room.radio) { state.room.st = ((state.room.st | 0) + 1) % R.stations.length; radioSync(); Store.save(); } };
 }
+let tvTrack = -1;                                                              // pista de la tele en curso (no se guarda)
+function tvSync() {
+  const s = state, r = s.room, TS = L.tvsnd; if (!TS) return;
+  if (!r.tv) { tvTrack = -1; TS.stop(); return; }
+  if (tvTrack < 0) tvTrack = Math.floor(Math.random() * TS.count);              // una u otra pista, en bucle
+  const want = Sound.enabled() && s.stage !== 'dead' && s.stage !== 'egg' && !s.sleeping && !s.pause && !document.hidden && here() !== 'garden';
+  if (want) TS.play(tvTrack, here() === 'salon' ? 0.45 : 0.15); else TS.stop();
+}
 function drawHouse(now) {
   const s = state, o = { includes: has };
   if (here() === 'garden') drawGarden(now);
@@ -2309,9 +2317,31 @@ function drawBeachPet(now, rows) {
 
 /** Ventana: salón (centro) y habitación (con luna de noche). */
 /* lluvia: cada media hora, de forma determinista, hay un 20 % de que llueva (se ve por la ventana y en el jardín) */
-function raining() { const k = Math.floor(clockNow() / 1800000); const h = Math.sin(k * 12.9898) * 43758.5453; return (h - Math.floor(h)) < 0.2; }
+/* clima exclusivo, por tramos de 30 min: sol, lluvia o (en Navidad) nieve; nunca varias cosas a la vez */
+let wxForce = null;                                               // solo para pruebas
+function weather() {
+  if (wxForce) return wxForce;
+  const k = Math.floor(clockNow() / 1800000), h = Math.sin(k * 12.9898) * 43758.5453;
+  if (h - Math.floor(h) >= 0.2) return 'sun';
+  const ev = L.world.event(); return ev && ev.id === 'navidad' ? 'snow' : 'rain';
+}
+const raining = () => weather() === 'rain';
+const snowing = () => weather() === 'snow';
 function drawRain(now, x0, y0, w, h) {
+  if (hdOn) {                                                   // HD: hilos finos y inclinados
+    g.fillStyle = 'rgba(190,220,255,.95)';
+    for (let i = 0; i < 30; i++) { const sp = 0.9 + (i % 3) * 0.3, q = ((now / 650) * sp + i * 0.137) % 1, x = x0 + ((i * 11 + 3) % w) + q * 0.6, y = y0 + q * (h + 1.4) - 1.4; if (y < y0 || y > y0 + h - 0.2) continue; g.fillRect(x, y, 0.22, Math.min(1.5, y0 + h - y)); }
+    return;
+  }
   for (let i = 0; i < 9; i++) { const sp = 0.9 + (i % 3) * 0.35, q = ((now / 700) * sp + i * 0.37) % 1; R1(x0 + ((i * 7 + 3) % w), y0 + Math.round(q * (h - 2)), 1, 2, tint('#cfe8ff')); }
+}
+function drawSnow(now, x0, y0, w, h) {
+  if (hdOn) {
+    for (let i = 0; i < 36; i++) { const sp = 0.25 + (i % 4) * 0.08, q = ((now / 4200) * sp * 2 + i * 0.173) % 1, x = x0 + ((i * 13 + 5) % w) + Math.sin(now / 900 + i * 2.1) * 0.7, y = y0 + q * h, r = i % 5 === 0 ? 0.42 : 0.3;
+      g.fillStyle = 'rgba(150,185,230,.55)'; g.beginPath(); g.arc(x, y, r + 0.16, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    return;
+  }
+  for (let i = 0; i < 9; i++) R1(x0 + (((i * 5 + Math.round(Math.sin(now / 900 + i) * 2)) % w) + w) % w, y0 + Math.floor((now / 90 + i * 11) % h), 1, 1, tint('#f7fbe6'));
 }
 /* gestos espontáneos: estornudo, hipo, escalofrío, rascarse, mirar un bicho o la lluvia, saltar en el sofá, abrazar el peluche, correr tras la pelota */
 let nextQuirk = 0;
@@ -2335,6 +2365,11 @@ function quirk(now) {
   for (const q of pool) { t -= q[2]; if (t <= 0) { pick = q; break; } }
   if (pick[0] === 'hug') hugUntil = now + pick[1]; else if (pick[0] === 'ball') ballUntil = now + pick[1]; else fx(pick[0], pick[1]);
 }
+function drawSun(now) {                                   // sol en el cielo del jardín (solo con buen tiempo y de día)
+  const gl = g.createRadialGradient(40, 3, 0.5, 40, 3, 9); gl.addColorStop(0, 'rgba(255,240,170,.55)'); gl.addColorStop(1, 'rgba(255,240,170,0)'); g.fillStyle = gl; g.fillRect(28, 0, 20, 14);
+  g.fillStyle = tint('#ffe27a'); g.beginPath(); g.arc(40, 3, 2.1, 0, 7); g.fill();
+  g.strokeStyle = 'rgba(255,230,120,.7)'; g.lineWidth = 0.25; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + now / 4000; g.beginPath(); g.moveTo(40 + Math.cos(a) * 2.9, 3 + Math.sin(a) * 2.9); g.lineTo(40 + Math.cos(a) * 3.9, 3 + Math.sin(a) * 3.9); g.stroke(); }
+}
 function drawWindow(now) {
   const bed = here() === 'bedroom', x = bed ? 31 : 29, y = 3, w = 11, h = 10;
   R1(x - 1, y - 1, w + 2, h + 2, C.ink);
@@ -2342,7 +2377,8 @@ function drawWindow(now) {
   R1(x, y, w, h, ph0 === 'night' ? '#16224d' : ph0 === 'dusk' ? '#f2a56a' : '#8fc8ff');
   R1(x + w / 2 - 0.5, y, 1, h, C.ink); R1(x, y + h / 2 - 0.5, w, 1, C.ink);
   if (bed && cycleOn() && L.world.isNight()) { R1(x + 2, y + 1, 2, 2, C.bg); }
-  if (raining()) drawRain(now, x, y, w, h);
+  const wx = weather(); if (wx === 'rain') drawRain(now, x, y, w, h); else if (wx === 'snow') drawSnow(now, x, y, w, h);
+  else if (ph0 === 'day') { R1(x + w - 4, y + 1, 2, 2, '#ffe27a'); R1(x + w - 5, y + 2, 4, 0.6, 'rgba(255,226,122,.5)'); }          // sol
 }
 
 function drawScene(now) {
@@ -2362,7 +2398,7 @@ function drawScene(now) {
 
   if (!gar && !stu) for (const [x, y, w, h] of state.art) R1(x, y, w, h, C.dark);       // garabatos (los muebles quedan por delante)
   if (!s.pause) drawHouse(now);
-  if (gar && raining() && !s.pause) drawRain(now, 0, 0, 48, 34);
+  if (gar && !s.pause) { const wx = weather(); if (wx === 'rain') drawRain(now, 0, 0, 48, 34); else if (wx === 'snow') drawSnow(now, 0, 0, 48, 34); else if (wx === 'sun' && (!cycleOn() || L.world.phase() === 'day')) drawSun(now); }
   if ((gar || s.pause) && cycleOn() && L.world.isNight()) { g.fillStyle = 'rgba(10,20,60,.38)'; g.fillRect(0, 0, W, H); }
   if (here() === 'studio') L.studio.drawFx(now);
   if (s.stage !== 'egg') for (let i = 0; i < s.poops; i++) drawPoop([6, 35, 14, 27][i], 29, frame);
@@ -2386,7 +2422,7 @@ function drawScene(now) {
 function render() {
   const s = state;
   screenEl.classList.toggle('dark', s.sleeping);
-  renderMeters(); radioSync();
+  renderMeters(); radioSync(); tvSync();
   const reasons = attention();
   alertEl.hidden = reasons.length === 0;
   alertEl.dataset.reason = reasons[0] ? reasons[0].text : '';
@@ -2684,7 +2720,7 @@ function sim(min, fromTs) {
 }
 
 L.drawItem = drawItem;
-L.api = { fx, quirk, raining, lazy, lazyNo, petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
+L.api = { fx, quirk, raining, weather, forceWeather: v => { wxForce = v; }, lazy, lazyNo, petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
   ctx: g, drawProp, hdOn: () => hdOn, view: (x, y, w, h) => { sctx.drawImage(draw, 0, 0, 96, 72); return sctx.getImageData(x, y, w, h); }, W, H, colors: C, S: () => state, setMsg, fx, peek, hud, reward, render, canPlay,
   openPanel, closePanel, p, btn, row, line, clamp, rand, save: Store.save, sound: Sound, drawSprite: mgSprite, drawFormHD, petRows,
   tint, isQuiet: () => quiet, startVacation, showered, drawHeart, getSave: () => JSON.stringify(state), replaceState,
@@ -2734,11 +2770,6 @@ function init() {
   addEventListener('load', () => { setTimeout(relayout, 150); setTimeout(relayout, 900); });
   addEventListener('pageshow', relayout); addEventListener('orientationchange', () => setTimeout(relayout, 250));
   document.addEventListener('visibilitychange', () => { if (!document.hidden) relayout(); });
-  let tvStep = 0;
-  setInterval(() => {                                    // la tele encendida suena bajito (solo si la ves en el salón)
-    const s = state; if (!s || quiet || !s.room || !s.room.tv || s.sleeping || s.pause || document.hidden || here() !== 'salon' || !Sound.enabled()) return;
-    Sound.play('tvNote', tvStep++);
-  }, 600);
   const saved = Store.load();
   if (saved) {
     state = saved;
