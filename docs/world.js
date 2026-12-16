@@ -10,8 +10,11 @@ const params = new URLSearchParams(location.search);
 
 /* ------------------------------ ajustes -------------------------------- */
 const SKEY = 'limagochi.settings';
-const settings = { cycle: true, events: true, rest: true, restFrom: 0, restTo: 6, fine: true, hd: true, mono: true, school: true, jobFrom: 9, schoolAuto: false, cloud: false, cloudCode: '', cloudAt: 0, cloudTake: false, nick: '', cid: '' };
+const settings = { cycle: true, events: true, rest: true, restFrom: 0, restTo: 6, fine: true, hd: true, hdDefault: false, mono: true, school: true, jobFrom: 9, schoolAuto: false, cloud: false, cloudCode: '', cloudAt: 0, cloudTake: false, nick: '', cid: '' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch { /* */ }
+/* v3.67: HD pasa a ser el modo por defecto también para quien ya tenía ajustes guardados (se activa una sola vez; luego se puede apagar) */
+const persist0 = () => { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch { /* */ } };
+if (!settings.hdDefault) { settings.hd = true; settings.hdDefault = true; persist0(); }
 const persist = () => { try { localStorage.setItem(SKEY, JSON.stringify(settings)); } catch { /* */ } };
 L.settings = {
   get: k => settings[k],
