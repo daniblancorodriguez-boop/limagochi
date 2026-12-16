@@ -47,7 +47,7 @@ async function open() {
   page.on('dialog', d => d.accept());
   await page.goto(URL);
   await page.waitForFunction(() => window.LIMA && LIMA.api && LIMA.api.S());
-  await page.evaluate(() => LIMA.api.closePanel());
+  await page.evaluate(() => { LIMA.api.closePanel(); LIMA.settings.set('hd', false); LIMA.api.setHD(false); });     // las pruebas leen píxeles clásicos; HD se prueba aparte
   return page;
 }
 const noErrors = page => ok(page.errs.length === 0, 'errores de JavaScript: ' + page.errs.join(' | '));

@@ -11,6 +11,7 @@ import props as PR
 import garden as GD
 import studio as ST
 import bugs as BG
+import fx as FX
 DOCS = os.path.join(os.path.dirname(__file__), '..', 'docs')
 src = open(os.path.join(DOCS, 'items.js'), encoding='utf-8').read()
 data = json.loads(src[src.index('LIMA.ITEMS = ') + 13: src.rindex('};')+1])
@@ -58,6 +59,7 @@ PROPS = {                                   # objetos que se dibujan a su tamañ
     'g_girasol': [GD.plant('girasol', 2), GD.plant('girasol', 3)],
     'g_florlunar': [GD.plant('florlunar', 2), GD.plant('florlunar', 3)],
 }
+PROPS.update({'fx_heart': [FX.heart()], 'fx_z': [FX.z(3), FX.z(5)], 'fx_note': [FX.note()], 'fx_tomb': [FX.tomb()], 'fx_food': [FX.food(k) for k in ('veg', 'meat', 'candy', 'gourmet')]})
 for _k, _fr in BG.all_bugs().items(): PROPS['b_' + _k] = _fr
 for k, fr in PROPS.items():
     rows.append([c.img() for c in fr]); meta[k] = {'w': fr[0].w, 'h': fr[0].h, 'v': []}

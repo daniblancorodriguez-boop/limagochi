@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.62.0 · HD por defecto
+
+Los gráficos HD pasan a estar activados por defecto (se pueden apagar en Ajustes; quien ya lo eligió conserva su elección). También en HD: comidas al comer (verdura, carne, dulce, gourmet), corazones, Z del sueño, notas, lápida y la evolución (con silueta). Fuente en `tools/hd/fx.py`. Los minijuegos y el robodog siguen con su propio dibujo.
+
 ## v3.61.0 · insectos en HD
 
 Las 11 especies del jardín (mariposas, mariquita, caracol, saltamontes, hormiga, abeja, escarabajo, libélula, luciérnaga y mariposa dorada) tienen dibujo HD con dos fotogramas (`tools/hd/bugs.py`). Con HD apagado se ven los clásicos. El álbum sigue con los dibujos de siempre.

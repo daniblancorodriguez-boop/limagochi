@@ -1282,10 +1282,11 @@ function drawHD(h, face, now, x, y, o = {}) {
   const m = h.m, f = m.faces[face] || m.faces.idle, c = m.cell, k = 2 / SC;               // 1 píxel del dibujo = 2 píxeles del búfer
   const i = Math.floor(now / 140) % f[1];
   const dx = m.at[0] - m.anchor[0] * k, dy = m.at[1] - m.anchor[1] * k;                  // alinea el cuerpo con el hueco del sprite clásico
-  g.save();
-  if (o.flip) { g.translate(2 * (x + 12), 0); g.scale(-1, 1); }
-  g.drawImage(h.im, i * c, f[0] * c, c, c, x + dx, y + dy, c * k, c * k);
-  g.restore();
+  const gg = o.ctx || g;
+  gg.save();
+  if (o.flip) { gg.translate(2 * (x + 12), 0); gg.scale(-1, 1); }
+  gg.drawImage(h.im, i * c, f[0] * c, c, c, x + dx, y + dy, c * k, c * k);
+  gg.restore();
 }
 
 const topRow = rows => { const i = rows.findIndex(r => /[^.]/.test(r)); return i < 0 ? 0 : i; };
@@ -1331,6 +1332,7 @@ function drawPoop(x, y, frame) {
   R1(x + 1, y - 3 - frame, 1, 2, C.dark); R1(x + 5, y - 2 + frame, 1, 2, C.dark);
 }
 function drawZ(x, y, big) {
+  if (drawProp('fx_z', big ? 1 : 0, x, y)) return;
   const n = big ? 5 : 3;
   R1(x, y, n, 1, C.ink); R1(x, y + n - 1, n, 1, C.ink);
   for (let i = 1; i < n - 1; i++) R1(x + n - 1 - i, y + i, 1, 1, C.ink);
@@ -1344,11 +1346,16 @@ const FOOD_ICON = {
   candy:  ['.......', 'p.ppp.p', 'pppPppp', '.pPPPp.', 'pppPppp', 'p.ppp.p', '.......'],
   gourmet:['..yyy..', '.yyyyy.', 'yyyyyyy', 'kkkkkkk', 'wwwwwww', '.kkkkk.', '.......']
 };
+const ICON_KEY = new Map();                                                    // dibujo clásico → nº de comida HD
 function drawIcon(rows, x, y, cols = 7) {
+  const hi = hdOn && ICON_KEY.get(rows), h = hi && hdItem('fx_food');
+  if (h) { const m = h.m, q = m.v[hi - 1], w = Math.round(m.w * cols / 7); if (w > 0) g.drawImage(h.im, q[0], q[1], w, m.h, x, y, w / 3, m.h / 3); return; }
   rows.forEach((r, j) => { for (let i = 0; i < Math.min(cols, r.length); i++) if (r[i] !== '.') R1(x + i, y + j, 1, 1, tint(ICON_COL[r[i]])); });
 }
 const HEART = ['.pp.pp.', 'ppppppp', 'ppppppp', '.ppppp.', '..ppp..', '...p...'];
-function drawHeart(x, y) { HEART.forEach((r, j) => [...r].forEach((c, i) => c !== '.' && R1(x + i, y + j, 1, 1, tint('#ff6fa8')))); }
+function drawHeart(x, y) { if (drawProp('fx_heart', 0, x, y)) return; HEART.forEach((r, j) => [...r].forEach((c, i) => c !== '.' && R1(x + i, y + j, 1, 1, tint('#ff6fa8')))); }
+
+['veg', 'meat', 'candy', 'gourmet'].forEach((k, i) => ICON_KEY.set(FOOD_ICON[k], i + 1));
 
 /** Barra de obesidad al comer: fina, como las de habilidades. Vacía = bien; pasada la mitad avisa; llena = obeso. */
 let fatTimer = 0;
@@ -1435,6 +1442,17 @@ function drawBeach(now) {
 }
 
 /** Animación de evolución: parpadeo cada vez más rápido (viejo ↔ silueta nueva), destello y reaparición. */
+let SILH = null;
+/** Un Limagochi HD de la evolución (o su silueta negra). Devuelve false si no hay HD para esa forma. */
+function evoHD(form, face, now, x, y, solid) {
+  const h = hdSet(form); if (!h) return false;
+  if (!solid) { drawHD(h, face, now, x, y); return true; }
+  SILH = SILH || document.createElement('canvas'); SILH.width = draw.width; SILH.height = draw.height;
+  const sg = SILH.getContext('2d'); sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, SILH.width, SILH.height); sg.setTransform(SC, 0, 0, SC, 0, 0);
+  drawHD(h, face, now, x, y, { ctx: sg });
+  sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = C.ink; sg.fillRect(0, 0, SILH.width, SILH.height); sg.globalCompositeOperation = 'source-over';
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(SILH, 0, 0); g.restore(); return true;
+}
 function drawEvo(now) {
   const p = (now - evo.start) / evo.dur;
   const oldS = SPR[evo.from] || SPR.baby, newS = SPR[evo.to] || SPR.baby;
@@ -1449,7 +1467,7 @@ function drawEvo(now) {
     const period = 380 - 320 * (p / 0.7);
     const showNew = Math.floor((now - evo.start) / period) % 2 === 1;
     const jx = Math.round(Math.sin(now / 40) * (p * 2));
-    drawSprite(showNew ? newRows : oldRows, 12 + jx, 11, showNew ? { solid: C.ink } : {});
+    if (!evoHD(showNew ? evo.to : evo.from, showNew ? 'happy' : evo.from === 'egg' ? 'crack' : 'idle', now, 12 + jx, 11, showNew)) drawSprite(showNew ? newRows : oldRows, 12 + jx, 11, showNew ? { solid: C.ink } : {});
     sparkle(6 + p * 12, 6, tint('#ffd84d'));
   } else if (p < 0.85) {
     const q = (p - 0.7) / 0.15;
@@ -1458,15 +1476,16 @@ function drawEvo(now) {
     R1(24 - r, 20, r * 2, 2, tint('#ffd84d')); R1(23, 21 - Math.round(r / 2), 2, r, tint('#ffd84d'));
   } else {
     const q = (p - 0.85) / 0.15;
-    drawSprite(newRows, 12, 11 - Math.round(Math.abs(Math.sin(q * Math.PI * 2)) * 4 * (1 - q)));
+    if (!evoHD(evo.to, 'happy', now, 12, 11 - Math.round(Math.abs(Math.sin(q * Math.PI * 2)) * 4 * (1 - q)))) drawSprite(newRows, 12, 11 - Math.round(Math.abs(Math.sin(q * Math.PI * 2)) * 4 * (1 - q)));
     sparkle(8 + q * 12, 8, tint('#ffd84d'));
   }
 }
 function drawTomb() {
+  if (drawProp('fx_tomb', 0, 18, 14.5)) return;
   R1(18, 15, 12, 18, C.ink); R1(19, 14, 10, 1, C.ink); R1(19, 16, 10, 17, C.light);
   R1(23, 19, 2, 8, C.ink); R1(21, 21, 6, 2, C.ink);
 }
-function drawNote(x, y) { R1(x + 2, y, 1, 4, C.ink); R1(x, y + 3, 2, 2, C.ink); R1(x + 2, y, 2, 1, C.ink); }
+function drawNote(x, y) { if (drawProp('fx_note', 0, x, y)) return; R1(x + 2, y, 1, 4, C.ink); R1(x, y + 3, 2, 2, C.ink); R1(x + 2, y, 2, 1, C.ink); }
 
 let hugUntil = 0, ballUntil = 0, moving = false;
 const pos = { x: 12, y: 11, ok: false };
