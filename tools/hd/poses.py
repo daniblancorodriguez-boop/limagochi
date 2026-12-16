@@ -84,14 +84,27 @@ def mouth(c,cx,my,kind,t=0):
     elif kind=='chew':
         m,_=c.ell(cx,my+1,3,2); c.flat(m,'#5a1a2a')
     elif kind=='fangs': c.pts([(cx-3,my),(cx-2,my),(cx-1,my),(cx,my),(cx+1,my),(cx+2,my),(cx+3,my),(cx-3,my+1),(cx+3,my+1)],k); c.pts([(cx-3,my+1),(cx+3,my+1)],'#ffffff')
-def pose(f):
-    """f dict -> 64x64 RGBA image"""
-    c=form('child_good',face=False); cx,cy=32,40
-    el=f.get('el','open'); er=f.get('er',el); look=f.get('look',0)
-    eye(c,cx-8,cy-3+f.get('ey',0),el,-1,look); eye(c,cx+8,cy-3+f.get('ey',0),er,1,look)
-    ck=f.get('cheek','#ffa0c0'); 
-    for sx in(-1,1): c.pts([(cx+sx*13+i,cy+3+j) for i in(-2,-1,0,1) for j in(0,1) if not(abs(i)==2 and j==1)],ck)
-    mouth(c,cx+f.get('mx',0),cy+7,f.get('m','smile'))
+# Disposición de la cara en cada forma: (y de ojos, separación, tipo de ojo base, y de mejillas, separación, color, y de boca, boca base)
+PK='#ffa0c0'; PK2='#ff8fb1'
+LAY={'child_good':(37,8,'oval',43,13,PK,47,'smile'),'teen_good':(37,8,'oval',43,13,PK,47,'smile'),'brote':(37,8,'oval',43,13,PK,47,'smile'),'flor':(37,8,'oval',43,13,PK,47,'smile'),
+ 'child_naughty':(37,8,'oval',43,13,PK2,47,'smirk'),'teen_naughty':(41,8,'oval',43,13,PK2,47,'smirk'),'marchita':(37,8,'oval',43,13,PK2,47,'frown'),
+ 'guerrera':(41,8,'oval',43,13,PK2,47,'grin'),'grunona':(37,8,'angry',43,13,PK2,47,'fangs'),'rebelde':(37,8,'angry',43,13,PK2,47,'smirk'),
+ 'glotona':(38,11,'oval',43,17,PK,47,'tongue'),'piruleta':(37,8,'star',43,13,PK,47,'smile'),'estrella':(37,8,'star',43,13,PK,47,'smile'),
+ 'baby':(45,5,'oval',48,9,PK2,50,'smile'),'gominola':(38,8,'dot',42,12,'#ff4f87',46,'smile')}
+def pose(f, k='child_good'):
+    """f dict -> 64x64 RGBA image (cara f sobre la forma k)"""
+    c=form(k,face=False); cx=32
+    if not f.get('back') and k in LAY:
+        ey,sp,base,cy_,csp,ccol,my,mk=LAY[k]
+        el=f.get('el','open'); er=f.get('er',el); look=f.get('look',0)
+        if el==er=='open' and base!='oval' and not look:
+            from chars import eyes as _eyes
+            _eyes(c,cx,ey+f.get('ey',0),sp,base)
+        else:
+            eye(c,cx-sp,ey+f.get('ey',0),el,-1,look); eye(c,cx+sp,ey+f.get('ey',0),er,1,look)
+        ck=f.get('cheek',ccol)
+        for sx in(-1,1): c.pts([(cx+sx*csp+i,cy_+j) for i in(-2,-1,0,1) for j in(0,1) if not(abs(i)==2 and j==1)],ck)
+        mouth(c,cx+f.get('mx',0),my,f.get('m') or mk)
     sy=f.get('sy',1.0); sx=1/math.sqrt(sy); dy=f.get('dy',0); dx=f.get('dx',0)
     im=c.img(); w,h=round(64*sx),round(64*sy)
     im=im.resize((w,h),Image.NEAREST); out=Image.new('RGBA',(64,64),(0,0,0,0))
@@ -99,7 +112,7 @@ def pose(f):
     c2=C(); c2.a=np.array(out)
     tint=f.get('tint')
     if tint:
-        col,fa=tint; a=c2.a; mk=a[...,3]>0
-        a[...,:3][mk]=(a[...,:3][mk]*(1-fa)+np.array(col)*fa).astype(np.uint8)
+        col,fa=tint; a=c2.a; mk_=a[...,3]>0
+        a[...,:3][mk_]=(a[...,:3][mk_]*(1-fa)+np.array(col)*fa).astype(np.uint8)
     for fn in f.get('x',[]): fn(c2)
     return c2.img()

@@ -1491,7 +1491,9 @@ function drawPet(now, frame, f) {
 
   if (s.stage === 'egg') {
     const wob = s.stageMin > CFG.stageMin.egg * 0.5 ? (frame ? 1 : -1) : 0;
-    drawSprite(set[s.stageMin > CFG.stageMin.egg * 0.8 ? 'crack' : 'idle'], 12 + wob, 11);
+    const eh = !L.season.active(s) && hdSet('egg'), cr = s.stageMin > CFG.stageMin.egg * 0.8;
+    if (eh) drawHD(eh, cr ? 'crack' : 'idle', now, 12 + wob, 11);
+    else drawSprite(set[cr ? 'crack' : 'idle'], 12 + wob, 11);
     return;
   }
 
@@ -1514,7 +1516,7 @@ function drawPet(now, frame, f) {
   else if (avg > 78) face = 'happy';
   let rows = set[face] || set.idle;
   let oldOnly = false;
-  if (here() === 'studio' && ['music', 'painting', 'writing'].includes(L.studio.working())) { rows = backRows(rows); oldOnly = true; }          // de espaldas a la pantalla (sin versión HD)
+  if (here() === 'studio' && ['music', 'painting', 'writing'].includes(L.studio.working())) { rows = backRows(rows); oldOnly = true; }          // de espaldas a la pantalla
   if (s.pause && s.stage !== 'dead' && bgOk('playa')) { drawBeachPet(now, rows); return; }      // vacaciones: tumbado en la tumbona con gafas
 
   let flip = false, rot = false, inv = false;
@@ -1566,9 +1568,10 @@ function drawPet(now, frame, f) {
   } else {
     const small = u === 'sun' || u === 'pool';                               // en la tumbona y la piscina se ve más pequeña
     const cos = !small && L.season.active(s);                                 // disfraz de temporada, encima de su forma (sin versión HD: usa el sprite clásico)
-    const hd = !small && !oldOnly && !cos && hdSet(id);
-    if (hd) drawHD(hd, t === 't_yawn' ? 'yawn' : t === 't_kiss' ? 'kiss' : face, now, x, y, { flip });
-    else if (small && hdSet(id) && !oldOnly && !L.season.active(s) && drawProp(u === 'sun' ? 'g_pet_sun' : 'g_pet_pool', Math.floor(now / 700) % 2, u === 'sun' ? 33.5 : 33.7, u === 'sun' ? 25 : 15.7)) { /* tumbado en la tumbona / flotando en la piscina (HD) */ }
+    const hd = !small && !cos && hdSet(id);
+    const HDF = { t_yawn: 'yawn', t_kiss: 'kiss', t_dance: 'dance', t_sing: 'sing', t_wave: 'wave', t_clap: 'clap', t_zen: 'zen', t_spin: 'laugh' };
+    if (hd) drawHD(hd, oldOnly ? 'back' : HDF[t] || (face === 'happy' && !t && avg > 92 && !s.sick ? 'love' : face), now, x, y, { flip });
+    else if (small && id === 'child_good' && hdSet(id) && !oldOnly && !L.season.active(s) && drawProp(u === 'sun' ? 'g_pet_sun' : 'g_pet_pool', Math.floor(now / 700) % 2, u === 'sun' ? 33.5 : 33.7, u === 'sun' ? 25 : 15.7)) { /* tumbado en la tumbona / flotando en la piscina (HD) */ }
     else drawSprite(rows, x, y, { flip, sick: s.sick, scale: small ? 0.6 : 1 });
     if (cos) L.season.pixels(cos, rows).forEach(([dx, dy, w, h, c]) => R1(x + (flip ? 24 - dx - w : dx), y + dy, w, h, c));
     if (!small) {

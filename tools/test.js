@@ -737,12 +737,13 @@ test('HD: Limita se dibuja con sprites de alta definición, el resto sigue igual
   const p = await fresh();
   const r = await p.evaluate(async () => {
     const a = LIMA.api, s = a.S(); LIMA.settings.set('cycle', false);
-    s.stage = 'child'; s.form = 'child_good'; s.sleeping = false; s.meta.first.on = false; s.room.where = 'salon'; s.sick = false; s.dirt = 0; a.closePanel();
+    s.stage = 'child'; s.form = 'child_good'; s.sleeping = false; s.meta.first.on = false; s.room.where = 'salon'; s.sick = false; s.dirt = 0; s.hunger = 70; s.happy = 70; a.closePanel();
     const eyes = () => { a.render(); const d = a.view(0, 0, 96, 72).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 26 && d[i + 1] === 18 && d[i + 2] === 48) n++; return n; };   // color de los ojos HD
     const out = { w0: document.getElementById('lcd').width, off: eyes() };
     a.setHD(true); await new Promise(res => setTimeout(res, 400));
     out.w1 = document.getElementById('lcd').width; out.on = eyes();
-    s.form = 'child_naughty'; out.other = eyes();                                              // sin versión HD: sprite clásico
+    s.form = 'child_naughty'; eyes(); await new Promise(res => setTimeout(res, 400)); out.other = eyes();                                              // las otras formas también tienen HD
+        out.forms = ['child_good', 'child_naughty', 'teen_good', 'teen_naughty', 'flor', 'brote', 'marchita', 'guerrera', 'grunona', 'rebelde', 'piruleta', 'glotona', 'gominola', 'estrella', 'baby', 'egg'].filter(k => !LIMA.HD[k] || !LIMA.HD[k].faces.back || !LIMA.HD[k].faces.love).join();
     s.form = 'child_good'; s.sleeping = true; out.sleep = eyes(); s.sleeping = false;
     out.items = ['bed', 'sofa', 'tv', 'teddy', 'ball', 'lamp', 'plant', 'picture', 'rug', 'piano'].filter(k => { const r = LIMA.ITEMS[k].hd.rows[0], d = LIMA.HDI.items[k]; return !d || d.w !== Math.ceil(r[0].length / 2) * 3 || d.h !== Math.ceil(r.length / 2) * 3; });   // cada objeto HD ocupa el mismo hueco que el clásico
     a.setHD(false); out.w2 = document.getElementById('lcd').width; out.back = eyes();
@@ -751,7 +752,7 @@ test('HD: Limita se dibuja con sprites de alta definición, el resto sigue igual
   eq(r.off, 0, 'sin HD no hay ojos HD'); ok(r.on > 10, 'con HD se dibujan los ojos HD: ' + r.on);
   eq(r.w1, 288, 'pantalla HD de 288 px'); eq(r.w0, r.w2, 'al desactivar HD vuelve el modo anterior');
   eq(r.items.join(','), '', 'objetos HD con otro tamaño que el clásico');
-  eq(r.other, 0, 'otra forma sin HD usa el sprite clásico'); eq(r.back, 0, 'al desactivar vuelve al sprite clásico');
+  ok(r.other > 10, 'las otras formas también se dibujan en HD: ' + r.other); eq(r.forms, 'egg', 'las 16 formas tienen HD con vista de espaldas y amor (el huevo solo reposo): ' + r.forms); eq(r.back, 0, 'al desactivar vuelve al sprite clásico');
   noErrors(p);
 });
 

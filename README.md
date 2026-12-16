@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.59.0 · todas las formas en HD, de espaldas y nuevas animaciones
+
+Con «Gráficos HD (beta)» las 16 formas (huevo, bebé, niño bueno y travieso, adolescentes, flor, brote, marchita, guerrera, grunona, rebelde, piruleta, glotona, gominola y estrella) se dibujan en HD, cada una con su hoja `docs/hd/<forma>.png` y la cara a su medida (ojos de estrella, ceño, colmillos, lengua…). De espaldas (pintando, escribiendo o tocando el piano) también hay vista HD, sin cara. Animaciones nuevas: amor (corazones que suben, cuando está feliz y lleno), baile, canto, saludo, aplauso, zen (aura) y risa (al dar vueltas); el huevo se agrieta en HD. El generador es `tools/build_hd.py` (`python3 tools/build_hd.py`). En la tumbona y la piscina solo Limita tiene versión HD; el resto usa el sprite pequeño clásico.
+
 ## v3.58.0 · fondos de las salas en HD
 
 Con «Gráficos HD (beta)» las salas estrenan fondo (`docs/bg/hd/`, 288×216, hechos con `tools/build_bg_hd.py`): salón con papel de damasco, boiserie y suelo de tarima con vetas y nudos; cuarto con rayas y estrellitas, friso acanalado y tarima clara; cocina con cenefa, azulejos de metro y suelo de damero con relieve; estudio con friso verde y suelo manchado de pintura; jardín con arbustos, valla de madera con postes, césped con briznas y flores; playa con mar, espuma, arena mojada, ondulaciones, conchas y una estrella de mar. Los horizontes son los de los fondos clásicos, así que nada cambia de sitio. Los exteriores también tienen versión sin cielo para el atardecer y la noche. La carcasa Navidad mantiene sus fondos.
