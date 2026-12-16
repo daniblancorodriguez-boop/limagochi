@@ -508,3 +508,15 @@ body.blk.dyn .shell::before{filter:var(--sk-filter,none) drop-shadow(0 0 10px #0
 /* nombre personalizado: etiqueta sobre la carcasa (tapa el título del dibujo) */
 body.custom .brand{display:block;position:absolute;left:50%;top:1.6%;transform:translateX(-50%);z-index:4;margin:0;padding:.18em .9em;background:var(--accent,#7ed957);color:#12200a;font:700 clamp(10px,3.4vw,14px)/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;border-radius:9px;box-shadow:0 2px 0 rgba(0,0,0,.35);white-space:nowrap;text-transform:uppercase}
 .stage.hd.grid::after { display: none; }     /* en HD no hay rejilla de píxeles */
+
+/* ---- tema Pesadilla antes de Navidad (body.pe): pantalla morada oscura, iconos color hueso y calaveritas en lugar de corazones ---- */
+body.pe{--lcd:#2a2040;--lcd-2:#1e1730;--lcd-3:#5a4a80;--ink:#efe4c4}
+body.pe .icons .ic,body.pe .meter .lbl .ic{filter:invert(92%) sepia(30%) saturate(350%) hue-rotate(5deg)}
+body.pe .meter .lbl{color:#efe4c4}
+body.pe .hearts{letter-spacing:0}
+body.pe .hearts i{font-size:0;display:inline-block;width:10px;height:11px;margin-right:0;background:rgba(239,228,196,.18);
+  -webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M12 2C7 2 4 5.500 4 10c0 3 1.400 4.600 3 5.600V21h3v-2h1v2h2v-2h1v2h3v-5.400c1.600-1 3-2.600 3-5.600C20 5.500 17 2 12 2zM8.500 8a2 2 0 100 4 2 2 0 000-4zm7 0a2 2 0 100 4 2 2 0 000-4zM12 12.500l-1.100 2.400h2.200z'/></svg>") center/contain no-repeat;
+  mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M12 2C7 2 4 5.500 4 10c0 3 1.400 4.600 3 5.600V21h3v-2h1v2h2v-2h1v2h3v-5.400c1.600-1 3-2.600 3-5.600C20 5.500 17 2 12 2zM8.500 8a2 2 0 100 4 2 2 0 000-4zm7 0a2 2 0 100 4 2 2 0 000-4zM12 12.500l-1.100 2.400h2.200z'/></svg>") center/contain no-repeat}
+body.pe .hearts i.on{background:#f3ead0}
+body.pe .hearts i.on:nth-child(odd){background:#f3ead0}
+body.pe .icons button.sel{outline-color:#ff9a2e}

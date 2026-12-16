@@ -2370,6 +2370,42 @@ function drawSun(now) {                                   // sol en el cielo del
   g.fillStyle = tint('#ffe27a'); g.beginPath(); g.arc(40, 3, 2.1, 0, 7); g.fill();
   g.strokeStyle = 'rgba(255,230,120,.7)'; g.lineWidth = 0.25; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + now / 4000; g.beginPath(); g.moveTo(40 + Math.cos(a) * 2.9, 3 + Math.sin(a) * 2.9); g.lineTo(40 + Math.cos(a) * 3.9, 3 + Math.sin(a) * 3.9); g.stroke(); }
 }
+const xmasOn = () => { const e = L.world.event(); return !!e && e.id === 'navidad' && L.skins.current() !== 'navidad'; };
+const peOn = () => L.skins.current() === 'pesadilla';
+/** Carcasa «Pesadilla antes de Navidad»: tinte morado, telarañas, murciélagos, calabaza con luz y lápidas. */
+function peDecor(now, gar) {
+  g.fillStyle = 'rgba(50,16,86,.42)'; g.fillRect(0, 0, W, H);
+  const web = (x, y, sx) => {
+    g.save(); g.translate(x, y); g.scale(sx, 1); g.strokeStyle = 'rgba(235,232,245,.75)'; g.lineWidth = 0.14;
+    for (let i = 0; i <= 4; i++) { const a = i * Math.PI / 8; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 8, Math.sin(a) * 8); g.stroke(); }
+    for (let r = 2; r <= 8; r += 2) { g.beginPath(); for (let i = 0; i <= 4; i++) { const a = i * Math.PI / 8, rr = r - (i % 2 ? 0.5 : 0); g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); } g.stroke(); }
+    g.restore();
+  };
+  web(0, 0, 1); web(48, 0, -1);
+  const t = now / 1000;
+  for (let i = 0; i < 2; i++) {                                                         // murciélagos
+    const bx = ((t * (5 + i * 2) + i * 24) % 60) - 6, by = 6 + i * 4 + Math.sin(t * 2 + i) * 1.5, fl = Math.sin(t * 14 + i * 2) * 1.2;
+    g.fillStyle = '#120c1c'; g.beginPath(); g.ellipse(bx, by, 0.9, 0.7, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(bx - 0.5, by); g.quadraticCurveTo(bx - 2.5, by - 1.8 - fl, bx - 3.6, by + 0.2 + fl * 0.4); g.quadraticCurveTo(bx - 2.2, by + 0.2, bx - 0.5, by + 0.6); g.fill();
+    g.beginPath(); g.moveTo(bx + 0.5, by); g.quadraticCurveTo(bx + 2.5, by - 1.8 - fl, bx + 3.6, by + 0.2 + fl * 0.4); g.quadraticCurveTo(bx + 2.2, by + 0.2, bx + 0.5, by + 0.6); g.fill();
+    g.fillStyle = '#ffd24a'; g.fillRect(bx - 0.5, by - 0.3, 0.3, 0.3); g.fillRect(bx + 0.2, by - 0.3, 0.3, 0.3);
+  }
+  if (gar) {                                                                            // lápidas y árbol retorcido
+    [[36, 22, 5], [42, 24, 4]].forEach(([x, y, w]) => {
+      g.fillStyle = '#5a5470'; g.beginPath(); g.moveTo(x, y + 7); g.lineTo(x, y + 2); g.arc(x + w / 2, y + 2, w / 2, Math.PI, 0); g.lineTo(x + w, y + 7); g.fill();
+      g.fillStyle = '#8a84a2'; g.fillRect(x + w / 2 - 0.2, y + 1.5, 0.4, 2.4); g.fillRect(x + w / 2 - 1, y + 2.3, 2, 0.4);
+    });
+  } else {
+    const fl = 0.75 + Math.sin(t * 7) * 0.15, px = 42, py = 29;
+    const gl = g.createRadialGradient(px + 2.2, py + 2, 0.5, px + 2.2, py + 2, 7); gl.addColorStop(0, `rgba(255,170,40,${0.5 * fl})`); gl.addColorStop(1, 'rgba(255,170,40,0)');
+    g.fillStyle = gl; g.fillRect(px - 5, py - 5, 14, 14);
+    g.fillStyle = '#e8721a'; g.beginPath(); g.ellipse(px + 2.2, py + 2.4, 2.8, 2.3, 0, 0, 7); g.fill();
+    g.fillStyle = '#b84e0a'; g.fillRect(px + 1.2, py + 0.2, 0.3, 4.4); g.fillRect(px + 3, py + 0.2, 0.3, 4.4);
+    g.fillStyle = '#3a6a1e'; g.fillRect(px + 1.9, py - 0.5, 0.6, 1);
+    g.fillStyle = `rgba(255,230,100,${fl})`; g.beginPath(); g.moveTo(px + 0.7, py + 1.6); g.lineTo(px + 1.8, py + 1.6); g.lineTo(px + 1.25, py + 0.8); g.fill(); g.beginPath(); g.moveTo(px + 2.6, py + 1.6); g.lineTo(px + 3.7, py + 1.6); g.lineTo(px + 3.15, py + 0.8); g.fill();
+    g.beginPath(); g.moveTo(px + 0.9, py + 3.2); g.lineTo(px + 1.4, py + 2.7); g.lineTo(px + 2.2, py + 3.3); g.lineTo(px + 3, py + 2.7); g.lineTo(px + 3.5, py + 3.2); g.lineTo(px + 3, py + 3.9); g.lineTo(px + 1.4, py + 3.9); g.fill();
+  }
+}
 function drawWindow(now) {
   const bed = here() === 'bedroom', x = bed ? 31 : 29, y = 3, w = 11, h = 10;
   R1(x - 1, y - 1, w + 2, h + 2, C.ink);
@@ -2377,6 +2413,11 @@ function drawWindow(now) {
   R1(x, y, w, h, ph0 === 'night' ? '#16224d' : ph0 === 'dusk' ? '#f2a56a' : '#8fc8ff');
   R1(x + w / 2 - 0.5, y, 1, h, C.ink); R1(x, y + h / 2 - 0.5, w, 1, C.ink);
   if (bed && cycleOn() && L.world.isNight()) { R1(x + 2, y + 1, 2, 2, C.bg); }
+  if (xmasOn()) {                                                              // lucecitas de Navidad alrededor del marco
+    const cols = ['#ff4a3a', '#ffd84d', '#4ac0ff', '#ff8fd0'], bl = Math.floor(now / 450);
+    for (let i = 0; i <= w + 1; i += 1.4) for (const yy of [y - 1, y + h]) { const n = Math.round(i / 1.4); g.fillStyle = (n + bl) % 2 ? cols[n % 4] : '#6a5a4a'; g.fillRect(x - 1 + i, yy, 0.7, 0.7); }
+    for (let j = 1.4; j < h; j += 1.4) for (const xx of [x - 1, x + w]) { const n = Math.round(j / 1.4); g.fillStyle = (n + bl) % 2 ? cols[(n + 2) % 4] : '#6a5a4a'; g.fillRect(xx, y + j, 0.7, 0.7); }
+  }
   const wx = weather(); if (wx === 'rain') drawRain(now, x, y, w, h); else if (wx === 'snow') drawSnow(now, x, y, w, h);
   else if (ph0 === 'day') { R1(x + w - 4, y + 1, 2, 2, '#ffe27a'); R1(x + w - 5, y + 2, 4, 0.6, 'rgba(255,226,122,.5)'); }          // sol
 }
@@ -2392,9 +2433,15 @@ function drawScene(now) {
   const stu = here() === 'studio' || here() === 'kitchen';
   const bgDone = s.pause ? bgOutdoor('playa', now) : gar ? bgOutdoor('jardin', now) : stu ? false : bgIndoor(here() === 'bedroom' ? 'cuarto' : 'salon', true);
   if (!bgDone) { if (gar) drawGardenBack(now); else if (here() === 'studio') L.studio.drawBack(); else if (here() === 'kitchen') L.kitchen.drawBack(); else drawWallpaper(); }
-  const evNow = L.world.event(), xmHD = hdOn && evNow && evNow.id === 'navidad' && !!hdItem('xm_tree');
-  L.world.decor(g, evNow, now, W, H, xmHD);
-  if (xmHD) { const fr = Math.floor(now / 500) % 2; drawProp('xm_tree', fr, 37.2, 17.5); drawProp('xm_gifts', 0, 33.5, 27.8); if (!gar && !stu) drawProp('xm_wreath', 0, 42.5, 1.5); }
+  const evNow = L.world.event(), xm = xmasOn(), bedr = here() === 'bedroom', xmHD = xm && hdOn && !!hdItem('xm_tree');
+  L.world.decor(g, evNow, now, W, H, !xm || xmHD || !bedr);                                  // árbol solo en el cuarto (y no con la carcasa Navidad, que ya trae el suyo)
+  if (xmHD) {
+    const fr = Math.floor(now / 500) % 2;
+    if (bedr) { drawProp('xm_tree', fr, 37.2, 17.5); drawProp('xm_gifts', 0, 33.5, 27.8); }
+    if (!gar) drawProp('xm_wreath', 0, 42.5, 1.5);
+    if (!gar && !bedr && !stu) drawProp('xm_lights', fr, 0, 0.6, 1); else if (stu && !gar) drawProp('xm_lights', fr, 0, 0.6, 1);
+  }
+  if (peOn()) peDecor(now, gar);
   if (s.pause) { if (bgDone) drawBeachLounge(); else drawBeach(now); } else if (!gar && !stu) drawWindow(now);
   if (!gar && !stu && !s.pause && !bgDone) for (let x = 0; x < W; x += 2) R1(x, 33, 1, 1, C.dark);
 
