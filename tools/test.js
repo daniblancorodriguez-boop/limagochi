@@ -773,6 +773,22 @@ test('cuadros: 10 modelos distintos según la calidad, el mismo cuadro con la mi
   noErrors(p);
 });
 
+test('tele: 8 canales con programas distintos en pantalla (HD) y efectos distintos al verla', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(async () => {
+    const a = LIMA.api, s = a.S(); LIMA.settings.set('cycle', false); LIMA.settings.set('hd', true); a.setHD(true); a.closePanel();
+    s.stage = 'child'; s.form = 'child_good'; s.sleeping = false; s.meta.first.on = false; s.owned.push('tv', 'sofa'); s.room.where = 'salon'; s.room.tv = true; s.room.use = null; s.sick = false;
+    await new Promise(res => setTimeout(res, 500));
+    const sig = () => { a.render(); const d = a.view(0, 6, 22, 14).data; let h = 0; for (let i = 0; i < d.length; i += 4) h = (h * 31 + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0; return h; };
+    const hs = []; for (let c = 0; c < 8; c++) { s.room.chan = c; hs.push(sig()); }
+    s.room.use = 'tv'; s.discipline = 50; s.room.chan = 5; a.sim(30); const news = s.discipline; s.discipline = 50; s.room.chan = 0; s.room.use = 'tv'; a.sim(30); const toons = s.discipline;
+    return { distinct: new Set(hs).size, news, toons };
+  });
+  ok(r.distinct >= 6, 'los canales se ven distintos: ' + r.distinct);
+  ok(r.news > r.toons, `las noticias dan disciplina y los dibujos no: ${r.news} vs ${r.toons}`);
+  noErrors(p);
+});
+
 test('playa: tumbado en la tumbona con gafas de sol y sin muebles', async () => {
   const p = await fresh();
   const r = await p.evaluate(() => {

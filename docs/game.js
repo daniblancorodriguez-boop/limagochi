@@ -130,6 +130,18 @@ const itemSize = id => { const r = L.ITEMS[id].hd.rows[0]; return { w: Math.ceil
 const LAMP = { x: 21, y: 26, k: 0.8 };
 const ROOM = { bed: { x: 0, y: 34 - itemSize('bed').h }, sofa: { x: 26, y: 34 - itemSize('sofa').h }, tv: { x: 1, y: 6 }, lamp: { x: 27, y: 34 - itemSize('lamp').h }, plant: { x: 19, y: 28 - itemSize('plant').h }, picture: { x: 5, y: 2 }, rug: { x: 19, y: 27 } };
 /* dos cuartos: salón (sofá, tele, planta, alfombra, pelota, peluche) y habitación (cama, lámpara, cuadro) */
+/** Canales de la tele: cada programa cambia un poco lo que le pasa mientras la ve (por minuto de juego) y su cara. */
+const TV_CH = [
+  { name: 'Dibujos animados', icon: '🐣', happy: 0.45, disc: -0.03, face: 'laugh' },
+  { name: 'Cocina con chef', icon: '🍳', happy: 0.25, hunger: -0.04, face: 'hungry' },
+  { name: 'Naturaleza', icon: '🦋', happy: 0.25, disc: 0.04, face: 'idle' },
+  { name: 'Concurso', icon: '🎡', happy: 0.35, disc: 0.01, face: 'clap' },
+  { name: 'Telenovela', icon: '💔', happy: 0.4, energy: -0.02, face: 'love' },
+  { name: 'Noticias', icon: '📰', happy: 0.05, disc: 0.06, face: 'bored' },
+  { name: 'Deportes', icon: '⚽', happy: 0.3, energy: -0.04, face: 'shock' },
+  { name: 'Música', icon: '🎵', happy: 0.35, face: 'sing' }
+];
+const tvChan = () => TV_CH[(state.room.chan | 0) % TV_CH.length];
 const ROOMOF = { sofa: 'salon', tv: 'salon', plant: 'salon', rug: 'salon', ball: 'salon', plush: 'salon', robodog: 'bedroom', bed: 'bedroom', lamp: 'bedroom', picture: 'bedroom', flowers: 'garden', can: 'garden', lounger: 'garden', plot: 'garden', apple: 'garden', pool: 'garden', easel: 'studio', desk: 'studio', piano: 'studio' };
 const NEXTROOM = { salon: 'bedroom', bedroom: 'garden', garden: 'studio', studio: 'kitchen', kitchen: 'salon' };
 const ROOMNAME = { salon: '🛋️ Salón', bedroom: '🛏️ Cuarto', garden: '🌳 Jardín', studio: '🎨 Estudio', kitchen: '🍳 Cocina' };
@@ -929,7 +941,7 @@ function roomTick(dt) {
   else if (r.use === 'lie') { s.energy = clamp(s.energy + 0.22 * dt); s.happy = clamp(s.happy + 0.03 * dt); }
   else if (r.use === 'bed') { s.energy = clamp(s.energy + 0.4 * dt); }
   else if (r.use === 'fit') { s.energy = clamp(s.energy - 0.16 * (1 - L.studio.extraLv('sport') / 200) * dt); s.happy = clamp(s.happy + 0.12 * dt); s.hunger = clamp(s.hunger - 0.08 * dt); s.discipline = clamp(s.discipline + 0.02 * dt); L.studio.xp('sport', 0.03 * dt, quiet); }
-  else if (r.use === 'tv') { s.happy = clamp(s.happy + 0.3 * dt); s.discipline = clamp(s.discipline - 0.01 * dt); }
+  else if (r.use === 'tv') { const ch = tvChan(); s.happy = clamp(s.happy + ch.happy * dt); s.discipline = clamp(s.discipline + (ch.disc || -0.01) * dt); if (ch.energy) s.energy = clamp(s.energy + ch.energy * dt); if (ch.hunger) s.hunger = clamp(s.hunger + ch.hunger * dt); }
   else if (r.use === 'sun') { s.energy = clamp(s.energy + 0.22 * dt); s.happy = clamp(s.happy + 0.05 * dt); }
   else if (r.use === 'pool') { s.happy = clamp(s.happy + 0.9 * dt); s.dirt = clamp(s.dirt - 1.0 * dt); s.energy = clamp(s.energy - 0.12 * dt); }
   const done = ((r.use === 'lie' || r.use === 'bed') && s.energy >= 100) || (r.use === 'sit' && r.min > 40) || (r.use === 'tv' && r.min > 45) || (r.use === 'fit' && (r.min > 20 || s.energy < 15)) || (r.use === 'sun' && r.min > 40) || (r.use === 'pool' && (r.min > 15 || s.energy < 12));
@@ -1050,6 +1062,7 @@ function openObject(id) {
     else {
       opts.push(r.use === 'tv' || r.use === 'fit' ? btn('Dejar de ver', () => setUse(null, 'Deja de ver la tele')) : btn('Ver la tele', () => setUse('tv', '📺 Ve la tele')));
       if (r.use !== 'fit') opts.push(btn('🏋️ Programa de ejercicio', () => { if (lazyNo()) { closePanel(); return; } if (s.energy < 30) { closePanel(); setMsg('Está muy cansado para hacer ejercicio'); return; } setUse('fit', '🏋️ Hace ejercicio con la tele'); }));
+      opts.push(btn(`${tvChan().icon} Canal: ${tvChan().name} → siguiente`, () => { r.chan = ((r.chan | 0) + 1) % TV_CH.length; Sound.play('click'); setMsg(`📺 ${tvChan().icon} ${tvChan().name}`); Store.save(); render(); closePanel(); }));
       opts.push(btn('Apagar', () => { r.tv = false; if (r.use === 'tv') r.use = null; Sound.play('lightOff'); setMsg('📺 Tele apagada'); Store.save(); render(); closePanel(); }));
     }
     ask('📺 Tele', ...opts);
@@ -1589,7 +1602,7 @@ function drawPet(now, frame, f) {
     const cos = !small && L.season.active(s);                                 // disfraz de temporada, encima de su forma (sin versión HD: usa el sprite clásico)
     const hd = !small && !cos && hdSet(id);
     const HDF = { t_yawn: 'yawn', t_kiss: 'kiss', t_dance: 'dance', t_sing: 'sing', t_wave: 'wave', t_clap: 'clap', t_zen: 'zen', t_spin: 'laugh' };
-    if (hd) drawHD(hd, oldOnly ? 'back' : HDF[t] || (face === 'happy' && !t && avg > 92 && !s.sick ? 'love' : face), now, x, y, { flip });
+    if (hd) drawHD(hd, oldOnly ? 'back' : HDF[t] || (u === 'tv' && !t && s.room.tv && !s.sleeping && !s.sick ? tvChan().face : '') || (face === 'happy' && !t && avg > 92 && !s.sick ? 'love' : face), now, x, y, { flip });
     else if (small && hdSet(id) && !oldOnly && !L.season.active(s) && drawProp(u === 'sun' ? 'g_pet_sun' : 'g_pet_pool', (id === 'marchita' ? 1 : id === 'gominola' ? 2 : 0) * 2 + Math.floor(now / 700) % 2, u === 'sun' ? 33.5 : 33.7, u === 'sun' ? 25 : 15.7)) { /* tumbado en la tumbona / flotando en la piscina (HD) */ }
     else drawSprite(rows, x, y, { flip, sick: s.sick, scale: small ? 0.6 : 1 });
     if (cos) L.season.pixels(cos, rows).forEach(([dx, dy, w, h, c]) => R1(x + (flip ? 24 - dx - w : dx), y + dy, w, h, c));
@@ -1661,6 +1674,45 @@ function drawItem(id, x, y, variant = 0, fromRow = 0) {
   }
 }
 /** La tele: apagada es estática; encendida, la imagen «tiembla» (filas de píxeles que se desplazan) y una franja de luz la recorre. */
+/** Dibuja el programa del canal ch dentro de la pantalla (sx, sy, sw, sh en unidades lógicas). Coordenadas de los programas: 0-1. */
+function tvProgram(ch, sx, sy, sw, sh, now) {
+  const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(sx + x * sw, sy + y * sh, w * sw, h * sh); };
+  const D = (cx, cy, r, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(sx + cx * sw, sy + cy * sh, r * sw, r * sw, 0, 0, 7); g.fill(); };
+  const t = now / 1000;
+  g.save(); g.beginPath(); g.rect(sx, sy, sw, sh); g.clip();
+  if (ch === 0) {                                                            // dibujos: bichito saltarín y pelota
+    R(0, 0, 1, 1, '#9fe0ff'); R(0, .78, 1, .22, '#7ad266'); D(.15, .2, .08, '#ffe45c');
+    const jx = .5 + Math.sin(t * 2) * .25, jy = .62 - Math.abs(Math.sin(t * 4)) * .3;
+    D(jx, jy, .1, '#ff8fb1'); R(jx - .05, jy - .02, .03, .05, '#2a2433'); R(jx + .03, jy - .02, .03, .05, '#2a2433'); D(.2 + (t * .3) % .6, .72 - Math.abs(Math.sin(t * 6)) * .2, .04, '#e0392f');
+  } else if (ch === 1) {                                                     // cocina: olla, vapor y gorro de chef
+    R(0, 0, 1, 1, '#f4ead2'); R(0, .72, 1, .28, '#c98f4a'); R(.35, .5, .3, .24, '#9aa5b1'); R(.35, .5, .3, .05, '#cfd6de');
+    for (let i = 0; i < 3; i++) { const q = (t * .8 + i / 3) % 1; D(.42 + i * .08, .46 - q * .3, .03 + q * .03, `rgba(255,255,255,${.8 - q * .7})`); }
+    R(.08, .42, .14, .3, '#ffd0a8'); R(.06, .26, .18, .18, '#ffffff'); R(.1, .2, .1, .08, '#ffffff'); R(.1, .5, .04, .03, '#2a2433'); R(.16, .5, .04, .03, '#2a2433');
+  } else if (ch === 2) {                                                     // naturaleza: colinas, sol y pájaro
+    R(0, 0, 1, 1, '#9fd8ff'); D(.8, .22, .1, '#ffe45c'); D(.25, .85, .45, '#4f9a44'); D(.8, .95, .5, '#3f8a3a');
+    const bx = (t * .15) % 1.2 - .1, by = .3 + Math.sin(t * 2) * .05; R(bx, by, .06, .02, '#2a2433'); R(bx + .02, by - (Math.floor(t * 6) % 2) * .04, .02, .04, '#2a2433');
+    R(.1, .35, .12, .04, '#ffffff'); R(.14, .3, .08, .06, '#ffffff');
+  } else if (ch === 3) {                                                     // concurso: escenario con luces y ruleta
+    R(0, 0, 1, 1, '#2a2a8a'); for (let i = 0; i < 8; i++) R(i * .125, 0, .06, .08, Math.floor(t * 4 + i) % 2 ? '#ffd84d' : '#ff5a8a');
+    D(.5, .56, .3, '#fff8e6'); for (let i = 0; i < 6; i++) { const a = t * 3 + i * 1.047; g.fillStyle = ['#e0392f', '#ffd84d', '#3b82d6', '#2f7d32', '#b99cff', '#ff8a2a'][i]; g.beginPath(); g.moveTo(sx + .5 * sw, sy + .56 * sh); g.arc(sx + .5 * sw, sy + .56 * sh, .28 * sw, a, a + 1.047); g.fill(); }
+    R(.48, .2, .04, .1, '#2a2433');
+  } else if (ch === 4) {                                                     // telenovela: dos caras, corazón y lágrima
+    R(0, 0, 1, 1, '#7a2a4a'); D(.3, .55, .17, '#ffd0a8'); D(.7, .55, .17, '#f0b890'); R(.2, .35, .2, .1, '#7a3a14'); R(.6, .3, .2, .12, '#2a2433');
+    R(.24, .52, .04, .06, '#2a2433'); R(.34, .52, .04, .06, '#2a2433'); R(.64, .52, .04, .06, '#2a2433'); R(.74, .52, .04, .06, '#2a2433'); R(.26, .6 + (t * .5) % .2, .02, .05, '#6ec6ff');
+    const hs = 1 + Math.sin(t * 8) * .15; D(.5, .2, .06 * hs, '#ff4f87'); D(.46, .18, .04 * hs, '#ff4f87'); D(.54, .18, .04 * hs, '#ff4f87');
+  } else if (ch === 5) {                                                     // noticias: presentador y rótulo que se desplaza
+    R(0, 0, 1, 1, '#1f3a8a'); D(.5, .4, .15, '#ffd0a8'); R(.34, .52, .32, .4, '#2a2433'); R(.4, .3, .2, .08, '#7a3a14'); R(.43, .4, .04, .05, '#2a2433'); R(.53, .4, .04, .05, '#2a2433');
+    R(0, .82, 1, .18, '#e0392f'); for (let i = 0; i < 6; i++) R(((i * .22 - t * .3) % 1.3 + 1.3) % 1.3 - .15, .88, .12, .05, '#ffffff'); R(.05, .06, .2, .1, '#ffffff'); R(.08, .09, .14, .04, '#e0392f');
+  } else if (ch === 6) {                                                     // deportes: césped, balón y marcador
+    R(0, 0, 1, 1, '#4cae4c'); for (let i = 0; i < 5; i++) R(i * .2, 0, .1, 1, '#5cc05c'); R(.48, 0, .04, 1, '#ffffff'); D(.5, .5, .16, 'rgba(255,255,255,.0)');
+    const bx = .5 + Math.sin(t * 1.5) * .35, by = .6 + Math.abs(Math.sin(t * 3)) * -.25; D(bx, by, .05, '#ffffff'); D(bx, by, .02, '#2a2433');
+    R(.35, .02, .3, .1, '#2a2433'); R(.38, .05, .05, .04, '#ffd84d'); R(.57, .05, .05, .04, '#ffd84d');
+  } else {                                                                   // música: ecualizador y notas
+    R(0, 0, 1, 1, '#1a1030'); for (let i = 0; i < 10; i++) { const h = .15 + Math.abs(Math.sin(t * 4 + i * 1.3)) * .55; R(.06 + i * .09, .9 - h, .06, h, `hsl(${280 + i * 8},90%,${55 + h * 30}%)`); }
+    for (let i = 0; i < 2; i++) { const q = (t * .6 + i * .5) % 1; D(.2 + i * .5, .5 - q * .4, .03, '#ffffff'); R(.22 + i * .5, .3 - q * .4 + .0, .015, .18, '#ffffff'); }
+  }
+  g.restore();
+}
 function drawTv(x, y, on, now) {
   const hd = hdItem('tv');
   if (hd) {
@@ -1668,9 +1720,10 @@ function drawTv(x, y, on, now) {
     g.drawImage(hd.im, v[0], v[1], m.w, n, x, y, m.w * k, n * k);
     if (!on) return;
     const s0 = Math.round(n * 0.08), s1 = Math.round(n * 0.86), tk = Math.floor(now / 130), roll = s0 + (tk % (s1 - s0));
-    for (let j = s0; j < s1; j++) {                                          // la imagen «tiembla» y una franja de luz la recorre
-      if ((tk * 7 + j * 13) % 9 === 0) { const dx = (tk + j) % 2 ? 1 : -1; g.drawImage(hd.im, v[0] + 6, v[1] + j, m.w - 12, 1, x + (6 + dx) * k, y + j * k, (m.w - 12) * k, k); }
-      if (j === roll) { g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x + 6 * k, y + j * k, (m.w - 12) * k, k); }
+    tvProgram(state.room.chan | 0, x + 6 * k, y + s0 * k, (m.w - 12) * k, (s1 - s0) * k, now);       // el programa en pantalla
+    for (let j = s0; j < s1; j++) {                                          // una franja de luz recorre la pantalla y líneas de barrido
+      if (j % 3 === 0) { g.fillStyle = 'rgba(0,0,30,.10)'; g.fillRect(x + 6 * k, y + j * k, (m.w - 12) * k, k); }
+      if (j === roll) { g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(x + 6 * k, y + j * k, (m.w - 12) * k, k * 2); }
     }
     return;
   }

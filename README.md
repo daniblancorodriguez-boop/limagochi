@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.63.0 · televisión con 8 canales
+
+La tele tiene 8 programas con su propia animación en pantalla: dibujos, cocina, naturaleza, concurso, telenovela, noticias, deportes y música. Se cambia de canal desde el menú de la tele («Canal: … → siguiente») y se guarda. Cada canal da distinto: dibujos mucha felicidad, noticias disciplina, cocina da hambre, deportes cansa… y Limagochi cambia de cara según el programa (risa, amor, aplauso, canto…). Los programas se dibujan solo en HD.
+
 ## v3.62.0 · HD por defecto
 
 Los gráficos HD pasan a estar activados por defecto (se pueden apagar en Ajustes; quien ya lo eligió conserva su elección). También en HD: comidas al comer (verdura, carne, dulce, gourmet), corazones, Z del sueño, notas, lápida y la evolución (con silueta). Fuente en `tools/hd/fx.py`. Los minijuegos y el robodog siguen con su propio dibujo.
