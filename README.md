@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.61.0 · insectos en HD
+
+Las 11 especies del jardín (mariposas, mariquita, caracol, saltamontes, hormiga, abeja, escarabajo, libélula, luciérnaga y mariposa dorada) tienen dibujo HD con dos fotogramas (`tools/hd/bugs.py`). Con HD apagado se ven los clásicos. El álbum sigue con los dibujos de siempre.
+
 ## v3.60.0 · HD: playa, estudio y gorros
 
 Playa en HD (sombrilla de gajos, tumbona y la mascota tumbada con gafas de sol). Estudio en HD: caballete con su bote de pintura, escritorio con teclado, monitor (apagado/encendido) y folios. El gorro de Navidad y los eventos se colocan a la altura de la cabeza de cada forma (`top` en `LIMA.HD`). Tumbona y piscina: la marchita y la gominola tienen su propio color; el resto usa el cuerpo verde. Nuevos objetos en `tools/hd/studio.py` y `garden.py`. Aún sin HD: la suciedad (usa los píxeles del sprite clásico).

@@ -1888,7 +1888,7 @@ function drawBug(now) {
     const k = Math.floor(now / 400) % 2, c = bug.kind === 'dorada' ? '#fff4a8' : '#fff7a0';
     if (k) { P(q.x - 2, q.y + 2, 1, 1, c); P(q.x + d.w9 + 1, q.y + 3, 1, 1, c); P(q.x + (d.w9 >> 1), q.y - 3, 1, 1, c); }
   }
-  gspr(d.fr[Math.floor(now / 250) % d.fr.length], d.pal, q.x, q.y, true);
+  if (!drawProp('b_' + bug.kind, Math.floor(now / 250) % d.fr.length, q.x / 2, q.y / 2, 0.5)) gspr(d.fr[Math.floor(now / 250) % d.fr.length], d.pal, q.x, q.y, true);
 }
 function catchBug() {
   const s = state, k = bug && bug.kind;

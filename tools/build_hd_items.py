@@ -10,6 +10,7 @@ import items as I
 import props as PR
 import garden as GD
 import studio as ST
+import bugs as BG
 DOCS = os.path.join(os.path.dirname(__file__), '..', 'docs')
 src = open(os.path.join(DOCS, 'items.js'), encoding='utf-8').read()
 data = json.loads(src[src.index('LIMA.ITEMS = ') + 13: src.rindex('};')+1])
@@ -57,6 +58,7 @@ PROPS = {                                   # objetos que se dibujan a su tamañ
     'g_girasol': [GD.plant('girasol', 2), GD.plant('girasol', 3)],
     'g_florlunar': [GD.plant('florlunar', 2), GD.plant('florlunar', 3)],
 }
+for _k, _fr in BG.all_bugs().items(): PROPS['b_' + _k] = _fr
 for k, fr in PROPS.items():
     rows.append([c.img() for c in fr]); meta[k] = {'w': fr[0].w, 'h': fr[0].h, 'v': []}
 names = list(I.ITEMS.keys()) + list(PROPS.keys())
