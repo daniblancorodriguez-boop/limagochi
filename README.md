@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.69.1 · Pesadilla: avisos legibles
+
+Con la carcasa Pesadilla antes de Navidad, los avisos, el nombre de sala, el selector de salas y las pistas vuelven a tener letra oscura sobre fondo claro.
+
 ## v3.69.0 · Navidad por salas y carcasa Pesadilla antes de Navidad
 
 Navidad (sin carcasa): el árbol con regalos solo está en el cuarto; el resto de salas llevan corona, guirnalda de luces y lucecitas en el marco de la ventana. Con la carcasa Navidad no se añade nada (ya trae árbol, calcetines y fondos propios). Carcasa Pesadilla antes de Navidad: el juego se tiñe de morado con telarañas, murciélagos, una calabaza con luz en casa y lápidas en el jardín; la pantalla pasa a morado oscuro con iconos color hueso y las barras de hambre, felicidad, etc. se muestran como calaveritas (`docs/pesadilla.js` + `body.pe` en `style.css`, dibujo en `peDecor` de `game.js`).
