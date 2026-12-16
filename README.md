@@ -345,6 +345,15 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.71.0 · Lima Kart: jugabilidad
+
+- **Conducción**: marcha atrás al frenar parado, ayuda de giro en curva, la hierba frena de forma progresiva sin atascar y **arranque cohete** si aceleras justo al apagarse el semáforo.
+- **Derrape y miniturbos**: mantén △ (Shift/V) con dirección; chispas azul, naranja y rosa (3 niveles) y turbo proporcional al soltar.
+- **Objetos** con probabilidad según posición (el último tiene mejores): plátano (obstáculo), coco (recto), tortuga (teledirigida), seta (turbo) y escudo.
+- **Rampas** con truco en el aire (△) que da turbo al aterrizar, carteles de curva cerrada, aviso de sentido contrario y **checkpoints** anti-trampas.
+- **Rivales**: derrapan en curvas medias, esquivan obstáculos y apuntan con margen de error.
+- Pausa con reinicio rápido (□ / R) y telemetría opcional (T o △ en pausa).
+
 ## v3.70.3 · Lima Kart más grande
 
 La consola del Lima Kart se recorta para quitar el margen gris de la imagen: ocupa todo el ancho (o el alto) de la pantalla, con la pantalla de juego y los botones ~50 % más grandes. Los botones táctiles siguen alineados.
