@@ -13,9 +13,6 @@ def easel():
     c.rect=None
     for x in range(2,31): c.px(x,2,'#d6c9a6')
     m,i=c.rr(0,22,32,27,1); c.paint(m,i,WOOD,'#2a1404')              # repisa
-    m,i=c.rr(30,38,36,49,1); c.paint(m,i,['#8a5a2c','#c98f4a','#e8b878'],'#3a2008')     # bote de pintura
-    m,i=c.rr(30,38,36,41,1); c.paint(m,i,['#a02a20','#e0392f','#ff8a7a'],'#3a0a08')
-    c.pts([(33,36),(33,35),(34,34)],'#6b4a1f')                         # pincel
     return c
 def desk():
     c=C(45,27)

@@ -191,6 +191,7 @@ function play(q, seed) {
   return at;
 }
 /** Pista según la habilidad: piano (malo <10 · medio bajo <30 · medio <55 · bueno <80 · alto), pintura y máquina de escribir. */
+let preview = 0;                                                          // «Escuchar cómo toca»: suena unos segundos aunque no esté practicando
 const pianoFile = lv => (lv < 10 ? 'piano_bad' : lv < 30 ? 'piano_soft' : lv < 55 ? 'piano_mid' : lv < 80 ? 'piano_good' : 'piano_high');
 const skillFile = (k, t) => (k === 'music' ? pianoFile(t.music.lv) : k === 'painting' ? 'paint' : k === 'writing' ? 'type' : null);
 setInterval(() => {                                                       // mientras practica en el estudio, suena su pista en bucle
@@ -198,7 +199,7 @@ setInterval(() => {                                                       // mie
   const s = a.S(), t = s.talent, P = t && t.practice;
   const want = P && !document.hidden && a.isHere && a.isHere() === 'studio' && a.sound.enabled() && !s.sleeping && !s.pause && s.stage !== 'dead';
   const f = want ? skillFile(P.k, t) : null;
-  if (f) L.skillsnd.play(f, P.k === 'music' ? 0.55 : 0.7); else L.skillsnd.stop();
+  if (f) L.skillsnd.play(f, P.k === 'music' ? 0.55 : 0.7); else if (Date.now() > preview || !a.sound.enabled()) L.skillsnd.stop();
 }, 500);
 
 /* ------------------------------ práctica ------------------------------ */
@@ -300,7 +301,7 @@ function openTalent(k) {
     nodes.push(a.btn(`${TAL[k].icon} Sesión larga · ${m} min`, () => begin(k, m)));
     if (m > 12) nodes.push(a.btn('Sesión corta · 10 min', () => begin(k, 10)));
   }
-  if (k === 'music') nodes.push(a.btn('🔊 Escuchar cómo toca', () => { L.skillsnd && L.skillsnd.play(pianoFile(lvOf('music')), 0.55); setTimeout(() => L.skillsnd && !T().practice && L.skillsnd.stop(), 9000); a.setMsg(`🎵 Toca con nivel ${Math.floor(lvOf('music'))}`, 3000); }));
+  if (k === 'music') nodes.push(a.btn('🔊 Escuchar cómo toca', () => { if (a.sound.enabled() && L.skillsnd) { preview = Date.now() + 9000; L.skillsnd.play(pianoFile(lvOf('music')), 0.55); } else a.setMsg('🔇 Activa el sonido para escucharlo', 2500); a.setMsg(`🎵 Toca con nivel ${Math.floor(lvOf('music'))}`, 3000); }));
   if (k === 'writing') nodes.push(a.p(`Libro en curso: ${t.book.length}/${CHAPTERS} capítulos`));
   nodes.push(a.btn('🧾 Obras y mercado', market), a.btn('Cerrar', a.closePanel, 'ghost'));
   a.openPanel(nodes);

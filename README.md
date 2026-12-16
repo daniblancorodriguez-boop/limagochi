@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.70.2 · estudio
+
+Se quita el bote de pintura de junto al caballete. «Escuchar cómo toca» vuelve a sonar (la pista se cortaba al instante) durante unos 9 s.
+
 ## v3.70.1 · sonidos de las habilidades
 
 Mientras practica en el estudio suena una pista en bucle (`docs/snd/skill/`): piano según el nivel (malo <10 · medio bajo <30 · medio <55 · bueno <80 · alto), pincelada al pintar y máquina de escribir al escribir. Sustituyen a las notas sintetizadas. El botón «Escuchar cómo toca» usa la pista de su nivel. No se precachean.
