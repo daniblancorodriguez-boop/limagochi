@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.71.2 · Lima Kart: todos los sonidos de ElevenLabs
+
+- Cuenta atrás, ¡YA!, vuelta, victoria, menú, salto de rampa y chispas de derrape ya son de ElevenLabs. Solo queda sintetizado el motor.
+
 ## v3.71.1 · Lima Kart: sonidos de ElevenLabs
 
 - Efectos nuevos en `docs/kart/snd/` (turbo, derrape, caja de objeto, lanzar, golpe, escudo, aterrizaje, arranque cohete). Si no cargan, suena el sintetizador de antes.
