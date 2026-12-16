@@ -1,0 +1,28 @@
+/* Radio: emisoras con música libre de derechos (docs/snd/radio/). Una sola pista (van seguidas) suena a la vez. */
+(() => {
+'use strict';
+const L = window.LIMA = window.LIMA || {};
+const STATIONS = [
+  { name: 'Rock Wave',        icon: '🎸', file: 'snd/radio/r1.mp3' },
+  { name: 'Rock Corporativo', icon: '💼', file: 'snd/radio/r2.mp3' },
+  { name: 'Andriih FM',       icon: '🎹', file: 'snd/radio/r3.mp3' },
+  { name: 'Emocional',        icon: '💗', file: 'snd/radio/r4.mp3' },
+  { name: 'Andriig FM',       icon: '🎧', file: 'snd/radio/r5.mp3' },
+  { name: 'Motivación',       icon: '🌅', file: 'snd/radio/r6.mp3' },
+  { name: 'Country',          icon: '🤠', file: 'snd/radio/r7.mp3' },
+  { name: 'Eternity',         icon: '✨', file: 'snd/radio/r8.mp3' },
+  { name: 'Feels Like Saturday', icon: '🌞', file: 'snd/radio/r9.mp3' }
+];
+let a = null, cur = -1;
+function play(i, vol) {
+  try {
+    const st = STATIONS[((i | 0) % STATIONS.length + STATIONS.length) % STATIONS.length];
+    if (!a) { a = new Audio(); a.preload = 'none'; a.addEventListener('ended', () => { if (L.radio.onEnd) L.radio.onEnd(); }); }
+    if (cur !== st.file) { cur = st.file; a.src = st.file; }
+    a.volume = Math.max(0, Math.min(1, vol));
+    if (a.paused) { const p = a.play(); if (p && p.catch) p.catch(() => { cur = ''; /* hace falta un toque previo: se reintenta */ }); }
+  } catch { /* audio no disponible */ }
+}
+function stop() { try { if (a && !a.paused) a.pause(); } catch { /* */ } }
+L.radio = { onEnd: null, stations: STATIONS, play, stop, playing: () => !!a && !a.paused };
+})();

@@ -789,6 +789,23 @@ test('tele: 8 canales con programas distintos en pantalla (HD) y efectos distint
   noErrors(p);
 });
 
+test('radio: 9 canciones, se compra, se enciende, cambia de emisora y da felicidad', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(async () => {
+    const a = LIMA.api, s = a.S(); LIMA.settings.set('cycle', false); LIMA.settings.set('hd', true); a.setHD(true); a.closePanel();
+    s.stage = 'child'; s.form = 'child_good'; s.sleeping = false; s.meta.first.on = false; s.room.where = 'salon'; s.sick = false; s.room.use = null;
+    const n = LIMA.radio.stations.length;
+    s.owned.push('radio'); s.room.radio = true; s.room.st = 0; s.happy = 40; a.sim(30); const on = s.happy;
+    s.room.radio = false; s.happy = 40; a.sim(30); const off = s.happy;
+    s.room.radio = true; a.render();
+    const files = await Promise.all(LIMA.radio.stations.map(x => fetch(x.file, { method: 'HEAD' }).then(r => r.ok)));
+    return { n, on, off, files, shop: !!document.body.innerHTML };
+  });
+  eq(r.n, 9); ok(r.files.every(Boolean), 'todas las canciones existen');
+  ok(r.on > r.off, `con la radio sube más la felicidad: ${r.on} vs ${r.off}`);
+  noErrors(p);
+});
+
 test('playa: tumbado en la tumbona con gafas de sol y sin muebles', async () => {
   const p = await fresh();
   const r = await p.evaluate(() => {

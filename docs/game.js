@@ -116,6 +116,7 @@ const SHOP_EXTRAS = [
   { id: 'sofa',      type: 'furn', icon: '🛋️', name: 'Sofá',    cost: 40, desc: 'tócalo para sentarse o tumbarse', img: 'sofa' },
   { id: 'bed',       type: 'furn', icon: '🛏️', name: 'Cama',    cost: 50, desc: 'duerme en ella de noche', img: 'bed' },
   { id: 'tv',        type: 'furn', icon: '📺', name: 'Tele',    cost: 60, desc: 'tócala para encenderla y verla', img: 'tv' },
+  { id: 'radio',     type: 'furn', icon: '📻', name: 'Radio',   cost: 80, desc: '9 canciones seguidas: da felicidad', img: 'radio' },
   { id: 'lamp',      type: 'furn', icon: '💡', name: 'Lámpara', cost: 30, desc: 'tócala para encenderla: da felicidad', img: 'lamp' },
   { id: 'plant',     type: 'furn', icon: '🪴', name: 'Planta',  cost: 25, desc: 'tócala para regarla', img: 'plant' },
   { id: 'picture',   type: 'furn', icon: '🖼️', name: 'Cuadro',  cost: 20, desc: 'decora la pared', img: 'picture' },
@@ -128,7 +129,7 @@ const itemSize = id => { const r = L.ITEMS[id].hd.rows[0]; return { w: Math.ceil
 /* los muebles grandes se apoyan en el suelo (y = 34 − alto) aunque cambie su dibujo */
 /* lámpara: al fondo junto al cabecero de la cama, más pequeña (k) y apoyada en y = 26 */
 const LAMP = { x: 21, y: 26, k: 0.8 };
-const ROOM = { bed: { x: 0, y: 34 - itemSize('bed').h }, sofa: { x: 26, y: 34 - itemSize('sofa').h }, tv: { x: 1, y: 6 }, lamp: { x: 27, y: 34 - itemSize('lamp').h }, plant: { x: 19, y: 28 - itemSize('plant').h }, picture: { x: 5, y: 2 }, rug: { x: 19, y: 27 } };
+const ROOM = { bed: { x: 0, y: 34 - itemSize('bed').h }, sofa: { x: 26, y: 34 - itemSize('sofa').h }, tv: { x: 1, y: 6 }, lamp: { x: 27, y: 34 - itemSize('lamp').h }, plant: { x: 19, y: 28 - itemSize('plant').h }, picture: { x: 5, y: 2 }, rug: { x: 19, y: 27 }, radio: { x: 22, y: 3 } };
 /* dos cuartos: salón (sofá, tele, planta, alfombra, pelota, peluche) y habitación (cama, lámpara, cuadro) */
 /** Canales de la tele: cada programa cambia un poco lo que le pasa mientras la ve (por minuto de juego) y su cara. */
 const TV_CH = [
@@ -142,7 +143,7 @@ const TV_CH = [
   { name: 'Música', icon: '🎵', happy: 0.35, face: 'sing' }
 ];
 const tvChan = () => TV_CH[(state.room.chan | 0) % TV_CH.length];
-const ROOMOF = { sofa: 'salon', tv: 'salon', plant: 'salon', rug: 'salon', ball: 'salon', plush: 'salon', robodog: 'bedroom', bed: 'bedroom', lamp: 'bedroom', picture: 'bedroom', flowers: 'garden', can: 'garden', lounger: 'garden', plot: 'garden', apple: 'garden', pool: 'garden', easel: 'studio', desk: 'studio', piano: 'studio' };
+const ROOMOF = { radio: 'salon', sofa: 'salon', tv: 'salon', plant: 'salon', rug: 'salon', ball: 'salon', plush: 'salon', robodog: 'bedroom', bed: 'bedroom', lamp: 'bedroom', picture: 'bedroom', flowers: 'garden', can: 'garden', lounger: 'garden', plot: 'garden', apple: 'garden', pool: 'garden', easel: 'studio', desk: 'studio', piano: 'studio' };
 const NEXTROOM = { salon: 'bedroom', bedroom: 'garden', garden: 'studio', studio: 'kitchen', kitchen: 'salon' };
 const ROOMNAME = { salon: '🛋️ Salón', bedroom: '🛏️ Cuarto', garden: '🌳 Jardín', studio: '🎨 Estudio', kitchen: '🍳 Cocina' };
 const ROOMICON = { salon: '🛋️', bedroom: '🛏️', garden: '🌳', studio: '🎨', kitchen: '🍳' };
@@ -922,6 +923,8 @@ function newEgg(mode = 'keep') {
 /** Efectos de usar los muebles y entradas/salidas automáticas (cama de noche). */
 function roomTick(dt) {
   const s = state, r = s.room;
+  radioSync();
+  if (r.radio && s.owned.includes('radio') && !s.sleeping && s.stage !== 'dead' && s.stage !== 'egg' && !s.pause && Sound.enabled()) s.happy = clamp(s.happy + 0.1 * dt);
   if (s.stage === 'dead' || s.stage === 'egg' || s.pause) { r.use = null; r.tv = false; r.lamp = false; return; }
   if (s.sleeping) {
     r.tv = false; r.lamp = false;
@@ -1056,6 +1059,19 @@ function openObject(id) {
     ask('🛋️ Sofá', ...opts);
     return;
   }
+  if (id === 'radio') {
+    const N = L.radio.stations.length, st = L.radio.stations[(r.st | 0) % N], opts = [];
+    const go = d => { r.st = (((r.st | 0) + d) % N + N) % N; const n = L.radio.stations[r.st]; Sound.play('click'); setMsg(`📻 ${n.icon} ${n.name}`); radioSync(); Store.save(); render(); closePanel(); };
+    if (!r.radio) opts.push(btn(`Encender · ${st.icon} ${st.name}`, () => { r.radio = true; Sound.play('lightOn'); setMsg(`📻 ${st.icon} ${st.name}`); radioSync(); Store.save(); render(); closePanel(); }));
+    else {
+      opts.push(p(`Suena: ${st.icon} ${st.name} (${(r.st | 0) + 1}/${N})`));
+      opts.push(btn('⏮ Canción anterior', () => go(-1)), btn('⏭ Siguiente canción', () => go(1)));
+      opts.push(btn('Apagar', () => { r.radio = false; Sound.play('lightOff'); setMsg('📻 Radio apagada'); radioSync(); Store.save(); render(); closePanel(); }));
+    }
+    if (!Sound.enabled()) opts.push(p('🔇 El sonido del juego está desactivado'));
+    ask('📻 Radio', ...opts);
+    return;
+  }
   if (id === 'tv') {
     const opts = [];
     if (!r.tv) opts.push(btn('Encender', () => { r.tv = true; Sound.play('lightOn'); setMsg('📺 Tele encendida'); Store.save(); render(); closePanel(); }));
@@ -1081,6 +1097,7 @@ function hitObject(x, y) {
   if (o.includes('plush') && inside('teddy', teddyPos())) return 'teddy';
   if (o.includes('ball') && inside('ball', { x: 2, y: 34 - itemSize('ball').h })) return 'ball';      // la pelota va por delante de la cama
   if (o.includes('plant') && inside('plant', ROOM.plant)) return 'plant';
+  if (o.includes('radio') && x >= ROOM.radio.x && x < ROOM.radio.x + 9 && y >= ROOM.radio.y && y < ROOM.radio.y + 8) return 'radio';
   if (o.includes('tv') && inside('tv', ROOM.tv)) return 'tv';
   if (o.includes('sofa') && inside('sofa', ROOM.sofa)) return 'sofa';
   if (o.includes('bed') && inside('bed', ROOM.bed)) return 'bed';
@@ -1093,6 +1110,12 @@ function hitObject(x, y) {
 }
 
 function itemThumb(id) {
+  if (!L.ITEMS[id]) {                                                      // objetos solo HD (radio): miniatura del atlas
+    const c = document.createElement('canvas'); c.width = 33; c.height = 24; c.className = 'thumb';
+    const paint = () => { const h = hdItem(id); if (h) c.getContext('2d').drawImage(h.im, h.m.v[0][0], h.m.v[0][1], h.m.w, h.m.h, 0, 0, h.m.w, h.m.h); return !!h; };
+    if (!paint()) { const t = setInterval(() => { if (paint() || !c.isConnected) clearInterval(t); }, 150); }
+    return c;
+  }
   const c = document.createElement('canvas'), it = L.ITEMS[id].lg, rows = it.rows[0];
   c.width = rows[0].length; c.height = rows.length; c.className = 'thumb';
   const k = c.getContext('2d');
@@ -1742,6 +1765,19 @@ function drawTv(x, y, on, now) {
     }
   }
 }
+function drawRadio(x, y, on, now) {
+  const k = 0.7, w = 33 / 3 * k, h = 24 / 3 * k, ty = y + 1 + h;                              // estante en la pared con la radio encima
+  R1(x - 0.5, ty, w + 1, 1, tint('#8a5a2e')); R1(x - 0.5, ty + 1, w + 1, 0.5, tint('#2a1408'));
+  if (!drawProp('radio', on ? 1 : 0, x, y + 1, k)) { R1(x, y + 2, 7, 4, tint('#8a4a22')); R1(x + 1, y + 3, 3, 2, C.dark); R1(x + 5, y + 3, 1, 1, on ? tint('#fbffe8') : C.dark); }
+  if (on) for (let i = 0; i < 2; i++) { const t = ((now / 1400) + i / 2) % 1; drawNote(x + w + 0.5 + Math.sin(t * 6 + i * 3) * 1.5, Math.round(y + 4 - t * 4)); }
+}
+/* radio: las canciones van seguidas; suena si está encendida, hay sonido y está despierto; más baja si estás en otra sala */
+function radioSync() {
+  const s = state, r = s.room, R = L.radio; if (!R) return;
+  const want = r.radio && s.owned.includes('radio') && Sound.enabled() && s.stage !== 'dead' && s.stage !== 'egg' && !s.sleeping && !s.pause;
+  if (want && here() !== 'garden') R.play(r.st | 0, here() === 'salon' ? 0.5 : 0.18); else R.stop();      // en el jardín no se oye; en otras salas, más baja
+  R.onEnd = () => { if (state.room.radio) { state.room.st = ((state.room.st | 0) + 1) % R.stations.length; radioSync(); Store.save(); } };
+}
 function drawHouse(now) {
   const s = state, o = { includes: has };
   if (here() === 'garden') drawGarden(now);
@@ -1756,6 +1792,7 @@ function drawHouse(now) {
     const t = ROOM.tv, w = itemSize('tv').w;
     drawTv(t.x, t.y, !!s.room.tv, now);
   }
+  if (o.includes('radio')) drawRadio(ROOM.radio.x, ROOM.radio.y, !!s.room.radio, now);
   if (o.includes('plant')) drawItem('plant', ROOM.plant.x, ROOM.plant.y);
   if (o.includes('plush')) { const t = teddyPos(); drawItem('teddy', t.x, t.y); }
   if (o.includes('robodog') && L.robodog) L.robodog.draw(now);
@@ -2194,7 +2231,7 @@ function drawScene(now) {
 function render() {
   const s = state;
   screenEl.classList.toggle('dark', s.sleeping);
-  renderMeters();
+  renderMeters(); radioSync();
   const reasons = attention();
   alertEl.hidden = reasons.length === 0;
   alertEl.dataset.reason = reasons[0] ? reasons[0].text : '';
@@ -2359,6 +2396,7 @@ function setToolIcons() {
 
 function bindUI() {
   document.addEventListener('pointerdown', () => Sound.unlock(), { once: true });
+  document.addEventListener('pointerdown', () => setTimeout(radioSync, 0));
   iconBtns.forEach(b => b.addEventListener('click', () => { setSelIcon(iconBtns.indexOf(b)); runAction(b.dataset.action); }));
   $('#keyA').addEventListener('click', keyA);
   $('#keyB').addEventListener('click', keyB);

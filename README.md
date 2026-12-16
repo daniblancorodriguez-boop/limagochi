@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.64.0 · radio
+
+Nueva radio en la tienda (Muebles, **80 🪙**). Se coloca en una balda de la pared del salón, junto a la tele. Se enciende, y suenan **9 canciones libres de derechos una detrás de otra** (en bucle); desde su menú: canción anterior, siguiente y apagar. Mientras suena da felicidad y salen notas musicales. En el salón se oye normal, en el cuarto, el estudio y la cocina más baja, y en el jardín no se oye. Se apaga al dormir o en pausa. Audios en `docs/snd/radio/` (mono 56 kbps, ~9 MB; no se precachean, van por red) y lógica en `docs/radio.js`. El estado (encendida y canción) se guarda.
+
 ## v3.63.0 · televisión con 8 canales
 
 La tele tiene 8 programas con su propia animación en pantalla: dibujos, cocina, naturaleza, concurso, telenovela, noticias, deportes y música. Se cambia de canal desde el menú de la tele («Canal: … → siguiente») y se guarda. Cada canal da distinto: dibujos mucha felicidad, noticias disciplina, cocina da hambre, deportes cansa… y Limagochi cambia de cara según el programa (risa, amor, aplauso, canto…). Los programas se dibujan solo en HD.
