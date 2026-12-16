@@ -151,9 +151,9 @@ function hat(g, evId, spriteX, bodyTopY) {
 }
 
 /* gorro de Papá Noel en HD: cono rojo con la punta caída, pompón y ribete de piel (cx = centro, ty = coronilla; unidades lógicas) */
-function santaHD(g, cx, ty, flip) {
+function santaHD(g, cx, ty, flip, k = 1) {
   const f = flip ? -1 : 1, X = d => cx + d * f;
-  g.save();
+  g.save(); g.translate(cx, ty); g.scale(k, k); g.translate(-cx, -ty);
   g.fillStyle = '#b02020'; g.beginPath(); g.moveTo(X(-4.8), ty + 0.3); g.quadraticCurveTo(X(-5.2), ty - 6, X(0.5), ty - 7.2); g.quadraticCurveTo(X(5.2), ty - 7.6, X(7), ty - 3); g.lineTo(X(5), ty + 0.3); g.closePath(); g.fill();
   g.fillStyle = '#e0392f'; g.beginPath(); g.moveTo(X(-4.4), ty + 0.1); g.quadraticCurveTo(X(-4.8), ty - 5.6, X(0.2), ty - 6.7); g.quadraticCurveTo(X(3.6), ty - 7, X(4.6), ty - 3.6); g.lineTo(X(3), ty + 0.1); g.closePath(); g.fill();
   g.fillStyle = '#f26a5a'; g.beginPath(); g.moveTo(X(-3.6), ty - 0.6); g.quadraticCurveTo(X(-3.8), ty - 4.6, X(-0.8), ty - 5.8); g.quadraticCurveTo(X(-2.8), ty - 4, X(-2.6), ty - 0.6); g.closePath(); g.fill();
@@ -164,9 +164,36 @@ function santaHD(g, cx, ty, flip) {
   g.restore();
 }
 
+/* gorros HD de cada evento (cx = centro, ty = coronilla, w = ancho del cuerpo; unidades lógicas) */
+function headHD(g, ev, cx, ty, w, flip) {
+  const f = flip ? -1 : 1, k = Math.max(0.7, Math.min(1.35, w / 13));
+  g.save(); g.translate(cx, ty); g.scale(k, k);
+  const X = d => d * f, el = (x, y, rx, ry, c, rot = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(X(x), y, rx, ry, rot * f, 0, 7); g.fill(); };
+  if (ev === 'navidad') { g.restore(); santaHD(g, cx, ty + 0.8 * k, flip, k); return; }
+  if (ev === 'halloween') {
+    el(0, 0.6, 7, 1.5, '#1d1626'); el(0, 0.3, 6.6, 1.2, '#3a2a5a');
+    g.fillStyle = '#1d1626'; g.beginPath(); g.moveTo(X(-3.9), 0.2); g.quadraticCurveTo(X(-3.6), -5, X(1), -7.4); g.quadraticCurveTo(X(4), -8.6, X(5.6), -6.4); g.quadraticCurveTo(X(2.8), -5.8, X(3.9), 0.2); g.closePath(); g.fill();
+    g.fillStyle = '#3a2a5a'; g.beginPath(); g.moveTo(X(-3.5), 0); g.quadraticCurveTo(X(-3.3), -4.8, X(0.8), -7); g.quadraticCurveTo(X(2.4), -5.2, X(3.2), 0); g.closePath(); g.fill();
+    g.fillStyle = '#f28c28'; g.fillRect(Math.min(X(-3.8), X(3.8)), -1.8, 7.6, 1.2); g.fillStyle = '#ffd84d'; g.fillRect(X(0) - 0.9, -2, 1.8, 1.6); g.fillStyle = '#1d1626'; g.fillRect(X(0) - 0.45, -1.6, 0.9, 0.8);
+  } else if (ev === 'sanvalentin') {
+    g.fillStyle = '#c92a5a'; g.beginPath(); g.moveTo(X(0), 0.2); g.bezierCurveTo(X(-4), -2.6, X(-3), -5.6, X(0), -3.6); g.bezierCurveTo(X(3), -5.6, X(4), -2.6, X(0), 0.2); g.fill();
+    g.fillStyle = '#ff6a96'; g.beginPath(); g.moveTo(X(0), -0.3); g.bezierCurveTo(X(-3.4), -2.5, X(-2.6, ), -5, X(0), -3.5); g.bezierCurveTo(X(2.6), -5, X(3.4), -2.5, X(0), -0.3); g.fill();
+    g.fillStyle = '#ffd1dc'; g.fillRect(X(-1.8), -3.6, 0.8, 0.8);
+  } else if (ev === 'primavera') {
+    const cols = ['#ff8fb1', '#ffd84d', '#b99cff', '#ff8fb1', '#ffffff'];
+    g.fillStyle = '#3f7a35'; g.fillRect(-w / 2 + 1, -0.6, w - 2, 1.1);
+    for (let i = 0; i < 5; i++) { const fx = -w / 2 + 1.6 + i * (w - 3.2) / 4, c = cols[i]; for (let a = 0; a < 5; a++) el(fx / f + Math.cos(a * 1.257) * 1, -0.4 + Math.sin(a * 1.257) * 1, 0.8, 0.8, c); el(fx / f, -0.4, 0.55, 0.55, '#f28c28'); }
+  } else if (ev === 'verano') {
+    el(0, 0.4, 7.2, 1.5, '#b8892a'); el(0, 0.1, 6.9, 1.2, '#ffd84d');
+    g.fillStyle = '#b8892a'; g.beginPath(); g.ellipse(0, -0.8, 4.2, 3.6, 0, Math.PI, 0); g.fill(); g.fillStyle = '#ffe27a'; g.beginPath(); g.ellipse(0, -0.9, 3.9, 3.3, 0, Math.PI, 0); g.fill();
+    g.fillStyle = '#e0523f'; g.fillRect(-4.1, -1.7, 8.2, 1.2); g.fillStyle = '#fff3b0'; g.fillRect(X(-2.5), -3.6, 1.2, 0.5);
+  }
+  g.restore();
+}
+
 L.world = {
   now, phase, phaseAt, isMorningAt, isNight: () => phase() === 'night', isDawn, event: eventNow, EVENTS, EVENT_FOODS,
-  sky, decor, hat, santaHD,
+  sky, decor, hat, santaHD, headHD,
   eventLabel(ev) { return ev ? `${ev.icon} ${ev.name}` : ''; }
 };
 })();

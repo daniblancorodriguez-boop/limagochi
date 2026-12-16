@@ -215,8 +215,8 @@ function openSettings(back) {
     a.btn(`🖤 Iconos negros: ${onoff(L.settings.get('mono'))}`, () => { L.settings.set('mono', !L.settings.get('mono')); a.paintIcons(); openSettings(back); }),
     a.btn(`▦ Rejilla de píxeles: ${onoff(L.grid && L.grid.on())}`, () => { L.grid && L.grid.toggle(); openSettings(back); }),
     a.btn(`🔲 Píxel fino: ${onoff(L.settings.get('fine'))}`, () => { L.settings.set('fine', !L.settings.get('fine')); a.setFine(L.settings.get('fine')); openSettings(back); }),
-    a.btn(`✨ Gráficos HD (beta): ${onoff(L.settings.get('hd'))}`, () => { L.settings.set('hd', !L.settings.get('hd')); a.setHD(L.settings.get('hd')); openSettings(back); }),
-    a.p('HD: más detalle y animaciones en las formas que ya lo tienen (por ahora, Limita). El resto se ve como siempre.'),
+    a.btn(`🕹️ Pixel art (estilo clásico): ${onoff(!L.settings.get('hd'))}`, () => { L.settings.set('hd', !L.settings.get('hd')); a.setHD(L.settings.get('hd')); openSettings(back); }),
+    a.p('Por defecto el juego se ve en HD (más detalle y animaciones). Activa el pixel art para ver el dibujo clásico de siempre.'),
     a.btn(`😴 Descanso del dueño: ${onoff(L.settings.get('rest'))}`, () => { L.settings.set('rest', !L.settings.get('rest')); L.school.fixSlot(); a.render(); openSettings(back); }),
     ...(L.settings.get('rest') ? [a.row(
       a.btn(`Desde ${hh(L.settings.get('restFrom'))}`, () => { const f = (L.settings.get('restFrom') + 1) % 24; L.settings.set('restFrom', f); fixRest(); L.school.fixSlot(); openSettings(back); }),
