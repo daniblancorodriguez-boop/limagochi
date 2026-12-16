@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.68.2 · casino en HD
+
+Tragaperras: máquina roja con bombillas que parpadean, ventanillas con cristal y cinco símbolos dibujados con degradados (lima, cerezas, campana, estrella, siete). Ruletas (apuestas y del día): rueda de madera con casillas de color, buje dorado, puntero y una bola que gira en sentido contrario y se detiene en la casilla ganadora. Todo en `docs/mghd.js`; el modo clásico no cambia.
+
 ## v3.68.1 · decoración de Navidad en HD
 
 En HD, el árbol de Navidad (con luces que parpadean y estrella), los regalos del pie y la corona de la pared son sprites HD (`tools/hd/navidad.py`, en el atlas `items.png`). En modo clásico se mantiene el árbol de píxeles. La carcasa navideña no se toca.

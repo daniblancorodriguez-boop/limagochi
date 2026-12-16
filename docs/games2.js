@@ -109,16 +109,19 @@ function slots() {
     },
     draw() {
       if (!L.mghd.bg('suave')) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); }
-      rect(1, 1, 46, 16, C.dark); rect(2, 2, 44, 14, C.light);
+      const hd = L.mghd.on();
+      if (hd) L.mghd.slotBody(s.t + Date.now() / 1000); else { rect(1, 1, 46, 16, C.dark); rect(2, 2, 44, 14, C.light); }
       for (let i = 0; i < 3; i++) {
         const x = 4 + i * 14, y = 3, w = 12, h = 12;
-        rect(x - 1, y - 1, w + 2, h + 2, C.ink); rect(x, y, w, h, C.bg);
+        if (hd) L.mghd.reelWin(x, y, w, h); else { rect(x - 1, y - 1, w + 2, h + 2, C.ink); rect(x, y, w, h, C.bg); }
         g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+        const drawSym = (q, k, yy) => { if (hd) L.mghd.sym(k, x + 6, yy + 3.5); else spr(q.rows, q.pal, x + 2, yy); };
         if (s.spin && s.t < s.stop[i]) {
           const off = (s.t * 55) % 12;                                           // los símbolos pasan de arriba abajo
-          for (let k = -1; k < 2; k++) { const q = SYM[(Math.floor(s.t * 55 / 12) + k + i * 2 + 100) % 5]; spr(q.rows, q.pal, x + 2, y + 3 + off + k * 12); }
-        } else spr(SYM[s.reel[i]].rows, SYM[s.reel[i]].pal, x + 2, y + 3);
+          for (let k = -1; k < 2; k++) { const idx = (Math.floor(s.t * 55 / 12) + k + i * 2 + 100) % 5; drawSym(SYM[idx], idx, y + 3 + off + k * 12); }
+        } else drawSym(SYM[s.reel[i]], s.reel[i], y + 3);
         g.restore();
+        if (hd) L.mghd.reelGlass(x, y, w, h);
       }
       rect(0, 8, 2, 1, C.ink); rect(46, 8, 2, 1, C.ink);                         // marca de la línea
     }
@@ -188,6 +191,11 @@ function roulette(mode) {
     draw() {
       if (!L.mghd.bg('suave')) { g.fillStyle = C.bg; g.fillRect(0, 0, W, H); }
       const cx = 24, cy = 10, R = 8, TAU = Math.PI * 2;
+      if (L.mghd.on()) {
+        const q = s.spin ? Math.min(1, s.t / s.dur) : 1, e = 1 - Math.pow(1 - q, 2);
+        L.mghd.wheel(cx, cy + 0.6, R, s.rot, Array.from({ length: N }, (_, i) => (free ? FCOL(FREE[i]) : COLORS[WHEEL20[i]])), { ang: -(1 - e) * TAU * 5, r: R - 2.5 - (1 - q) * 1.6 });
+        return;
+      }
       for (let py = -R; py <= R; py += 0.5) for (let px = -R; px <= R; px += 0.5) {
         const r = Math.hypot(px + 0.25, py + 0.25);
         if (r > R) continue;
