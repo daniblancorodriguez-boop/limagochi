@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.58.0 · fondos de las salas en HD
+
+Con «Gráficos HD (beta)» las salas estrenan fondo (`docs/bg/hd/`, 288×216, hechos con `tools/build_bg_hd.py`): salón con papel de damasco, boiserie y suelo de tarima con vetas y nudos; cuarto con rayas y estrellitas, friso acanalado y tarima clara; cocina con cenefa, azulejos de metro y suelo de damero con relieve; estudio con friso verde y suelo manchado de pintura; jardín con arbustos, valla de madera con postes, césped con briznas y flores; playa con mar, espuma, arena mojada, ondulaciones, conchas y una estrella de mar. Los horizontes son los de los fondos clásicos, así que nada cambia de sitio. Los exteriores también tienen versión sin cielo para el atardecer y la noche. La carcasa Navidad mantiene sus fondos.
+
 ## v3.57.0 · 10 modelos de cuadro
 
 Los cuadros ya no son un dibujito de 16×12: cada uno se pinta en un lienzo de 48×36 (`docs/paintings.js`), siempre igual para la misma semilla. El modelo depende de la calidad: garabato · manchas · casita · colinas · atardecer · jardín de flores · el gran árbol · lago y montañas con reflejo · noche estrellada · obra maestra (retrato dorado de una lima). Con gráficos HD se ven en la galería (marco de madera, dorado desde calidad 78 y con joyas desde 95) y en el caballete, donde el cuadro va apareciendo mientras pinta. En el mercado, las miniaturas y los títulos usan los nuevos modelos en cualquier modo.

@@ -1987,11 +1987,19 @@ const BG = {};
   const im = new Image(); im.onload = () => { try { render(); } catch { /* aún sin partida */ } }; im.src = 'bg/' + n + '.png'; BG[n] = im;
 });
 LIMA.BG = BG;
+const BGH = {};                                                                 // versión HD (288×216, docs/bg/hd/, hecha con tools/build_bg_hd.py): se carga al activar los gráficos HD
+const bgImg = n => {
+  if (hdOn && !(BG[n] && /\/nav_/.test(BG[n].src))) {                         // (la carcasa Navidad pone sus propios fondos)
+    if (!BGH[n]) { const im = new Image(); im.onload = () => { try { render(); } catch { /* aún sin partida */ } }; im.src = 'bg/hd/' + n + '.png'; BGH[n] = im; }
+    if (BGH[n].complete && BGH[n].naturalWidth) return BGH[n];
+  }
+  return BG[n];
+};
 const bgOk = n => !!(BG[n] && BG[n].complete && BG[n].naturalWidth);
 /** Interior: la imagen (con el papel de la tienda por encima en salón y cuarto) y el tinte de atardecer/noche. */
 function bgIndoor(name, wall) {
   if (!bgOk(name)) return false;
-  g.drawImage(BG[name], 0, 0, W, H);
+  g.drawImage(bgImg(name), 0, 0, W, H);
   if (wall) drawWallpaper(true);
   const ph = cycleOn() ? L.world.phase() : 'day';
   if (ph === 'night') { g.fillStyle = 'rgba(14,22,70,.66)'; g.fillRect(0, 0, W, H); }
@@ -2003,8 +2011,8 @@ LIMA.bgIndoor = bgIndoor;
 function bgOutdoor(name, now) {
   if (!bgOk(name) || !bgOk(name + '_k')) return false;
   const ph = L.world.phase(), dusk = ph === 'dusk';
-  if (ph === 'day') g.drawImage(BG[name], 0, 0, W, H);
-  else { if (dusk) { P(0, 0, 96, 68, '#f6b27a'); P(0, 40, 96, 16, '#f59a7c'); P(0, 56, 96, 12, '#e87f7f'); gdisc(L.world.isDawn() ? 18 : 78, 26, 4, '#ffe08a'); } g.drawImage(BG[name + '_k'], 0, 0, W, H); }
+  if (ph === 'day') g.drawImage(bgImg(name), 0, 0, W, H);
+  else { if (dusk) { P(0, 0, 96, 68, '#f6b27a'); P(0, 40, 96, 16, '#f59a7c'); P(0, 56, 96, 12, '#e87f7f'); gdisc(L.world.isDawn() ? 18 : 78, 26, 4, '#ffe08a'); } g.drawImage(bgImg(name + '_k'), 0, 0, W, H); }
   if (ph !== 'night') {
     if (!dusk) gdisc(78, 9, 4, '#ffe45c');
     [[10, 7], [36, 4], [56, 10]].forEach(([x, y], i) => { const cx = Math.floor(x + now / 1500 * (1 + i * 0.3)) % 110 - 14; P(cx, y, 12, 2, '#fff'); P(cx + 2, y - 1, 7, 1, '#fff'); P(cx + 3, y + 2, 7, 1, '#e8f4ff'); });
