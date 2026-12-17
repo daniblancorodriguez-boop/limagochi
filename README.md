@@ -345,6 +345,11 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.78.0 · Lima Kart: superficies con distinto agarre
+- Cada pista tiene zonas pintadas en el asfalto: **charcos** (algo de lentitud y poco agarre), **barro** (muy lento), **arena** (lenta) y **hielo** (casi sin agarre: el kart sigue deslizando en la dirección antigua). Verde: charcos y barro; Costa: arena y charco; Noche: charcos y placas de hielo; Volcán: hielo y barro.
+- Modelo de agarre real: la velocidad del kart converge hacia donde apunta según la superficie, así que en hielo hay que anticipar las curvas. Los rivales también patinan (con algo más de agarre).
+- Salpicaduras de color por superficie, aviso en pantalla al pisarla y marcas de ruedas permanentes en la carrera sobre ellas.
+
 ## v3.77.0 · Lima Kart: Copa de 4 carreras
 - En la selección, **▼ (palanca abajo)** alterna *Carrera suelta* / *Copa: 4 pistas*. La Copa recorre Verde → Costa → Noche → Volcán con las vueltas elegidas.
 - Puntos por posición 10-8-6-5-4-3-2-1 acumulados entre los 8 corredores; tras cada carrera aparece la tabla de la Copa (puntos ganados y total).

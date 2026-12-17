@@ -32,19 +32,24 @@ RACERS.forEach(r => { const im = new Image(); im.onload = im.onerror = () => { s
 const TRACKS = [
   { id: 'verde', name: 'CIRCUITO VERDE', stars: 1, lvl: 'FÁCIL', w: 76, ai: [0.86, 0.96], skill: 0.68, aggr: 0.22, vmax: 98, off: 0.45,
     cp: [[512, 150], [780, 210], [900, 400], [850, 650], [650, 820], [400, 850], [190, 700], [130, 450], [250, 250]],
+    zones: [[.2, 'puddle', -.25], [.5, 'mud', .25], [.82, 'mud', -.2]],
     sky: ['#58b4ff', '#d4f2ff'], g: ['#4cb33d', '#43a636'], rd: '#777b84', hz: '#cfeedd', deco: 'tree', deco2: 'bush' },
   { id: 'costa', name: 'COSTA LIMA', stars: 2, lvl: 'MEDIO', w: 64, ai: [0.95, 1.02], skill: 0.9, aggr: 0.45, vmax: 98, off: 0.40,
     cp: [[200, 300], [500, 170], [820, 250], [900, 520], [700, 690], [790, 880], [420, 870], [240, 700], [330, 520], [130, 480]],
+    zones: [[.28, 'sand', .3], [.58, 'puddle', -.2], [.8, 'sand', -.3]],
     sky: ['#3a95ff', '#c8ecff'], g: ['#e9d08e', '#dfc47e'], rd: '#7a7d86', hz: '#cfe9f2', deco: 'palm', deco2: 'umbrella' },
   { id: 'noche', name: 'NOCHE LIMA', stars: 3, lvl: 'DIFÍCIL', w: 60, ai: [0.98, 1.05], skill: 0.95, aggr: 0.6, vmax: 98, off: 0.35,
     cp: [[130, 150], [430, 110], [740, 150], [900, 290], [800, 440], [580, 400], [520, 540], [740, 640], [900, 810], [640, 910], [380, 860], [400, 700], [190, 740], [90, 520], [230, 330]],
+    zones: [[.22, 'puddle', .2], [.46, 'ice', -.15], [.7, 'puddle', -.25], [.92, 'ice', .2]],
     sky: ['#04061a', '#1d2c66'], g: ['#17243d', '#141f36'], rd: '#2e3144', hz: '#16224a', deco: 'tower', deco2: 'tower' },
   { id: 'volcan', name: 'VOLCÁN LIMA', stars: 4, lvl: 'EXPERTO', w: 56, ai: [1.01, 1.09], skill: 1.0, aggr: 0.75, vmax: 98, off: 0.30,
     cp: [[140, 210], [430, 140], [570, 330], [760, 190], [930, 350], [860, 570], [650, 520], [610, 720], [950, 850], [860, 945], [700, 945], [540, 945], [380, 945], [220, 945], [110, 850], [330, 640], [110, 560]],
+    zones: [[.2, 'ice', -.1], [.46, 'mud', .3], [.84, 'ice', .15]],
     sky: ['#2a0b18', '#ff7a2e'], g: ['#3b2b2d', '#33262a'], rd: '#5a4f58', hz: '#d9702f', deco: 'rock', deco2: 'geyser' }
 ];
 
 /* ------------------------------------------------------------------ construcción de la pista ------------------------------------------------------------------ */
+const SURF = { puddle: { v: .86, g: 9, pt: 4, name: '¡CHARCO!', c: '#3d6f9a', sp: ['#9fd0f0', '#cfe9ff'] }, mud: { v: .6, g: 16, pt: 3, name: '¡BARRO!', c: '#5b3a1e', sp: ['#3a2412', '#7a5230'] }, sand: { v: .72, g: 12, pt: 5, name: '¡ARENA!', c: '#e0c274', sp: ['#f3e1a4', '#c9a85a'] }, ice: { v: 1, g: 1.5, pt: 6, name: '¡HIELO!', c: '#bfe9f7', sp: ['#ffffff', '#8fd0ee'] } };
 let TR = null;      // pista activa: puntos, textura, decoración y fondo
 function buildTrack(def) {
   seed = 11 + def.cp.length;
@@ -100,6 +105,19 @@ function buildTrack(def) {
     tx.fillStyle = '#e8501f'; for (let q = -1; q <= 1; q++) { tx.beginPath(); tx.moveTo(-8 + q * 0, -hw * .5 + 2); tx.lineTo(0, 0); tx.lineTo(-8, hw * .5 - 2); tx.lineTo(-4, hw * .5 - 2); tx.lineTo(4, 0); tx.lineTo(-4, -hw * .5 + 2); tx.fill(); break; }
     tx.fillRect(7, -hw * .5, 2, hw); tx.restore();
   }
+  const zones = [], taken = ramps.map(r => r.i).concat(pads.map(r => N * 0 + P.findIndex(q => q[0] === r.x && q[1] === r.y)), gap ? [gap.i, gap.i + 10] : [], [0]);
+  for (const [f, type, lat] of def.zones || []) {
+    const len = type === 'ice' ? 22 : 16; let b = Math.floor(N * f);
+    let found = false;
+    for (let tries = 0; tries < N / 3 && !found; tries++) { let ok = true; for (let j = 0; j <= len; j += 3) if (cv0[(b + j) % N] > .24) ok = false; for (const t of taken) { const d = ((b - t) % N + N) % N, d2 = Math.min(d, N - d); if (d2 < 14 + len / 2 || (d < 14 + len && d > 0) || (d > N - 14 - len / 2)) ok = false; } if (ok) found = true; else b = (b + 4) % N; }
+    if (!found) continue;
+    const z = { i: b, len, lat: lat * hw, wd: hw * (type === 'ice' ? .62 : .5), type }, S0 = SURF[type]; zones.push(z); taken.push(b);
+    const LL = (j, sdd) => { const a = ang[j % N]; return [P[j % N][0] - Math.sin(a) * sdd, P[j % N][1] + Math.cos(a) * sdd]; };
+    const prof = j => Math.pow(Math.sin(Math.PI * (j - b) / len), .5);
+    tx.beginPath(); for (let j = b; j <= b + len; j++) { const q = LL(j, z.lat - z.wd * prof(j)); j === b ? tx.moveTo(q[0], q[1]) : tx.lineTo(q[0], q[1]); } for (let j = b + len; j >= b; j--) { const q = LL(j, z.lat + z.wd * prof(j)); tx.lineTo(q[0], q[1]); } tx.closePath();
+    tx.fillStyle = def.id === 'noche' && type === 'puddle' ? '#22406a' : S0.c; tx.fill(); tx.save(); tx.clip();
+    for (let q = 0; q < 220; q++) { tx.fillStyle = S0.sp[q % 2]; const p2 = LL(b + (rnd() * len | 0), z.lat + (rnd() - .5) * z.wd * 2); tx.fillRect(p2[0], p2[1], type === 'puddle' ? 3 : 2, type === 'puddle' ? 1 : 2); } tx.restore();
+  }
   const lamps = [];
   if (def.id === 'noche') for (let i = 4, q = 0; i < N; i += 8, q++) { const sd = q % 2 ? 1 : -1, off = hw + rum + 7, lx = P[i][0] - Math.sin(ang[i]) * off * sd, ly = P[i][1] + Math.cos(ang[i]) * off * sd, px = P[i][0] - Math.sin(ang[i]) * hw * .35 * sd, py = P[i][1] + Math.cos(ang[i]) * hw * .35 * sd;
     lamps.push({ t: 'lamp', x: lx, y: ly, ph: q });
@@ -134,7 +152,7 @@ function buildTrack(def) {
     signs.push({ t: 'sign', dir, x: P[k][0] - Math.sin(ang[k]) * off * sd, y: P[k][1] + Math.cos(ang[k]) * off * sd }); lastS = i;
   }
   const layers = backdrop(def);
-  return { def, P, N, ang, tex, deco: deco.concat(stands, signs, lamps), boxes, curv, ramps, pads, gap, hw, rum, L: N * SP, layers, fog: hex(def.hz) };
+  return { zones, def, P, N, ang, tex, deco: deco.concat(stands, signs, lamps), boxes, curv, ramps, pads, gap, hw, rum, L: N * SP, layers, fog: hex(def.hz) };
 }
 function backdrop(def) {
   const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = HOR; return c; };
@@ -299,9 +317,15 @@ function endDrift(k) {
   const L = k.drL || 0, d = k.dr; k.dr = 0; k.drT = 0; k.drL = 0;
   if (L > 0) { k.boost = Math.max(k.boost, DBOOST[L]); k.v = Math.max(k.v, k.vmax * (1.05 + .05 * L)); k.h += d * .04 * L; if (k === S.me) { SFX.boost(); toast(['', '¡MINI TURBO!', '¡TURBO!', '¡SUPER TURBO!'][L], .9); } }
 }
+function surfaceOf(k) {
+  if (k.air > 0 || !TR.zones) return null; const N = TR.N;
+  for (const z of TR.zones) { const d = ((k.idx - z.i) % N + N) % N; if (d <= z.len && Math.abs((k.lat || 0) - z.lat) < z.wd * Math.pow(Math.sin(Math.PI * d / z.len), .5)) return SURF[z.type]; }
+  return null;
+}
 function stepKart(k, dt, c) {
   const road = k.air > 0 || Math.abs(k.lat || 0) <= TR.hw + TR.rum;
-  let vmax = k.vmax * (road ? 1 : TR.def.off) * (k.boost > 0 ? 1.45 : 1);
+  const sf = surfaceOf(k); if (sf !== k.surf) { k.surf = sf; if (sf && k === S.me) { toast(sf.name, .9); SFX.ok(); } }
+  let vmax = k.vmax * (road ? 1 : TR.def.off) * (k.boost > 0 ? 1.45 : 1) * (sf && !(k.boost > 0 && sf.v >= 1) ? sf.v : 1);
   if (k.spin > 0) { k.spin -= dt; vmax *= .25; c = { steer: 0, accel: false, brake: true }; }
   if (k.slow > 0) { k.slow -= dt; vmax *= .62; }
   if (k.slide > 0) { k.slide -= dt; c = { steer: k.slideDir * (.55 + .35 * Math.sin(S.clock * 9)), accel: c.accel, brake: false, drift: false }; }
@@ -327,12 +351,12 @@ function stepKart(k, dt, c) {
   const tr = steer * 2.2 * clamp(k.v / 55, -.5, 1) * (1 - .22 * Math.abs(k.v) / (k.vmax * 1.2)) * (inAir ? .3 : 1);
   k.h += tr * dt; k.tilt += (steer - k.tilt) * Math.min(1, dt * 10);
   if (!k.ai && road && !k.dr && Math.abs(c.steer) > .1 && k.v > 20) k.h += angDiff(TR.ang[k.idx], k.h) * .55 * dt * Math.abs(c.steer);   // ayuda de giro en curva
-  k.x += Math.cos(k.h) * k.v * dt; k.y += Math.sin(k.h) * k.v * dt;
+  { const gr = sf && k.spin <= 0 ? sf.g * (k.ai ? 1.5 : 1) : 90, a = (k.gr = gr, Math.min(1, dt * gr)), wx = Math.cos(k.h) * k.v, wy = Math.sin(k.h) * k.v; if (k.vx == null) { k.vx = wx; k.vy = wy; } k.vx += (wx - k.vx) * a; k.vy += (wy - k.vy) * a; k.x += k.vx * dt; k.y += k.vy * dt; }
   if (k.x < 6 || k.y < 6 || k.x > TS - 6 || k.y > TS - 6) { k.x = clamp(k.x, 6, TS - 6); k.y = clamp(k.y, 6, TS - 6); k.v *= .9; }
   for (const d of TR.deco) { const r = (d.t === 'stand' ? 24 : d.t === 'rock' ? 8 : d.t === 'sign' ? 3 : d.t === 'screen' ? 14 : d.t === 'bush' ? 2 : 5) + 5, dx = k.x - d.x, dy = k.y - d.y, dd = Math.hypot(dx, dy); if (dd < r && dd > .01) { k.x = d.x + dx / dd * r; k.y = d.y + dy / dd * r; k.v *= .6; } }   // los árboles, rocas y gradas no se atraviesan
   // marcas de neumáticos: derrape o giro cerrado a gran velocidad
   k.skid = (!inAir && road && (k.dr || (Math.abs(steer) > .85 && k.v > 72)) && k.spin <= 0) ? 1 : 0;
-  if (k.skid) for (const sd of [-1, 1]) {
+  if (k.skid || (sf && k.v > 25)) for (const sd of [-1, 1]) {
     const px = k.x - Math.cos(k.h) * 5 - Math.sin(k.h) * 3.6 * sd, py = k.y - Math.sin(k.h) * 5 + Math.cos(k.h) * 3.6 * sd;
     for (let q = 0; q < 2; q++) { const xx = (px + q) | 0, yy = (py) | 0; if (xx > 0 && yy > 0 && xx < TS && yy < TS) { const c = TR.tex[yy * TS + xx]; TR.tex[yy * TS + xx] = 0xff000000 | ((((c >> 16) & 255) * .42) << 16) | ((((c >> 8) & 255) * .42) << 8) | ((c & 255) * .42); } }
   }
@@ -343,7 +367,7 @@ function stepKart(k, dt, c) {
   locate(k);
 }
 function fallLava(k) {
-  const j = (TR.gap.i - 6 + TR.N) % TR.N; k.x = TR.P[j][0]; k.y = TR.P[j][1]; k.h = TR.ang[j]; k.idx = j; k.v = 12; k.boost = 0; k.dr = 0; k.drL = 0; k.spin = 1.3; k.falls = (k.falls || 0) + 1;
+  const j = (TR.gap.i - 6 + TR.N) % TR.N; k.x = TR.P[j][0]; k.y = TR.P[j][1]; k.h = TR.ang[j]; k.idx = j; k.vx = null; k.v = 12; k.boost = 0; k.dr = 0; k.drL = 0; k.spin = 1.3; k.falls = (k.falls || 0) + 1;
   if (k === S.me) { SFX.hit(); toast('¡A LA LAVA!', 1.4); }
 }
 function aiControl(k, dt) {
@@ -396,7 +420,8 @@ function collide() {
 
 /* ------------------------------------------------------------------ bucle de la carrera ------------------------------------------------------------------ */
 function mySfx(dt) {      // humo y escape del coche del jugador, en pantalla (su coche va fijo abajo)
-  const s = S, k = s.me, q = s.sfx || (s.sfx = []), D = 17 * 3.3;
+  const s = S, k = s.me, q = s.sfx || (s.sfx = []), D = 22 * 3.3;
+  if (k.surf && k.v > 25 && k.air <= 0) for (const sd of [-1, 1]) if (rnd() < .7) q.push({ dx: sd * D * .3, dy: -4, vx: sd * (14 + rnd() * 20), vy: -10 - rnd() * 16, t: 0, max: .4 + rnd() * .3, r: 2.4, ty: k.surf.pt });
   if (k.skid && k.air <= 0) for (const sd of [-1, 1]) if (rnd() < .8) q.push({ dx: sd * D * .33, dy: -5, vx: sd * (10 + rnd() * 16), vy: -4 - rnd() * 8, t: 0, max: .5 + rnd() * .3, r: 4, ty: 0 });
   if (k.v > 8 && !k.fin) { k.exT = (k.exT || 0) - dt; if (k.exT <= 0) { k.exT = k.boost > 0 ? .02 : .08; for (const sd of [-1, 1]) {
     if (k.boost > 0) q.push({ dx: sd * D * .13, dy: -D * .36, vx: sd * 6, vy: 30, t: 0, max: .2, r: 4, ty: 2 });
@@ -404,15 +429,17 @@ function mySfx(dt) {      // humo y escape del coche del jugador, en pantalla (s
   for (const f of q) { f.t += dt; f.dx += f.vx * dt; f.dy += f.vy * dt; }
   s.sfx = q.filter(f => f.t < f.max);
 }
+const PCOL = { 3: '110,75,40', 4: '190,225,255', 5: '230,205,130', 6: '235,250,255' };
 function drawSfx(x, yb) {
   for (const f of S.sfx || []) { const q = f.t / f.max, a = 1 - q, r = f.ty === 2 ? f.r * (1.1 - q * .5) : f.r * (1 + q * 2.6);
-    ctx.fillStyle = f.ty === 2 ? (q < .5 ? 'rgba(255,230,120,' + a + ')' : 'rgba(255,120,30,' + a + ')') : f.ty === 1 ? 'rgba(70,70,76,' + a * .75 + ')' : 'rgba(235,235,240,' + a * .75 + ')'; ctx.beginPath(); ctx.arc(x + f.dx, yb + f.dy, r, 0, 7); ctx.fill(); }
+    ctx.fillStyle = f.ty === 2 ? (q < .5 ? 'rgba(255,230,120,' + a + ')' : 'rgba(255,120,30,' + a + ')') : f.ty === 1 ? 'rgba(70,70,76,' + a * .75 + ')' : f.ty >= 3 ? 'rgba(' + PCOL[f.ty] + ',' + a * .9 + ')' : 'rgba(235,235,240,' + a * .75 + ')'; ctx.beginPath(); ctx.arc(x + f.dx, yb + f.dy, r, 0, 7); ctx.fill(); }
 }
 function fxStep(dt) {
   const s = S, fx = s.fx || (s.fx = []);
   for (const k of s.karts) {
     const c = Math.cos(k.h), n = Math.sin(k.h), ground = k.air <= 0;
     if (k === s.me) { mySfx(dt); continue; }
+    if (k.surf && ground && k.v > 25) for (const sd of [-1, 1]) if (rnd() < .5) fx.push({ x: k.x - c * 5 - n * 4.2 * sd, y: k.y - n * 5 + c * 4.2 * sd, z: .5, vx: -c * 8 + (rnd() - .5) * 14, vy: -n * 8 + (rnd() - .5) * 14, vz: 9 + rnd() * 7, t: 0, max: .5 + rnd() * .3, r: 1.6, ty: k.surf.pt });
     if (k.skid && ground) for (const sd of [-1, 1]) if (rnd() < .7) fx.push({ x: k.x - c * 5 - n * 4.2 * sd, y: k.y - n * 5 + c * 4.2 * sd, z: .5, vx: -c * 6 + (rnd() - .5) * 8, vy: -n * 6 + (rnd() - .5) * 8, vz: 7 + rnd() * 5, t: 0, max: .55 + rnd() * .35, r: 1.6, ty: 0 });
     if (k.v > 8 && !k.fin) {
       k.exT = (k.exT || 0) - dt;
@@ -525,7 +552,7 @@ function drawRace() {
   for (const d of TR.deco) { const p = proj(d.x, d.y, cm); if (p) list.push({ p, f: () => drawDeco(d, p.x, p.y, p.s * 1.0) }); }
   for (const b of TR.boxes) if (b.on) { const p = proj(b.x, b.y, cm); if (p) list.push({ p, f: () => drawBox(p.x, p.y, p.s * 1.3) }); }
   for (const it of s.items) { const p = proj(it.x, it.y, cm); if (!p) continue; list.push({ p, f: () => { const u = p.s; if (it.t === 'oil') { ctx.fillStyle = '#15121c'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 1.5 * u, 11 * u, 3.6 * u, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#5b4a8a'; ctx.beginPath(); ctx.ellipse(p.x - 3 * u, p.y - 2 * u, 4 * u, 1.2 * u, 0, 0, 7); ctx.fill(); } else if (it.t === 'banana') { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 4 * u, 6 * u, 3.5 * u, .3, 0, 7); ctx.fill(); R(p.x - u, p.y - 9 * u, 2 * u, 4 * u, '#a87a1b'); } else { ctx.fillStyle = it.t === 'bolt' ? '#a8662b' : '#2fc24a'; ctx.beginPath(); ctx.arc(p.x, p.y - 5 * u, 5 * u, 0, 7); ctx.fill(); R(p.x - 4 * u, p.y - 6 * u, 8 * u, 2 * u, it.t === 'bolt' ? '#f3d9a0' : '#fff'); } } }); }
-  for (const f of s.fx || []) { const p = proj(f.x, f.y, cm); if (p) list.push({ p, f: () => { const q = f.t / f.max, r = f.r * p.s * (f.ty === 2 ? 1.2 - q * .8 : 1 + q * 3), a = 1 - q; ctx.fillStyle = f.ty === 2 ? (q < .5 ? 'rgba(255,230,120,' + a + ')' : 'rgba(255,120,30,' + a + ')') : f.ty === 1 ? 'rgba(70,70,76,' + a * .7 + ')' : 'rgba(235,235,240,' + a * .75 + ')'; ctx.beginPath(); ctx.arc(p.x, p.y - f.z * p.s, Math.max(.6, r), 0, 7); ctx.fill(); } }); }
+  for (const f of s.fx || []) { const p = proj(f.x, f.y, cm); if (p) list.push({ p, f: () => { const q = f.t / f.max, r = f.r * p.s * (f.ty === 2 ? 1.2 - q * .8 : 1 + q * 3), a = 1 - q; ctx.fillStyle = f.ty === 2 ? (q < .5 ? 'rgba(255,230,120,' + a + ')' : 'rgba(255,120,30,' + a + ')') : f.ty === 1 ? 'rgba(70,70,76,' + a * .7 + ')' : f.ty >= 3 ? 'rgba(' + PCOL[f.ty] + ',' + a * .9 + ')' : 'rgba(235,235,240,' + a * .75 + ')'; ctx.beginPath(); ctx.arc(p.x, p.y - f.z * p.s, Math.max(.6, r), 0, 7); ctx.fill(); } }); }
   for (const k of s.karts) { if (k === me) continue; const p = proj(k.x, k.y, cm); if (p) list.push({ p, f: () => limaKart(p.x, p.y, p.s, k, (k.spin > 0 ? k.spin * 14 : 0) + (k.slide > 0 ? Math.sin(S.clock * 14) * .5 : 0), k.boost > 0, k.tilt, angDiff(k.h, Math.atan2(k.y - cm.y, k.x - cm.x))) }); }
   list.sort((a, b) => b.p.zc - a.p.zc).forEach(o => o.f());
   const off = clamp(angDiff(me.h, cm.h) * 70, -26, 26);
