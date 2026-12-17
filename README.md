@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.81.0 · Lima Kart: fondos con detalle, gradas longitudinales y parrilla marcada
+- **Gradas longitudinales**: ahora corren a lo largo de la recta de salida, a ambos lados, como tramos en perspectiva con escalones, cornisa de color y valla publicitaria baja. Los espectadores son **limas** (las mismas de los corredores) animando y saltando; las gradas se omiten si no caben en una curva y son sólidas (valla de choque).
+- **Parrilla**: las 8 plazas de salida están marcadas en el asfalto (escuadras blancas) y se han movido cajas y turbos para que no caigan encima.
+- **Fondos rehechos** (capas con paralaje de 480 px sin cortes de enlace): Verde con castillo, molino, colinas con árboles y setos; Costa con mar, veleros, faro, islas, palmeras y casitas; Noche con luna, noria, rascacielos con neones y farolas; Volcán con gran volcán humeante con coladas de lava, cordillera con luz de lava, basaltos y cristales.
+- Se corrigió el salto del fondo al girar pasando por el rumbo 0.
+
 ## v3.80.0 · Lima Kart: pistas más anchas, posiciones y aviso de curva
 - Pistas ~14 % más anchas (Verde 86, Costa 74, Noche 70, Volcán 66).
 - Gradas y pantallas ya no invaden el asfalto: se apartan o se omiten si no caben (arreglo de Noche Lima).
