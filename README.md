@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.80.0 · Lima Kart: pistas más anchas, posiciones y aviso de curva
+- Pistas ~14 % más anchas (Verde 86, Costa 74, Noche 70, Volcán 66).
+- Gradas y pantallas ya no invaden el asfalto: se apartan o se omiten si no caben (arreglo de Noche Lima).
+- Número de posición sobre cada rival cercano.
+- Aviso de curva en el HUD (cartel naranja con flecha izquierda/derecha) cuando se acerca una curva pronunciada.
+
 ## v3.79.0 · Lima Kart: cámara de repetición
 - Durante la carrera se graba (20 fotogramas/s) la posición y estado de los 8 karts y se anotan las jugadas del jugador con una puntuación: adelantamientos, trucos en el aire, derrapes perfectos, gran salto de lava, impactos de objeto, rayo, golpes recibidos y la meta (victoria vale más).
 - Al acabar, antes de los resultados, se reproduce la **mejor jugada** (~6 s): cámara persecución amplia → cámara de pista fija que sigue al kart → persecución cercana, con cámara lenta alrededor del momento clave, barras de cine, indicador REPETICIÓN y rótulo de la jugada. ✕ para saltarla (hay que soltar el botón primero).

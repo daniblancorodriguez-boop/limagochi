@@ -30,19 +30,19 @@ RACERS.forEach(r => { const im = new Image(); im.onload = im.onerror = () => { s
 
 /* ------------------------------------------------------------------ pistas ------------------------------------------------------------------ */
 const TRACKS = [
-  { id: 'verde', name: 'CIRCUITO VERDE', stars: 1, lvl: 'FÁCIL', w: 76, ai: [0.86, 0.96], skill: 0.68, aggr: 0.22, vmax: 98, off: 0.45,
+  { id: 'verde', name: 'CIRCUITO VERDE', stars: 1, lvl: 'FÁCIL', w: 86, ai: [0.86, 0.96], skill: 0.68, aggr: 0.22, vmax: 98, off: 0.45,
     cp: [[512, 150], [780, 210], [900, 400], [850, 650], [650, 820], [400, 850], [190, 700], [130, 450], [250, 250]],
     zones: [[.2, 'puddle', -.25], [.5, 'mud', .25], [.82, 'mud', -.2]],
     sky: ['#58b4ff', '#d4f2ff'], g: ['#4cb33d', '#43a636'], rd: '#777b84', hz: '#cfeedd', deco: 'tree', deco2: 'bush' },
-  { id: 'costa', name: 'COSTA LIMA', stars: 2, lvl: 'MEDIO', w: 64, ai: [0.95, 1.02], skill: 0.9, aggr: 0.45, vmax: 98, off: 0.40,
+  { id: 'costa', name: 'COSTA LIMA', stars: 2, lvl: 'MEDIO', w: 74, ai: [0.95, 1.02], skill: 0.9, aggr: 0.45, vmax: 98, off: 0.40,
     cp: [[200, 300], [500, 170], [820, 250], [900, 520], [700, 690], [790, 880], [420, 870], [240, 700], [330, 520], [130, 480]],
     zones: [[.28, 'sand', .3], [.58, 'puddle', -.2], [.8, 'sand', -.3]],
     sky: ['#3a95ff', '#c8ecff'], g: ['#e9d08e', '#dfc47e'], rd: '#7a7d86', hz: '#cfe9f2', deco: 'palm', deco2: 'umbrella' },
-  { id: 'noche', name: 'NOCHE LIMA', stars: 3, lvl: 'DIFÍCIL', w: 60, ai: [0.98, 1.05], skill: 0.95, aggr: 0.6, vmax: 98, off: 0.35,
+  { id: 'noche', name: 'NOCHE LIMA', stars: 3, lvl: 'DIFÍCIL', w: 70, ai: [0.98, 1.05], skill: 0.95, aggr: 0.6, vmax: 98, off: 0.35,
     cp: [[130, 150], [430, 110], [740, 150], [900, 290], [800, 440], [580, 400], [520, 540], [740, 640], [900, 810], [640, 910], [380, 860], [400, 700], [190, 740], [90, 520], [230, 330]],
     zones: [[.22, 'puddle', .2], [.46, 'ice', -.15], [.7, 'puddle', -.25], [.92, 'ice', .2]],
     sky: ['#04061a', '#1d2c66'], g: ['#17243d', '#141f36'], rd: '#2e3144', hz: '#16224a', deco: 'tower', deco2: 'tower' },
-  { id: 'volcan', name: 'VOLCÁN LIMA', stars: 4, lvl: 'EXPERTO', w: 56, ai: [1.01, 1.09], skill: 1.0, aggr: 0.75, vmax: 98, off: 0.30,
+  { id: 'volcan', name: 'VOLCÁN LIMA', stars: 4, lvl: 'EXPERTO', w: 66, ai: [1.01, 1.09], skill: 1.0, aggr: 0.75, vmax: 98, off: 0.30,
     cp: [[140, 210], [430, 140], [570, 330], [760, 190], [930, 350], [860, 570], [650, 520], [610, 720], [950, 850], [860, 945], [700, 945], [540, 945], [380, 945], [220, 945], [110, 850], [330, 640], [110, 560]],
     zones: [[.2, 'ice', -.1], [.46, 'mud', .3], [.84, 'ice', .15]],
     sky: ['#2a0b18', '#ff7a2e'], g: ['#3b2b2d', '#33262a'], rd: '#5a4f58', hz: '#d9702f', deco: 'rock', deco2: 'geyser' }
@@ -136,8 +136,9 @@ function buildTrack(def) {
   }
   const stands = [];                                // gradas en la recta de salida
   for (let i = -10; i <= 10; i += 5) for (const sd of [-1, 1]) {
-    const k = (i + N) % N, off = hw + rum + 34, x = P[k][0] - Math.sin(ang[k]) * off * sd, y = P[k][1] + Math.cos(ang[k]) * off * sd;
-    stands.push({ t: 'stand', x, y, col: ['#e63946', '#4da3ff', '#ffd23f'][(i / 5 + 4) % 3 | 0] });
+    const k = (i + N) % N; let x = 0, y = 0, okS = false;
+    for (let ex = 0; ex <= 90 && !okS; ex += 15) { const off = hw + rum + 34 + ex; x = P[k][0] - Math.sin(ang[k]) * off * sd; y = P[k][1] + Math.cos(ang[k]) * off * sd; okS = x > 40 && y > 40 && x < TS - 40 && y < TS - 40 && far(x, y, 32); }
+    if (okS) stands.push({ t: 'stand', x, y, col: ['#e63946', '#4da3ff', '#ffd23f'][(i / 5 + 4) % 3 | 0] });
   }
   // cajas de objetos
   const boxes = []; for (const f of [0.16, 0.42, 0.68, 0.9]) for (const l of [-.5, 0, .5]) { const k = Math.floor(N * f); boxes.push({ x: P[k][0] - Math.sin(ang[k]) * l * hw, y: P[k][1] + Math.cos(ang[k]) * l * hw, on: 1, t: 0 }); }
@@ -146,7 +147,7 @@ function buildTrack(def) {
   // fondo con paralaje, dibujado una vez
   const signs = []; let lastS = -99;
   if (gap) { const k = (gap.i - 12 + N) % N; for (const sd of [-1, 1]) signs.push({ t: 'sign', dir: 0, x: P[k][0] - Math.sin(ang[k]) * (hw + rum + 10) * sd, y: P[k][1] + Math.cos(ang[k]) * (hw + rum + 10) * sd }); }
-  for (const i of [-18, 18]) { const k = (i + N) % N, sd = i < 0 ? 1 : -1, off = hw + rum + 52; signs.push({ t: 'screen', x: P[k][0] - Math.sin(ang[k]) * off * sd, y: P[k][1] + Math.cos(ang[k]) * off * sd }); }
+  for (const i of [-18, 18]) { const k = (i + N) % N, sd = i < 0 ? 1 : -1; for (let ex = 0; ex <= 90; ex += 15) { const off = hw + rum + 52 + ex, x = P[k][0] - Math.sin(ang[k]) * off * sd, y = P[k][1] + Math.cos(ang[k]) * off * sd; if (x > 40 && y > 40 && x < TS - 40 && y < TS - 40 && far(x, y, 40)) { signs.push({ t: 'screen', x, y }); break; } } }
   for (let i = 0; i < N; i++) if (curv[i] > .3 && i - lastS > 28 && (i < 14 || i > 8)) {
     const dir = Math.sign(angDiff(ang[(i + 10) % N], ang[i])) || 1, k = (i - 16 + N) % N, sd = -dir, off = hw + rum + 12;
     signs.push({ t: 'sign', dir, x: P[k][0] - Math.sin(ang[k]) * off * sd, y: P[k][1] + Math.cos(ang[k]) * off * sd }); lastS = i;
@@ -556,7 +557,7 @@ function drawRace() {
   for (const b of TR.boxes) if (b.on) { const p = proj(b.x, b.y, cm); if (p) list.push({ p, f: () => drawBox(p.x, p.y, p.s * 1.3) }); }
   for (const it of s.items) { const p = proj(it.x, it.y, cm); if (!p) continue; list.push({ p, f: () => { const u = p.s; if (it.t === 'oil') { ctx.fillStyle = '#15121c'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 1.5 * u, 11 * u, 3.6 * u, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#5b4a8a'; ctx.beginPath(); ctx.ellipse(p.x - 3 * u, p.y - 2 * u, 4 * u, 1.2 * u, 0, 0, 7); ctx.fill(); } else if (it.t === 'banana') { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 4 * u, 6 * u, 3.5 * u, .3, 0, 7); ctx.fill(); R(p.x - u, p.y - 9 * u, 2 * u, 4 * u, '#a87a1b'); } else { ctx.fillStyle = it.t === 'bolt' ? '#a8662b' : '#2fc24a'; ctx.beginPath(); ctx.arc(p.x, p.y - 5 * u, 5 * u, 0, 7); ctx.fill(); R(p.x - 4 * u, p.y - 6 * u, 8 * u, 2 * u, it.t === 'bolt' ? '#f3d9a0' : '#fff'); } } }); }
   for (const f of s.fx || []) { const p = proj(f.x, f.y, cm); if (p) list.push({ p, f: () => { const q = f.t / f.max, r = f.r * p.s * (f.ty === 2 ? 1.2 - q * .8 : 1 + q * 3), a = 1 - q; ctx.fillStyle = f.ty === 2 ? (q < .5 ? 'rgba(255,230,120,' + a + ')' : 'rgba(255,120,30,' + a + ')') : f.ty === 1 ? 'rgba(70,70,76,' + a * .7 + ')' : f.ty >= 3 ? 'rgba(' + PCOL[f.ty] + ',' + a * .9 + ')' : 'rgba(235,235,240,' + a * .75 + ')'; ctx.beginPath(); ctx.arc(p.x, p.y - f.z * p.s, Math.max(.6, r), 0, 7); ctx.fill(); } }); }
-  for (const k of s.karts) { if (k === me) continue; const p = proj(k.x, k.y, cm); if (p) list.push({ p, f: () => limaKart(p.x, p.y, p.s, k, (k.spin > 0 ? k.spin * 14 : 0) + (k.slide > 0 ? Math.sin(S.clock * 14) * .5 : 0), k.boost > 0, k.tilt, angDiff(k.h, Math.atan2(k.y - cm.y, k.x - cm.x))) }); }
+  for (const k of s.karts) { if (k === me) continue; const p = proj(k.x, k.y, cm); if (p) list.push({ p, f: () => { limaKart(p.x, p.y, p.s, k, (k.spin > 0 ? k.spin * 14 : 0) + (k.slide > 0 ? Math.sin(S.clock * 14) * .5 : 0), k.boost > 0, k.tilt, angDiff(k.h, Math.atan2(k.y - cm.y, k.x - cm.x))); if (p.zc < 230 && p.s > .45) { const yy = p.y - 22 * p.s * (k.air > 0 ? 1.3 : 1) - 6; T(String(k.rank), p.x, yy, '#7ff3ff', Math.max(7, Math.min(13, 8 + p.s * 2)), 'center', '#08323a'); } } }); }
   list.sort((a, b) => b.p.zc - a.p.zc).forEach(o => o.f());
   const off = clamp(angDiff(me.h, cm.h) * 70, -26, 26);
   limaKart(W / 2 + off, H - 6, 3.3, me, (me.spin > 0 ? me.spin * 14 : 0) + (me.slide > 0 ? Math.sin(S.clock * 14) * .5 : 0), me.boost > 0, me.tilt, angDiff(me.h, cm.h) * 1.3 + (me.dr || 0) * .42 + me.tilt * .12);
@@ -569,6 +570,11 @@ function hud() {
   const s = S, me = s.me, ord = rankOf();
   R(0, 0, W, 14, '#0006');
   T('VUELTA ' + clamp(me.lap, 1, s.laps) + '/' + s.laps, 40, 11, '#ffb84a', 8, 'left', '#7a1f10'); T(fmt(Math.max(0, s.t > 0 ? s.clock - 3 : 0)), W - 4, 11, '#ffd23f', 8, 'right', '#7a1f10');
+  { const N = TR.N, i0 = me.idx, look = 28; let best = 0, bd = 0; for (let j = 6; j <= look; j += 2) { const d = angDiff(TR.ang[(i0 + j + 8) % N], TR.ang[(i0 + j) % N]); if (Math.abs(d) > Math.abs(best)) { best = d; bd = j; } }
+    const tot = angDiff(TR.ang[(i0 + look) % N], TR.ang[i0 % N]);
+    if (Math.abs(tot) > .55 && me.air <= 0) { const dir = Math.sign(tot), pul = 1 + .08 * Math.sin(s.clock * 10), x0 = W / 2, y0 = 52, z = 11 * pul; R(x0 - z, y0 - z, z * 2, z * 2, '#ffc21a'); R(x0 - z + 1.5, y0 - z + 1.5, z * 2 - 3, z * 2 - 3, '#e8501f');
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x0 - dir * z * .55, y0 + z * .55); ctx.lineTo(x0 - dir * z * .55, y0 - z * .15); ctx.quadraticCurveTo(x0 - dir * z * .55, y0 - z * .6, x0 + dir * z * .1, y0 - z * .6); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x0 + dir * z * .6, y0 - z * .6); ctx.lineTo(x0 + dir * z * .05, y0 - z * .95); ctx.lineTo(x0 + dir * z * .05, y0 - z * .25); ctx.closePath(); ctx.fill(); } }
   const bx = 104; R(bx, 3, 30, 24, '#fff'); R(bx + 2, 5, 26, 20, '#111'); if (me.item) T(ITEMS[me.item], bx + 15, 21, '#fff', 14, 'center', 'transparent');
   // retratos (los 4 primeros; el jugador resaltado)
   ord.slice(0, 4).forEach((k, i) => { const y = 18 + i * 22; R(2, y, 22, 22, k === me ? '#f28c28' : '#f4f4f4'); R(4, y + 2, 18, 18, '#2a2230'); const im = SHEETS[k.r.sheet]; if (im && im.naturalWidth) ctx.drawImage(im, 0, 0, 64, 64, 2, y - 1, 24, 24); });
