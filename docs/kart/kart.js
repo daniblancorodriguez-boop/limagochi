@@ -259,21 +259,26 @@ function backdrop(def) {
 }
 
 /* ------------------------------------------------------------------ suelo en modo 7 ------------------------------------------------------------------ */
-const floorImg = ctx.createImageData(W, FH), floor32 = new Uint32Array(floorImg.data.buffer);
-const rowZ = [], rowFog = []; for (let sy = 0; sy < FH; sy++) { const z = HC * F / (sy + 1); rowZ.push(z); rowFog.push(clamp((z - 260) / 380, 0, 1)); }
+/* resolución interna: el juego se dibuja en coordenadas lógicas 240×185 pero el lienzo tiene SS veces más píxeles (el suelo se calcula a resolución completa) */
+let SS = 2, floorImg, floor32, rowZ = [], rowFog = [];
+function setRes(n) {
+  SS = n; cv.width = W * SS; cv.height = H * SS; ctx.imageSmoothingEnabled = false;
+  floorImg = ctx.createImageData(W * SS, FH * SS); floor32 = new Uint32Array(floorImg.data.buffer); rowZ = []; rowFog = [];
+  for (let sy = 0; sy < FH * SS; sy++) { const z = HC * F * SS / (sy + .5 + SS * .5); rowZ.push(z); rowFog.push(clamp((z - 260) / 380, 0, 1)); }
+}
 function drawFloor(cx, cy, ch) {
   const fx = Math.cos(ch), fy = Math.sin(ch), rx = -fy, ry = fx, tex = TR.tex, fg = TR.fog, oob = 0xff000000 | (fg[2] << 16) | (fg[1] << 8) | fg[0];
-  let i = 0;
-  for (let sy = 0; sy < FH; sy++) {
-    const z = rowZ[sy], k = z / F, fog = rowFog[sy], dx = rx * k, dy = ry * k;
+  let i = 0; const WS = W * SS, FHS = FH * SS;
+  for (let sy = 0; sy < FHS; sy++) {
+    const z = rowZ[sy], k = z / F, fog = rowFog[sy], dx = rx * k / SS, dy = ry * k / SS;
     let wx = cx + fx * z - rx * (W / 2) * k, wy = cy + fy * z - ry * (W / 2) * k;
-    for (let sx = 0; sx < W; sx++, wx += dx, wy += dy) {
+    for (let sx = 0; sx < WS; sx++, wx += dx, wy += dy) {
       const tx = wx | 0, ty = wy | 0; let c = ((tx >>> 0) < TS && (ty >>> 0) < TS) ? tex[ty * TS + tx] : oob;
       if (fog > 0) { const r = (c & 255) + (fg[0] - (c & 255)) * fog, g = ((c >> 8) & 255) + (fg[1] - ((c >> 8) & 255)) * fog, b = ((c >> 16) & 255) + (fg[2] - ((c >> 16) & 255)) * fog; c = 0xff000000 | (b << 16) | (g << 8) | r; }
       floor32[i++] = c;
     }
   }
-  ctx.putImageData(floorImg, 0, HOR);
+  ctx.putImageData(floorImg, 0, HOR * SS);
 }
 
 /* ------------------------------------------------------------------ sonido ------------------------------------------------------------------ */
@@ -308,6 +313,8 @@ function layout() {
   if (rot) { v.style.width = LW + 'px'; v.style.height = LH + 'px'; v.style.transformOrigin = '0 0'; v.style.transform = 'translateX(' + innerWidth + 'px) rotate(90deg)'; }
   else { v.style.width = '100%'; v.style.height = '100%'; v.style.transform = 'none'; }
   const sc = Math.min(LW / 240, LH / 185), cw = 240 * sc, ch = 185 * sc, cx = (LW - cw) / 2, cy = (LH - ch) / 2;
+  const want = clamp(Math.ceil(cw * (devicePixelRatio || 1) / 240 / 1.7), 2, Q.get('ss') ? 4 : 3), cap = layout.cap || 3;
+  if (Math.min(want, cap) !== SS) setRes(Math.min(want, cap));
   Object.assign(cv.style, { width: cw + 'px', height: ch + 'px', left: cx + 'px', top: cy + 'px' });
   const u = LH, g = cx, R = .17 * u, rb = .078 * u, d = .14 * u, lx = Math.max(g / 2, .3 * u), rx = LW - Math.max(g / 2, .3 * u), by = LH * .64;
   BTN = { stick: [lx, LH * .66, R], bTri: [rx, by - d, rb], bSq: [rx - d, by, rb], bCir: [rx + d, by, rb], bX: [rx, by + d, rb], bMenu: [.075 * u, .07 * u, .045 * u], bBack: [LW - .075 * u, .07 * u, .045 * u] };
@@ -794,9 +801,11 @@ function drawResults() {
 function updateResults(dt) { const s = S; s.rt += dt; const c = readInput(); if (s.rt > .8 && c.accel && !updateResults.was) { SFX.ok(); if (s.cup && !s.cup.last) { CUP.round++; newRace(); } else toSelect(); } updateResults.was = c.accel; if (inp.back) { toSelect(); } inp.item = inp.turbo = inp.menu = inp.back = false; }
 
 /* ------------------------------------------------------------------ bucle principal ------------------------------------------------------------------ */
-let last = performance.now(), fps = 60; const SPD = Math.max(1, +Q.get('speed') || 1);
+let last = performance.now(), fps = 60, fT = .016, fN = 0; const SPD = Math.max(1, +Q.get('speed') || 1);
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); fps += (1 / Math.max(dt, .001) - fps) * .05; last = now;
+  fT += (dt - fT) * .05; if (++fN > 90 && SS > 2 && fT > .024) { setRes(SS - 1); layout.cap = SS; fN = 0; fT = .016; layout(); }
+  ctx.setTransform(SS, 0, 0, SS, 0, 0); ctx.imageSmoothingEnabled = false;
   try {
     if (S.mode === 'select') { updateSelect(dt); drawSelect(); }
     else if (S.mode === 'race') { for (let i = 0; i < SPD && S.mode === 'race'; i++) updateRace(dt); if (S.mode === 'race') drawRace(); else if (S.mode === 'results') drawResults(); }
@@ -806,7 +815,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && S.mode === 'race') S.pause = true; });
-if (matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) { touchDev = true; document.body.classList.add("touch"); } layout(); toSelect();
+if (matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) { touchDev = true; document.body.classList.add("touch"); } setRes(2); layout(); toSelect();
 if (Q.get('go') !== null) { CUP = Q.get('cup') ? { round: +Q.get('go') || 0, pts: Array(RACERS.length).fill(0) } : null; sel.track = +Q.get('go') || 0; sel.laps = +Q.get('laps') || sel.laps; newRace(); if (Q.get('skip')) { S.t = 0; S.count = 0; } }
 window.KART = { get S() { return S; }, get TR() { return TR; }, sel, newRace, TRACKS, useItem, slipKart };
 requestAnimationFrame(frame);

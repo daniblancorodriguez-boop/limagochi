@@ -345,6 +345,11 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.83.0 · Lima Kart: más resolución y sin parpadeo
+- El lienzo pasa de 240×185 a 2–3× píxeles (480×370 o 720×555 según el tamaño de pantalla); el suelo en modo 7 se calcula a resolución completa, así que las texturas y líneas ya no centellean al moverse.
+- Texto, marcadores y sprites se dibujan escalados (más nítidos) y se muestra con suavizado en vez de píxeles gruesos desiguales.
+- Si el móvil va justo (frames >24 ms de media), baja solo de 3× a 2×.
+
 ## v3.82.0 · Lima Kart: pantalla horizontal completa y botones virtuales
 - Se elimina la carcasa de consola: solo se ve el LCD, ocupando toda la pantalla en horizontal (barras negras a los lados si sobra).
 - **Botones virtuales** (solo en pantallas táctiles): palanca a la izquierda y △ □ ○ ✕ a la derecha como mando de consola, MENU y ← en las esquinas superiores. En escritorio se juega con teclado y no se muestran.
