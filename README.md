@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.76.0 · Lima Kart: rayo, aceite y pista nocturna
+- **⚡ Rayo**: ralentiza a todos los que van por delante (salvo escudo) con destello de pantalla; sale más a los últimos.
+- **🛢️ Aceite**: se suelta detrás como la banana; quien lo pisa pierde el control y derrapa sin guía durante 1,5 s. Los rivales también lo usan y lo esquivan.
+- **Nueva pista NOCHE LIMA** (3 estrellas, entre Costa y Volcán): ciudad con edificios iluminados, luna, farolas con charcos de luz en el asfalto. Volcán pasa a ser nivel 4 (EXPERTO). Selección con 4 tarjetas.
+- Sombra del kart ajustada para que no parezca que vuela.
+
 ## v3.75.0 · Lima Kart: tu kart de Meshy y elección de color
 - Los karts de la carrera son ahora el modelo 3D de Meshy (Red Rocket Racer), renderizado a sprites (16 ángulos × 8 colores) con la carrocería en el color elegido y ruedas, asiento y volante oscuros; se quitó la banderita trasera.
 - En la pantalla de selección, **○** cambia el color de tu kart (vista previa girando + 8 muestras); se guarda en el navegador. El rival que tenía ese color pasa al rojo para no repetirse.
