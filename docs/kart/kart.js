@@ -5,7 +5,7 @@ const VERSION = '0.1.0';
 const W = 240, H = 185, HOR = 70, F = 105, HC = 30, FH = H - HOR;
 const TS = 1024, SP = 6;                         // tamaño de la textura del suelo y separación entre puntos de la pista
 const $ = id => document.getElementById(id);
-const cv = $('k'), ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+const cv = $('k'), ctx = cv.getContext('2d', { alpha: false }), floorC = document.createElement('canvas'), fctx = floorC.getContext('2d', { willReadFrequently: true }); ctx.imageSmoothingEnabled = false;
 const Q = new URLSearchParams(location.search);
 
 /* ------------------------------------------------------------------ utilidades ------------------------------------------------------------------ */
@@ -138,10 +138,10 @@ function buildTrack(def) {
     if (x > 8 && y > 8 && x < TS - 8 && y < TS - 8 && far(x, y, 22)) deco.push({ t: rnd() < .28 ? def.deco2 : def.deco, x, y, ph: rnd() * 6 });
   }
   const grand = [], walls = [];                       // gradas longitudinales a ambos lados de la recta de salida
-  const farEx = (x, y, k, m) => { for (let q = 0; q < N; q += 2) { const dq = Math.min(Math.abs(q - k), N - Math.abs(q - k)); if (dq > 36 && Math.hypot(P[q][0] - x, P[q][1] - y) < hw + rum + m) return false; } return x > 30 && y > 30 && x < TS - 30 && y < TS - 30; };
+  const farEx = (x, y, k, m) => { for (let q = 0; q < N; q++) if (Math.hypot(P[q][0] - x, P[q][1] - y) < hw + rum + m) return false; return x > 30 && y > 30 && x < TS - 30 && y < TS - 30; };
   const gd0 = hw + rum + 20, gd1 = gd0 + 26;
   for (const sd of [-1, 1]) for (let i = -14, n = 0; i < 12; i += 2, n++) {
-    const k = (i + N) % N, k2 = (k + 2) % N, ok = [[k, gd1 + 6], [k2, gd1 + 6], [k, gd0], [k2, gd0]].every(([kk, d]) => farEx(P[kk][0] - Math.sin(ang[kk]) * d * sd, P[kk][1] + Math.cos(ang[kk]) * d * sd, kk, 8));
+    const k = (i + N) % N, k2 = (k + 2) % N, ok = [[k, gd1 + 6], [k2, gd1 + 6], [k, gd0], [k2, gd0], [k, (gd0 + gd1) / 2], [k2, (gd0 + gd1) / 2], [(k + 1) % N, gd0], [(k + 1) % N, gd1 + 6]].every(([kk, d]) => farEx(P[kk][0] - Math.sin(ang[kk]) * d * sd, P[kk][1] + Math.cos(ang[kk]) * d * sd, kk, 8));
     if (!ok) continue;
     grand.push({ k, sd, d0: gd0, d1: gd1, H: 25, col: ['#e63946', '#4da3ff', '#ffd23f', '#5bd16b'][(n >> 2) % 4], n, ph: sd * 3 + n * 1.7 });
     for (const kk of [k, (k + 1) % N]) walls.push({ t: 'wall', x: P[kk][0] - Math.sin(ang[kk]) * (gd0 - 8) * sd, y: P[kk][1] + Math.cos(ang[kk]) * (gd0 - 8) * sd });
@@ -159,8 +159,11 @@ function buildTrack(def) {
     const dir = Math.sign(angDiff(ang[(i + 10) % N], ang[i])) || 1, k = (i - 16 + N) % N, sd = -dir, off = hw + rum + 12;
     signs.push({ t: 'sign', dir, x: P[k][0] - Math.sin(ang[k]) * off * sd, y: P[k][1] + Math.cos(ang[k]) * off * sd }); lastS = i;
   }
+  // volumen de exclusión: nada que no sea pista puede quedar dentro del corredor (calzada + pianos + margen), ni siquiera de otro tramo del circuito
+  const keep = o => { const m = o.t === 'screen' ? 22 : o.t === 'rock' ? 10 : 5; for (let q = 0; q < N; q++) if (Math.hypot(P[q][0] - o.x, P[q][1] - o.y) < hw + rum + m) return false; return true; };
+  const allDeco = deco.concat(walls, signs, lamps).filter(keep);
   const layers = backdrop(def);
-  return { zones, def, P, N, ang, tex, grand, deco: deco.concat(walls, signs, lamps), boxes, curv, ramps, pads, gap, hw, rum, L: N * SP, layers, fog: hex(def.hz) };
+  return { zones, def, P, N, ang, tex, grand, deco: allDeco, boxes, curv, ramps, pads, gap, hw, rum, L: N * SP, layers, fog: hex(def.hz) };
 }
 function backdrop(def) {
   const BW = 480, L = [], g = x => x.getContext('2d'), TAU = Math.PI * 2;
@@ -263,7 +266,7 @@ function backdrop(def) {
 let SS = 2, floorImg, floor32, rowZ = [], rowFog = [];
 function setRes(n) {
   SS = n; cv.width = W * SS; cv.height = H * SS; ctx.imageSmoothingEnabled = false;
-  floorImg = ctx.createImageData(W * SS, FH * SS); floor32 = new Uint32Array(floorImg.data.buffer); rowZ = []; rowFog = [];
+  floorC.width = W * SS; floorC.height = FH * SS; floorImg = fctx.createImageData(W * SS, FH * SS); floor32 = new Uint32Array(floorImg.data.buffer); rowZ = []; rowFog = [];
   for (let sy = 0; sy < FH * SS; sy++) { const z = HC * F * SS / (sy + .5 + SS * .5); rowZ.push(z); rowFog.push(clamp((z - 260) / 380, 0, 1)); }
 }
 function drawFloor(cx, cy, ch) {
@@ -278,7 +281,7 @@ function drawFloor(cx, cy, ch) {
       floor32[i++] = c;
     }
   }
-  ctx.putImageData(floorImg, 0, HOR * SS);
+  fctx.putImageData(floorImg, 0, 0); ctx.drawImage(floorC, 0, HOR, W, FH);   // el suelo se calcula en un lienzo de software y se copia entero (sin parpadeos de GPU)
 }
 
 /* ------------------------------------------------------------------ sonido ------------------------------------------------------------------ */
@@ -313,7 +316,7 @@ function layout() {
   if (rot) { v.style.width = LW + 'px'; v.style.height = LH + 'px'; v.style.transformOrigin = '0 0'; v.style.transform = 'translateX(' + innerWidth + 'px) rotate(90deg)'; }
   else { v.style.width = '100%'; v.style.height = '100%'; v.style.transform = 'none'; }
   const sc = Math.min(LW / 240, LH / 185), cw = 240 * sc, ch = 185 * sc, cx = (LW - cw) / 2, cy = (LH - ch) / 2;
-  const want = clamp(Math.ceil(cw * (devicePixelRatio || 1) / 240 / 1.7), 2, Q.get('ss') ? 4 : 3), cap = layout.cap || 3;
+  const want = Q.get('ss') ? +Q.get('ss') : clamp(Math.ceil(Math.max(screen.width, screen.height) * (devicePixelRatio || 1) * .78 / 240 / 1.7), 2, 3), cap = layout.cap || 3;
   if (Math.min(want, cap) !== SS) setRes(Math.min(want, cap));
   Object.assign(cv.style, { width: cw + 'px', height: ch + 'px', left: cx + 'px', top: cy + 'px' });
   LAY = { cx, cy, sc };
