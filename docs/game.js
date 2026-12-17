@@ -1491,7 +1491,9 @@ const FOOD_ICON = {
   veg:    ['..gGg..', '.gGGGg.', 'gGgGgGg', 'kkkkkkk', '.kwwwk.', '..kkk..', '.......'],
   meat:   ['..nnn..', '.noooR.', '.noooR.', '..nRn..', '...w...', '..www..', '...w...'],
   candy:  ['.......', 'p.ppp.p', 'pppPppp', '.pPPPp.', 'pppPppp', 'p.ppp.p', '.......'],
-  gourmet:['..yyy..', '.yyyyy.', 'yyyyyyy', 'kkkkkkk', 'wwwwwww', '.kkkkk.', '.......']
+  gourmet:['..yyy..', '.yyyyy.', 'yyyyyyy', 'kkkkkkk', 'wwwwwww', '.kkkkk.', '.......'],
+  canE:   ['.kwwwk.', 'kwwwwwk', 'kGGGGGk', 'kGyyyGk', 'kGGGGGk', 'kwwwwwk', '.kkkkk.'],     // lata energética (verde y amarilla)
+  canH:   ['.kwwwk.', 'kwwwwwk', 'kppppPk', 'kpwwPPk', 'kppppPk', 'kwwwwwk', '.kkkkk.']      // lata de bebida especial (rosa)
 };
 const ICON_KEY = new Map();                                                    // dibujo clásico → nº de comida HD
 function drawIcon(rows, x, y, cols = 7) {
@@ -1516,7 +1518,7 @@ function showFatBar() {
 /** La comida vuela hacia la boca, se mastica a bocados y sale un corazón. p = progreso 0..1 */
 function drawEating(f, now, p, x, y, rows) {
   const food = f.data && f.data.food; if (!food) return;
-  const ic = FOOD_ICON[food.gourmet ? 'gourmet' : food.diet] || FOOD_ICON.veg;
+  const ic = FOOD_ICON[food.drink ? (food.energy ? 'canE' : 'canH') : food.gourmet ? 'gourmet' : food.diet] || FOOD_ICON.veg;
   const top = topRow(rows), mx = x + 12, my = y + top + Math.round((22 - top) * 0.55);
   if (p < 0.3) {
     const q = p / 0.3;
