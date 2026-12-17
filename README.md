@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.77.0 · Lima Kart: Copa de 4 carreras
+- En la selección, **▼ (palanca abajo)** alterna *Carrera suelta* / *Copa: 4 pistas*. La Copa recorre Verde → Costa → Noche → Volcán con las vueltas elegidas.
+- Puntos por posición 10-8-6-5-4-3-2-1 acumulados entre los 8 corredores; tras cada carrera aparece la tabla de la Copa (puntos ganados y total).
+- Premio mayor al final: 150 / 90 / 50 monedas para oro / plata / bronce (20 si no subes al podio), más el premio normal de cada carrera. Contador de copas 🥇🥈🥉 en la selección.
+- Al volver de resultados a la selección hay que soltar ✕ antes de lanzar otra carrera.
+
 ## v3.76.0 · Lima Kart: rayo, aceite y pista nocturna
 - **⚡ Rayo**: ralentiza a todos los que van por delante (salvo escudo) con destello de pantalla; sale más a los últimos.
 - **🛢️ Aceite**: se suelta detrás como la banana; quien lo pisa pierde el control y derrapa sin guía durante 1,5 s. Los rivales también lo usan y lo esquivan.

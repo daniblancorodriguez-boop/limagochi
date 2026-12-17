@@ -246,8 +246,10 @@ const ITEMS = { banana: '🍌', bolt: '🥥', shell: '🐢', mush: '🍄', shiel
 let tele = store.get('tele', false);
 const DL = [0, .7, 1.4, 2.2], DBOOST = [0, .6, 1.0, 1.5], DCOL = ['#fff', '#4da3ff', '#ff9a1f', '#ff4dd2'];
 let S = null;   // sesión: { mode:'select'|'race'|'results', ... }
-const sel = { track: store.get('track', 0), laps: store.get('laps', 3), edge: 0, color: clamp(store.get('color', 0) | 0, 0, 7) };
+const sel = { track: store.get('track', 0), laps: store.get('laps', 3), edge: 0, cup: !!store.get('cupMode', false), color: clamp(store.get('color', 0) | 0, 0, 7) };
+let CUP = null; const CUPPTS = [10, 8, 6, 5, 4, 3, 2, 1], CUPPRIZE = [150, 90, 50];   // Copa: 4 carreras (una por pista)
 function newRace() {
+  if (CUP) sel.track = CUP.round;
   const def = TRACKS[sel.track]; TR = buildTrack(def);
   const karts = RACERS.map((r, i) => {
     const slot = [4, 0, 1, 2, 3, 5, 6, 7][i];                  // parrilla de 8: el jugador sale quinto
@@ -454,9 +456,16 @@ function finishRace() {
   const order = S.karts.slice().sort((a, b) => (b.fin - a.fin) || (a.fin && b.fin ? a.finT - b.finT : b.tot - a.tot)), pos = order.indexOf(S.me) + 1, prize = [20, 10, 5][pos - 1] || 0;
   const coins = store.get('coins', 0) + prize; store.set('coins', coins);
   const best = store.get('best', {}); let rec = false; if (S.me.fin && (!best[S.def.id + S.laps] || S.me.finT < best[S.def.id + S.laps])) { best[S.def.id + S.laps] = S.me.finT; store.set('best', best); rec = true; }
-  S = Object.assign(S, { mode: 'results', order, pos, prize, coins, rec, rt: 0 }); if (engG) engG.gain.value = 0; engineOff();
+  let cup = null;
+  if (CUP) {
+    const gain = order.map((k, i) => ({ k, g: CUPPTS[i] })); gain.forEach(o => { CUP.pts[o.k.i] += o.g; });
+    const last = CUP.round >= TRACKS.length - 1, table = S.karts.map(k => ({ k, g: gain.find(o => o.k === k).g, tot: CUP.pts[k.i] })).sort((a, b) => b.tot - a.tot || b.g - a.g);
+    cup = { gain, table, last, place: table.findIndex(o => o.k === S.me) + 1, bonus: 0 };
+    if (last) { cup.bonus = CUPPRIZE[cup.place - 1] || 20; const cp = store.get('coins', 0) + cup.bonus; store.set('coins', cp); S.coinsAfter = cp; const tr = store.get('cups', { g: 0, s: 0, b: 0 }); if (cup.place <= 3) tr['gsb'[cup.place - 1]]++; store.set('cups', tr); }
+  }
+  S = Object.assign(S, { mode: 'results', order, pos, prize, coins: cup && cup.last ? S.coinsAfter : coins, rec, rt: 0, cup }); if (engG) engG.gain.value = 0; engineOff();
 }
-function toSelect() { S = { mode: 'select' }; TR = null; if (engG) engG.gain.value = 0; engineOff(); }
+function toSelect() { CUP = null; updateSelect.was = true; S = { mode: 'select' }; TR = null; if (engG) engG.gain.value = 0; engineOff(); }
 
 /* ------------------------------------------------------------------ dibujo ------------------------------------------------------------------ */
 function proj(wx, wy, cam) { const fx = Math.cos(cam.h), fy = Math.sin(cam.h), dx = wx - cam.x, dy = wy - cam.y, zc = dx * fx + dy * fy, xc = -dx * fy + dy * fx; if (zc < 12 || zc > 700) return null; const s = F / zc; return { x: W / 2 + xc * s, y: HOR + HC * s, s, zc }; }
@@ -553,10 +562,10 @@ let selT = 0;
 function drawSelect() {
   const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1d1a5c'); g.addColorStop(1, '#5a2a7a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 40; i++) R((i * 53) % W, (i * 29) % 70, 1, 1, '#fff');
-  T('LIMA KART', W / 2, 24, '#ffd23f', 18, 'center'); T('ELIGE PISTA', W / 2, 37, '#fff', 8, 'center'); T('● ' + store.get('coins', 0), W - 4, 11, '#ffd23f', 8, 'right');
+  T('LIMA KART', W / 2, 24, '#ffd23f', 18, 'center'); T('ELIGE PISTA', W / 2, 37, '#fff', 8, 'center'); T('● ' + store.get('coins', 0), W - 4, 11, '#ffd23f', 8, 'right'); { const cu = store.get('cups', { g: 0, s: 0, b: 0 }); if (cu.g + cu.s + cu.b) T('🥇' + cu.g + ' 🥈' + cu.s + ' 🥉' + cu.b, 4, 11, '#fff', 7, 'left'); }
   const best = store.get('best', {});
   TRACKS.forEach((t, i) => {
-    const x = 6 + i * 58, y = 44, w = 54, h = 92, on = i === sel.track;
+    const x = 6 + i * 58, y = 44, w = 54, h = 92, on = sel.cup || i === sel.track;
     R(x - (on ? 2 : 0), y - (on ? 2 : 0), w + (on ? 4 : 0), h + (on ? 4 : 0), on ? '#ffd23f' : '#0008'); R(x, y, w, h, '#101030');
     const gg = ctx.createLinearGradient(0, y + 3, 0, y + 40); gg.addColorStop(0, t.sky[0]); gg.addColorStop(1, '#ddd'); ctx.fillStyle = gg; ctx.fillRect(x + 3, y + 3, w - 6, 36); R(x + 3, y + 26, w - 6, 13, t.g[0]);
     ctx.strokeStyle = '#777'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + 8, y + 39); ctx.lineTo(x + 22, y + 28); ctx.lineTo(x + 32, y + 28); ctx.lineTo(x + 46, y + 39); ctx.stroke();
@@ -566,8 +575,8 @@ function drawSelect() {
   R(6, 138, 228, 12, '#0009'); T('○ KART', 48, 147, '#fff', 7, 'left'); RACERS.forEach((r, i) => { const x = 84 + i * 17; R(x - (i === sel.color ? 2 : 0), 140 - (i === sel.color ? 1 : 0), 14 + (i === sel.color ? 4 : 0), 8 + (i === sel.color ? 2 : 0), i === sel.color ? '#fff' : '#0000'); R(x, 141, 14, 8, r.body); });
   if (KIMG.complete && KIMG.naturalWidth) ctx.drawImage(KIMG, ((Math.floor(selT * 4) % 16)) * 96, sel.color * 96, 96, 96, -4, 114, 52, 52);
   R(26, 152, 62, 14, '#0009'); T('◀', 18, 162, '#fff', 10, 'center'); T('VUELTAS: ' + sel.laps, 57, 162, '#fff', 8, 'center'); T('▶', 96, 162, '#fff', 10, 'center');
-  R(122, 152, 108, 14, '#0009'); T('RIVALES: ' + ['FÁCILES', 'NORMALES', 'DIFÍCILES', 'EXPERTOS'][sel.track], 176, 162, '#fff', 7, 'center');
-  T('✕ CORRER □ VUELTAS △ PISTA ○ KART', W / 2, 180, '#cfe', 6, 'center');
+  R(112, 152, 122, 14, sel.cup ? '#7a5a10' : '#0009'); T('▼ ' + (sel.cup ? 'COPA: 4 PISTAS' : 'CARRERA SUELTA'), 173, 162, '#fff', 7, 'center');
+  T('✕ CORRER □ VUELTAS △ PISTA ○ KART ▼ COPA', W / 2, 180, '#cfe', 6, 'center');
 }
 function updateSelect(dt) {
   selT += dt; const c = readInput(), e = c.steer > .6 ? 1 : c.steer < -.6 ? -1 : 0;
@@ -575,19 +584,30 @@ function updateSelect(dt) {
   if (c.drift && !updateSelect.wd) { sel.color = (sel.color + 1) % 8; store.set('color', sel.color); SFX.ok(); } updateSelect.wd = c.drift;
   if (inp.item) { sel.laps = sel.laps % 3 + 1; store.set('laps', sel.laps); SFX.ok(); }     // □ cambia las vueltas
   if (inp.turbo) { sel.track = (sel.track + 1) % TRACKS.length; store.set('track', sel.track); SFX.ok(); } // △ siguiente pista
-  if (c.accel && !updateSelect.was) { audio(); SFX.go(); newRace(); }
+  if (c.brake && !updateSelect.wb) { sel.cup = !sel.cup; store.set('cupMode', sel.cup); SFX.ok(); } updateSelect.wb = c.brake;
+  if (c.accel && !updateSelect.was) { audio(); SFX.go(); CUP = sel.cup ? { round: 0, pts: Array(RACERS.length).fill(0) } : null; newRace(); }
   updateSelect.was = c.accel;
   if (inp.back) { location.href = '../'; }
   inp.item = inp.turbo = inp.menu = inp.back = false;
 }
+function drawCup() {
+  const s = S, c = s.cup, med = ['🥇', '🥈', '🥉'];
+  ctx.fillStyle = '#12123a'; ctx.fillRect(0, 0, W, H);
+  T(c.last ? (c.place === 1 ? '¡CAMPEÓN DE LA COPA!' : 'FIN DE LA COPA') : 'COPA LIMA · ' + (CUP.round + 1) + '/' + TRACKS.length, W / 2, 18, '#ffd23f', c.last ? 11 : 12, 'center');
+  T('CARRERA ' + s.def.name + ' → ' + s.pos + 'º', W / 2, 29, '#cfe', 7, 'center');
+  c.table.forEach((o, i) => { const y = 33 + i * 14, k = o.k; R(14, y, W - 28, 13, k === s.me ? '#f28c28' : '#0009'); T((i + 1) + 'º', 19, y + 10, '#ffd23f', 8); const im = SHEETS[k.r.sheet]; if (im && im.naturalWidth) ctx.drawImage(im, 0, 0, 64, 64, 36, y - 6, 22, 22); T(k.r.name + (k === s.me ? ' (TÚ)' : ''), 62, y + 10, '#fff', 8); T('+' + o.g, 168, y + 10, '#9fe', 7, 'right'); T(o.tot + ' pts', W - 18, y + 10, '#fff', 8, 'right'); });
+  if (c.last) { T(c.place <= 3 ? '+' + c.bonus + ' MONEDAS · COPA ' + ['ORO', 'PLATA', 'BRONCE'][c.place - 1] : '+' + c.bonus + ' MONEDAS', W / 2, 160, '#ffd23f', 10, 'center'); T('TOTAL ● ' + s.coins, W / 2, 171, '#fff', 8, 'center'); T('✕ VOLVER', W / 2, 182, '#cfe', 7, 'center'); }
+  else { T('+' + s.prize + ' ● · SIGUIENTE: ' + TRACKS[CUP.round + 1].name, W / 2, 162, '#fff', 7, 'center'); T('✕ SEGUIR   ← ABANDONAR', W / 2, 176, '#cfe', 7, 'center'); }
+}
 function drawResults() {
+  if (S.cup) return drawCup();
   const s = S; ctx.fillStyle = '#12123a'; ctx.fillRect(0, 0, W, H);
   T(s.pos === 1 ? '¡VICTORIA!' : 'RESULTADOS', W / 2, 22, '#ffd23f', 16, 'center');
   s.order.forEach((k, i) => { const y = 28 + i * 15; R(18, y, W - 36, 14, k === s.me ? '#f28c28' : '#0009'); T((i + 1) + 'º', 24, y + 11, '#ffd23f', 9); const im = SHEETS[k.r.sheet]; if (im && im.naturalWidth) ctx.drawImage(im, 0, 0, 64, 64, 46, y - 5, 24, 24); T(k.r.name + (k === s.me ? ' (TÚ)' : ''), 76, y + 11, '#fff', 8); T(k.fin ? fmt(k.finT) : '—', W - 22, y + 11, '#cfe', 8, 'right'); });
   T(s.prize ? '+' + s.prize + ' MONEDAS' : 'SIN PREMIO', W / 2, 158, s.prize ? '#ffd23f' : '#aaa', 11, 'center'); T('TOTAL ● ' + s.coins + (s.rec ? '   ¡RÉCORD!' : ''), W / 2, 170, '#fff', 8, 'center');
   if (Math.floor(selT * 2) % 2 || true) T('✕ OTRA CARRERA', W / 2, 181, '#cfe', 7, 'center');
 }
-function updateResults(dt) { const s = S; s.rt += dt; const c = readInput(); if (s.rt > .8 && c.accel && !updateResults.was) { SFX.ok(); toSelect(); } updateResults.was = c.accel; if (inp.back) { toSelect(); } inp.item = inp.turbo = inp.menu = inp.back = false; }
+function updateResults(dt) { const s = S; s.rt += dt; const c = readInput(); if (s.rt > .8 && c.accel && !updateResults.was) { SFX.ok(); if (s.cup && !s.cup.last) { CUP.round++; newRace(); } else toSelect(); } updateResults.was = c.accel; if (inp.back) { toSelect(); } inp.item = inp.turbo = inp.menu = inp.back = false; }
 
 /* ------------------------------------------------------------------ bucle principal ------------------------------------------------------------------ */
 let last = performance.now(), fps = 60; const SPD = Math.max(1, +Q.get('speed') || 1);
@@ -602,7 +622,7 @@ function frame(now) {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && S.mode === 'race') S.pause = true; });
 layout(); toSelect();
-if (Q.get('go') !== null) { sel.track = +Q.get('go') || 0; sel.laps = +Q.get('laps') || sel.laps; newRace(); if (Q.get('skip')) { S.t = 0; S.count = 0; } }
+if (Q.get('go') !== null) { CUP = Q.get('cup') ? { round: +Q.get('go') || 0, pts: Array(RACERS.length).fill(0) } : null; sel.track = +Q.get('go') || 0; sel.laps = +Q.get('laps') || sel.laps; newRace(); if (Q.get('skip')) { S.t = 0; S.count = 0; } }
 window.KART = { get S() { return S; }, get TR() { return TR; }, sel, newRace, TRACKS, useItem, slipKart };
 requestAnimationFrame(frame);
 })();
