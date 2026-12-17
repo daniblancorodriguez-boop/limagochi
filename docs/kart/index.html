@@ -14,18 +14,19 @@
   body.touch .z, body.touch #stick { display: flex; }
   .z { background: rgba(255,255,255,.13); border: 2px solid rgba(255,255,255,.32); text-shadow: 0 1px 2px rgba(0,0,0,.6); }
   .z.on { background: rgba(255,225,90,.45); border-color: rgba(255,240,150,.9); }
-  #bTri { color: #6fc3ff; } #bSq { color: #ff8fc8; } #bCir { color: #ff6a6a; } #bX { color: #ffe35a; }
+  body:not([data-mode=race]) #stick, body:not([data-mode=race]) #knob, body:not([data-mode=race]) #bTri, body:not([data-mode=race]) #bCir, body:not([data-mode=race]) #bX { display: none !important; }
+  #bTri { color: #6fc3ff; } #bCir { color: #ff6a6a; } #bX { color: #ffe35a; }
   #bMenu, #bBack { background: rgba(0,0,0,.35); font-size: 15px; letter-spacing: 0; }
-  #stick { background: radial-gradient(circle, rgba(255,255,255,.07), rgba(255,255,255,.15)); border: 2px solid rgba(255,255,255,.28); }
+  #stick { opacity: .28; transition: opacity .12s; pointer-events: none; background: radial-gradient(circle, rgba(255,255,255,.07), rgba(255,255,255,.15)); border: 2px solid rgba(255,255,255,.28); }
   #knob { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; display: none; background: radial-gradient(circle at 38% 32%, #7a7a84, #2a2a30 62%, #121214); box-shadow: 0 3px 6px rgba(0,0,0,.5); border: 2px solid rgba(255,255,255,.2); box-sizing: border-box; }
-  body.touch #knob { display: block; }
+  body.touch #knob { display: block; opacity: .28; } #stick.act, #knob.act { opacity: .95; }
 </style>
 </head>
 <body>
 <div id="v"><div id="c">
   <canvas id="k" width="240" height="185"></canvas>
   <div id="stick"></div><div id="knob"></div>
-  <div class="z" id="bTri">△</div><div class="z" id="bSq">□</div><div class="z" id="bCir">○</div><div class="z" id="bX">✕</div>
+  <div class="z" id="bTri">△</div><div class="z" id="bCir">○</div><div class="z" id="bX">✕</div>
   <div class="z" id="bMenu">MENU</div><div class="z" id="bBack">←</div>
 </div></div>
 <script src="kart.js"></script>

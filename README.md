@@ -345,6 +345,13 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.84.0 · Lima Kart: joystick flotante, 3 botones y menú táctil
+- **Joystick flotante:** aparece donde pulses en la mitad izquierda de la pantalla. Arriba acelera (progresivo: más arriba, más velocidad), abajo frena/marcha atrás, y los lados giran de forma proporcional.
+- **Botones:** solo tres: ✕ lanzar objeto, ○ derrape y △ nitro (△ ocupa el sitio del antiguo □). Con ○ + stick arriba y a un lado el kart derrapa y se desliza (agarre reducido durante el derrape).
+- **Pantalla de inicio táctil:** tocar pista, color del kart, vueltas ◀ ▶, carrera suelta/copa y el botón ▶ CORRER (tocar dos veces la misma pista también arranca). En resultados, copa y repetición basta tocar para continuar.
+- Controles ocultos fuera de la carrera para no tapar los menús.
+- Objetos de decoración pegados a la cámara ya no se dibujan (provocaban parpadeo de palmeras enormes).
+
 ## v3.83.0 · Lima Kart: más resolución y sin parpadeo
 - El lienzo pasa de 240×185 a 2–3× píxeles (480×370 o 720×555 según el tamaño de pantalla); el suelo en modo 7 se calcula a resolución completa, así que las texturas y líneas ya no centellean al moverse.
 - Texto, marcadores y sprites se dibujan escalados (más nítidos) y se muestra con suavizado en vez de píxeles gruesos desiguales.
