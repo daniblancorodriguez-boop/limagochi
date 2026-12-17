@@ -3,27 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#dcdcdc">
+<meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Lima Kart</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #dcdcdc; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  body { display: grid; place-items: center; }
-  #v { position: relative; overflow: hidden; }
-  #c { position: absolute; background: url(console.jpg) center / 100% 100% no-repeat; aspect-ratio: 864 / 1152; }
-  #k { position: absolute; left: 22.22%; top: 15.8%; width: 55.56%; height: 32.12%; image-rendering: pixelated; background: #000; }
-  .z { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); -webkit-tap-highlight-color: transparent; }
-  .z.on::after { content: ''; position: absolute; inset: -22%; border-radius: 50%; background: radial-gradient(circle, rgba(255,225,90,.55), rgba(255,225,90,.25) 55%, rgba(255,225,90,0) 72%); }
-  #knob { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none;
-          background: radial-gradient(circle at 38% 32%, #4a4a50, #1c1c20 62%, #0e0e10); box-shadow: 0 3px 6px rgba(0,0,0,.5), inset 0 0 0 2px rgba(255,255,255,.05); }
-  .pill { position: absolute; font: 700 10px/1 system-ui, sans-serif; color: #fff; background: rgba(20,20,30,.72); padding: 3px 5px; border-radius: 7px; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; opacity: .9; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+  #v { position: fixed; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+  #c { position: absolute; inset: 0; }
+  #k { position: absolute; image-rendering: pixelated; background: #000; }
+  .z, #stick { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); display: none; -webkit-tap-highlight-color: transparent; box-sizing: border-box; font: 700 28px/1 system-ui, sans-serif; align-items: center; justify-content: center; color: #fff; }
+  body.touch .z, body.touch #stick { display: flex; }
+  .z { background: rgba(255,255,255,.13); border: 2px solid rgba(255,255,255,.32); text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  .z.on { background: rgba(255,225,90,.45); border-color: rgba(255,240,150,.9); }
+  #bTri { color: #6fc3ff; } #bSq { color: #ff8fc8; } #bCir { color: #ff6a6a; } #bX { color: #ffe35a; }
+  #bMenu, #bBack { background: rgba(0,0,0,.35); font-size: 15px; letter-spacing: 0; }
+  #stick { background: radial-gradient(circle, rgba(255,255,255,.07), rgba(255,255,255,.15)); border: 2px solid rgba(255,255,255,.28); }
+  #knob { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; display: none; background: radial-gradient(circle at 38% 32%, #7a7a84, #2a2a30 62%, #121214); box-shadow: 0 3px 6px rgba(0,0,0,.5); border: 2px solid rgba(255,255,255,.2); box-sizing: border-box; }
+  body.touch #knob { display: block; }
 </style>
 </head>
 <body>
 <div id="v"><div id="c">
   <canvas id="k" width="240" height="185"></canvas>
-  <div id="knob"></div>
-  <div class="z" id="bTri"></div><div class="z" id="bSq"></div><div class="z" id="bCir"></div><div class="z" id="bX"></div>
-  <div class="z" id="bMenu"></div><div class="z" id="bBack"></div><div class="z" id="stick"></div>
+  <div id="stick"></div><div id="knob"></div>
+  <div class="z" id="bTri">△</div><div class="z" id="bSq">□</div><div class="z" id="bCir">○</div><div class="z" id="bX">✕</div>
+  <div class="z" id="bMenu">MENU</div><div class="z" id="bBack">←</div>
 </div></div>
 <script src="kart.js"></script>
 </body>

@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.82.0 · Lima Kart: pantalla horizontal completa y botones virtuales
+- Se elimina la carcasa de consola: solo se ve el LCD, ocupando toda la pantalla en horizontal (barras negras a los lados si sobra).
+- **Botones virtuales** (solo en pantallas táctiles): palanca a la izquierda y △ □ ○ ✕ a la derecha como mando de consola, MENU y ← en las esquinas superiores. En escritorio se juega con teclado y no se muestran.
+- Con el móvil en vertical el juego se gira 90° automáticamente; al tocar por primera vez se pide pantalla completa y bloqueo horizontal (Android/Chrome; en iPhone funciona como app instalada).
+- `console.jpg` ya no se usa y se borra del repo.
+
 ## v3.81.0 · Lima Kart: fondos con detalle, gradas longitudinales y parrilla marcada
 - **Gradas longitudinales**: ahora corren a lo largo de la recta de salida, a ambos lados, como tramos en perspectiva con escalones, cornisa de color y valla publicitaria baja. Los espectadores son **limas** (las mismas de los corredores) animando y saltando; las gradas se omiten si no caben en una curva y son sólidas (valla de choque).
 - **Parrilla**: las 8 plazas de salida están marcadas en el asfalto (escuadras blancas) y se han movido cajas y turbos para que no caigan encima.

@@ -299,34 +299,47 @@ const SFX = { pick: () => smp('pick') || (beep(660, .08), setTimeout(() => beep(
 /* ------------------------------------------------------------------ entrada: táctil + teclado ------------------------------------------------------------------ */
 const inp = { steer: 0, accel: false, brake: false, item: false, turbo: false, menu: false, back: false, rst: false };   // item/turbo/menu/back son flancos
 const keys = {}, touch = { steer: 0, accel: false, brake: false, drift: false, sbrake: false };
-const BTN = { bTri: [604, 654, 34], bSq: [549, 706, 34], bCir: [658, 706, 34], bX: [604, 758, 34], bMenu: [384, 815, 28], bBack: [480, 815, 28], stick: [252, 872, 78] };
+let BTN = {}, rot = 0, LW = 0, LH = 0, TRV = 30, touchDev = false, fsTried = false;   // controles virtuales (coordenadas locales de #v)
 const container = $('c');
 function layout() {
-  /* se recorta el margen gris de la imagen para que la consola ocupe toda la pantalla */
-  const CX = 135, CY = 135, CW = 594, CH = 890, sc = Math.min(innerWidth / CW, innerHeight / CH), v = $('v');
-  v.style.width = CW * sc + 'px'; v.style.height = CH * sc + 'px';
-  container.style.width = 864 * sc + 'px'; container.style.left = -CX * sc + 'px'; container.style.top = -CY * sc + 'px';
-  for (const [id, [x, y, r]] of Object.entries(BTN)) { const e = $(id); e.style.left = x / 8.64 + '%'; e.style.top = y / 11.52 + '%'; e.style.width = 2 * r / 8.64 + '%'; e.style.aspectRatio = '1'; }
-  const kn = $('knob'); kn.style.width = 96 / 8.64 + '%'; kn.style.aspectRatio = '1'; setKnob(0, 0);
+  /* pantalla horizontal completa: solo el LCD; si el móvil está en vertical se gira el conjunto 90° */
+  const portrait = innerHeight > innerWidth * 1.02, v = $('v'); rot = portrait ? 90 : 0;
+  LW = rot ? innerHeight : innerWidth; LH = rot ? innerWidth : innerHeight;
+  if (rot) { v.style.width = LW + 'px'; v.style.height = LH + 'px'; v.style.transformOrigin = '0 0'; v.style.transform = 'translateX(' + innerWidth + 'px) rotate(90deg)'; }
+  else { v.style.width = '100%'; v.style.height = '100%'; v.style.transform = 'none'; }
+  const sc = Math.min(LW / 240, LH / 185), cw = 240 * sc, ch = 185 * sc, cx = (LW - cw) / 2, cy = (LH - ch) / 2;
+  Object.assign(cv.style, { width: cw + 'px', height: ch + 'px', left: cx + 'px', top: cy + 'px' });
+  const u = LH, g = cx, R = .17 * u, rb = .078 * u, d = .14 * u, lx = Math.max(g / 2, .3 * u), rx = LW - Math.max(g / 2, .3 * u), by = LH * .64;
+  BTN = { stick: [lx, LH * .66, R], bTri: [rx, by - d, rb], bSq: [rx - d, by, rb], bCir: [rx + d, by, rb], bX: [rx, by + d, rb], bMenu: [.075 * u, .07 * u, .045 * u], bBack: [LW - .075 * u, .07 * u, .045 * u] };
+  for (const [id, [x, y, r]] of Object.entries(BTN)) { const e = $(id); e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.width = e.style.height = 2 * r + 'px'; if (id !== 'stick') e.style.fontSize = (id === 'bMenu' || id === 'bBack' ? r * .62 : r * 1.0) + 'px'; }
+  TRV = R * .62; const kn = $('knob'); kn.style.width = kn.style.height = R * .95 + 'px'; setKnob(0, 0);
 }
-function setKnob(dx, dy) { const kn = $('knob'); kn.style.left = (252 + dx) / 8.64 + '%'; kn.style.top = (872 + dy) / 11.52 + '%'; }
+function setKnob(dx, dy) { const kn = $('knob'), st = BTN.stick; if (!st) return; kn.style.left = st[0] + dx + 'px'; kn.style.top = st[1] + dy + 'px'; }
 const ptr = {};   // pointerId → control
-function toWorld(ev) { const r = container.getBoundingClientRect(); return [(ev.clientX - r.left) / r.width * 864, (ev.clientY - r.top) / r.height * 1152]; }
+function toLocal(ev) { return rot ? [ev.clientY, innerWidth - ev.clientX] : [ev.clientX, ev.clientY]; }
 function press(id, on) {
   const e = $(id); if (e) e.classList.toggle('on', on);
   if (id === 'bX') touch.accel = on; else if (id === 'bCir') touch.drift = on; else if (id === 'bTri') { if (on) inp.turbo = true; }
   else if (on && id === 'bSq') inp.item = true; else if (on && id === 'bMenu') inp.menu = true; else if (on && id === 'bBack') inp.back = true;
 }
-function hit(x, y) { let best = null, bd = 1e9; for (const [id, [bx, by, r]] of Object.entries(BTN)) { const d = Math.hypot(x - bx, y - by); if (d < r * (id === 'stick' ? 1 : 1.25) && d < bd) { best = id; bd = d; } } return best; }
-function onDown(ev) { audio(); const [x, y] = toWorld(ev), id = hit(x, y); if (!id) return; ev.preventDefault(); try { container.setPointerCapture(ev.pointerId); } catch { /* */ } ptr[ev.pointerId] = id; if (id === 'stick') moveStick(x, y); else press(id, true); }
-function moveStick(x, y) { const dx = clamp(x - 252, -44, 44), dy = clamp(y - 872, -44, 44); setKnob(dx, dy); touch.steer = clamp((x - 252) / 46, -1, 1); if (Math.abs(touch.steer) < .12) touch.steer = 0; touch.sbrake = y - 872 > 30; }
-function onMove(ev) { const id = ptr[ev.pointerId]; if (id === 'stick') { ev.preventDefault(); const [x, y] = toWorld(ev); moveStick(x, y); } }
+function hit(x, y) { let best = null, bd = 1e9; for (const [id, [bx, by, r]] of Object.entries(BTN)) { const d = Math.hypot(x - bx, y - by); if (d < r * (id === 'stick' ? 1.25 : 1.3) && d < bd) { best = id; bd = d; } } return best; }
+function goFull() {   // pantalla completa y bloqueo horizontal (Android/Chrome; en iOS solo como app instalada)
+  if (fsTried) return; fsTried = true;
+  try { const el = document.documentElement; const p = !document.fullscreenElement && el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : Promise.resolve(); Promise.resolve(p).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { /* */ }); } catch { /* */ }
+}
+function onDown(ev) {
+  if (ev.pointerType === 'touch' && !touchDev) { touchDev = true; document.body.classList.add('touch'); layout(); }
+  audio(); if (ev.pointerType === 'touch') goFull();
+  const [x, y] = toLocal(ev), id = hit(x, y); if (!id) return; ev.preventDefault(); try { container.setPointerCapture(ev.pointerId); } catch { /* */ } ptr[ev.pointerId] = id; if (id === 'stick') moveStick(x, y); else press(id, true);
+}
+function moveStick(x, y) { const st = BTN.stick, dx = clamp(x - st[0], -TRV, TRV), dy = clamp(y - st[1], -TRV, TRV); setKnob(dx, dy); touch.steer = clamp((x - st[0]) / TRV, -1, 1); if (Math.abs(touch.steer) < .12) touch.steer = 0; touch.sbrake = y - st[1] > TRV * .65; }
+function onMove(ev) { const id = ptr[ev.pointerId]; if (id === 'stick') { ev.preventDefault(); const [x, y] = toLocal(ev); moveStick(x, y); } }
 function onUp(ev) { const id = ptr[ev.pointerId]; if (!id) return; delete ptr[ev.pointerId]; if (id === 'stick') { touch.steer = 0; touch.sbrake = false; setKnob(0, 0); } else press(id, false); }
 container.addEventListener('pointerdown', onDown); container.addEventListener('pointermove', onMove); container.addEventListener('pointerup', onUp); container.addEventListener('pointercancel', onUp);
 container.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => { audio(); if (e.repeat) return; keys[e.code] = true; if (e.code === 'Space') inp.item = true; if (e.code === 'KeyV' || e.code === 'KeyN' || e.code === 'KeyB') inp.turbo = true; if (e.code === 'Escape' || e.code === 'KeyP') inp.menu = true; if (e.code === 'KeyR') inp.rst = true; if (e.code === 'KeyT') { tele = !tele; store.set('tele', tele); } if (e.code === 'Backspace') inp.back = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('resize', layout);
+addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 120));
 function readInput() {
   const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
   return { steer: Math.abs(touch.steer) > Math.abs(kx) ? touch.steer : kx, accel: touch.accel || !!(keys.ArrowUp || keys.KeyW || keys.KeyX), brake: touch.brake || touch.sbrake || !!(keys.ArrowDown || keys.KeyS || keys.KeyC), drift: touch.drift || !!(keys.ShiftLeft || keys.ShiftRight) };
@@ -793,7 +806,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && S && S.mode === 'race') S.pause = true; });
-layout(); toSelect();
+if (matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0) { touchDev = true; document.body.classList.add("touch"); } layout(); toSelect();
 if (Q.get('go') !== null) { CUP = Q.get('cup') ? { round: +Q.get('go') || 0, pts: Array(RACERS.length).fill(0) } : null; sel.track = +Q.get('go') || 0; sel.laps = +Q.get('laps') || sel.laps; newRace(); if (Q.get('skip')) { S.t = 0; S.count = 0; } }
 window.KART = { get S() { return S; }, get TR() { return TR; }, sel, newRace, TRACKS, useItem, slipKart };
 requestAnimationFrame(frame);
