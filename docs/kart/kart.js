@@ -375,7 +375,7 @@ function collide() {
 
 /* ------------------------------------------------------------------ bucle de la carrera ------------------------------------------------------------------ */
 function mySfx(dt) {      // humo y escape del coche del jugador, en pantalla (su coche va fijo abajo)
-  const s = S, k = s.me, q = s.sfx || (s.sfx = []), D = 27 * 3.3;
+  const s = S, k = s.me, q = s.sfx || (s.sfx = []), D = 17 * 3.3;
   if (k.skid && k.air <= 0) for (const sd of [-1, 1]) if (rnd() < .8) q.push({ dx: sd * D * .33, dy: -5, vx: sd * (10 + rnd() * 16), vy: -4 - rnd() * 8, t: 0, max: .5 + rnd() * .3, r: 4, ty: 0 });
   if (k.v > 8 && !k.fin) { k.exT = (k.exT || 0) - dt; if (k.exT <= 0) { k.exT = k.boost > 0 ? .02 : .08; for (const sd of [-1, 1]) {
     if (k.boost > 0) q.push({ dx: sd * D * .13, dy: -D * .36, vx: sd * 6, vy: 30, t: 0, max: .2, r: 4, ty: 2 });
@@ -444,11 +444,11 @@ function proj(wx, wy, cam) { const fx = Math.cos(cam.h), fy = Math.sin(cam.h), d
 const KIMG = new Image(); KIMG.src = 'karts.png';
 function limaKart(x, yb0, u, k, rot = 0, flame = false, tilt = 0, view = 0) {
   const air = k.air > 0 ? Math.sin(Math.PI * clamp(1 - k.air / (k.airT || 1), 0, 1)) * 14 * u : 0, yb = yb0 - air; if (k.trick && k.air > 0) rot += S.clock * 14;
-  const D = 27 * u, hg = 11 * u, w = 17 * u, im = SHEETS[k.r.sheet], fr = Math.floor(S.clock * 11) % 8;
+  const D = 17 * u, hg = 7 * u, w = 11 * u, im = SHEETS[k.r.sheet], fr = Math.floor(S.clock * 11) % 8;
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, yb0, w * .62, hg * .17, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(x, yb - hg * .6); if (rot) ctx.rotate(rot); ctx.translate(-x, -(yb - hg * .6));
   const ai = ((Math.round(-view / (Math.PI * 2) * 16) % 16) + 16) % 16, front = Math.abs(view) > 1.75;
-  const driver = () => { const cell = 14 * u; if (im && im.complete && im.naturalWidth) ctx.drawImage(im, fr * 64, (front ? 0 : 12) * 64, 64, 64, x - cell / 2 + Math.sin(view) * u * 1.2, yb - D * .78 + (front ? D * .04 : 0), cell, cell); };
+  const driver = () => { const cell = 9.5 * u; if (im && im.complete && im.naturalWidth) ctx.drawImage(im, fr * 64, (front ? 0 : 12) * 64, 64, 64, x - cell / 2 + Math.sin(view) * u * 1.2, yb - D * .78 + (front ? D * .04 : 0), cell, cell); };
   if (front) driver();
   if (KIMG.complete && KIMG.naturalWidth) ctx.drawImage(KIMG, ai * 96, k.i * 96, 96, 96, x - D / 2, yb - D * .78, D, D); else { R(x - w / 2, yb - hg, w, hg * .6, k.r.body); }
   if (!front) driver();

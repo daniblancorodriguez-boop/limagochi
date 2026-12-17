@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.74.1 · Lima Kart: karts a escala
+
+- Los coches (y su humo) se reducen un 37 % para que quepan en la pista sin amontonarse.
+
 ## v3.74.0 · Lima Kart: coches 3D, humo y escape
 
 - Los karts ya no se dibujan con rectángulos: son un modelo 3D low-poly (chasis, alerón, escapes, ruedas con llanta) renderizado desde 16 ángulos y en los 8 colores (`docs/kart/karts.png`). Al girar se ve el lateral y, al volver a ti, la parte delantera. El Limagochi va sentado encima.
