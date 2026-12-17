@@ -1,0 +1,32 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#0000">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const N = 192, ANG = 16, H = 1.02, EL = 30 * Math.PI / 180;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); renderer.setSize(N, N); renderer.setPixelRatio(1); renderer.setClearColor(0, 0); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.OrthographicCamera(-H, H, H, -H, .1, 50); cam.position.set(0, 6 * Math.sin(EL), 6 * Math.cos(EL)); cam.lookAt(0, 0, 0);
+scene.add(new THREE.AmbientLight(0xffffff, 1.0)); const sun = new THREE.DirectionalLight(0xffffff, .9); sun.position.set(-3, 6, 4); scene.add(sun);
+const gltf = await new GLTFLoader().loadAsync('/kart.glb');
+let mesh; gltf.scene.traverse(o => { if (o.isMesh) mesh = o; });
+const geo = mesh.geometry; geo.computeVertexNormals();
+// quitar la banderita trasera (todo lo que queda detrás de x=.45)
+const idx = geo.index.array, pos = geo.attributes.position, keep = [];
+for (let i = 0; i < idx.length; i += 3) { if (pos.getX(idx[i]) > .45 && pos.getX(idx[i + 1]) > .45 && pos.getX(idx[i + 2]) > .45) continue; keep.push(idx[i], idx[i + 1], idx[i + 2]); }
+geo.setIndex(keep);
+// partes oscuras: ruedas, asiento/motor y volante; el resto (carenado) toma el color del equipo
+const cols = new Float32Array(pos.count * 3), BODY = new THREE.Color(), DARK = new THREE.Color(0x24232b), RIM = new THREE.Color(0xc9ccd6);
+const WF = [-.55, -.157, .13], WR = [.3, -.15, .135];
+function part(x, y, z) {
+  for (const w of [WF, WR]) { const d = Math.hypot(x - w[0], y - w[1]); if (Math.abs(z) > (w === WF ? .26 : .17) && d < w[2]) return d < w[2] * .55 ? 'rim' : 'dark'; }
+  if (y > -.04 && x > -.12 && x < .46 && Math.abs(z) < .22) return 'dark';       // asiento y motor
+  if (y > .08 && x > -.5 && x < -.04 && Math.abs(z) < .16) return 'dark';         // volante
+  return 'body';
+}
+window.paint = (hex) => { BODY.set(hex); for (let i = 0; i < pos.count; i++) { const p = part(pos.getX(i), pos.getY(i), pos.getZ(i)); const c = p === 'dark' ? DARK : p === 'rim' ? RIM : BODY; cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b; } geo.setAttribute('color', new THREE.BufferAttribute(cols, 3)); geo.attributes.color.needsUpdate = true; };
+mesh.material = new THREE.MeshLambertMaterial({ vertexColors: true });
+const holder = new THREE.Group(); const base = new THREE.Group(); base.rotation.y = -Math.PI / 2; base.add(gltf.scene); holder.add(base); scene.add(holder);
+window.frame = (a) => { holder.rotation.y = a; renderer.render(scene, cam); return renderer.domElement.toDataURL(); };
+window.seat = (a) => { holder.rotation.y = a; holder.updateMatrixWorld(true); const v = new THREE.Vector3(.14, .02, 0); gltf.scene.localToWorld(v); v.project(cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; };
+window.ready = true;
+</script>

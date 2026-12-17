@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.75.0 · Lima Kart: tu kart de Meshy y elección de color
+- Los karts de la carrera son ahora el modelo 3D de Meshy (Red Rocket Racer), renderizado a sprites (16 ángulos × 8 colores) con la carrocería en el color elegido y ruedas, asiento y volante oscuros; se quitó la banderita trasera.
+- En la pantalla de selección, **○** cambia el color de tu kart (vista previa girando + 8 muestras); se guarda en el navegador. El rival que tenía ese color pasa al rojo para no repetirse.
+- Karts un poco más grandes (22u) y piloto recolocado sobre el asiento.
+- Herramientas en `tools/kart_sprites/glb/` (el .glb original no se sube al repo).
+
 ## v3.74.1 · Lima Kart: karts a escala
 
 - Los coches (y su humo) se reducen un 37 % para que quepan en la pista sin amontonarse.

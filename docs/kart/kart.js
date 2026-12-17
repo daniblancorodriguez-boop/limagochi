@@ -232,7 +232,7 @@ const ITEMS = { banana: '🍌', bolt: '🥥', shell: '🐢', mush: '🍄', shiel
 let tele = store.get('tele', false);
 const DL = [0, .7, 1.4, 2.2], DBOOST = [0, .6, 1.0, 1.5], DCOL = ['#fff', '#4da3ff', '#ff9a1f', '#ff4dd2'];
 let S = null;   // sesión: { mode:'select'|'race'|'results', ... }
-const sel = { track: store.get('track', 0), laps: store.get('laps', 3), edge: 0 };
+const sel = { track: store.get('track', 0), laps: store.get('laps', 3), edge: 0, color: clamp(store.get('color', 0) | 0, 0, 7) };
 function newRace() {
   const def = TRACKS[sel.track]; TR = buildTrack(def);
   const karts = RACERS.map((r, i) => {
@@ -240,9 +240,9 @@ function newRace() {
     const idx = (TR.N - 3 - slot * 3 + TR.N * 4) % TR.N, lat = (slot % 2 ? 1 : -1) * def.w * .22;
     const a = TR.ang[idx], p = TR.P[idx];
     return { i, r, x: p[0] - Math.sin(a) * lat, y: p[1] + Math.cos(a) * lat, h: a, v: 0, spin: 0, boost: 0, item: null, turbo: 0, idx, lap: 0, tot: 0, ai: i !== 0, fin: false, finT: 0, lineOff: (rnd() - .5) * def.w * .5, lineT: 0,
-      vmax: def.vmax * (i === 0 ? 1 : def.ai[0] + (def.ai[1] - def.ai[0]) * ((i - 1) / 6)), seed: rnd() * 10, rank: i + 1, tilt: 0, honk: 0, padT: 0, lava: 0, skid: 0, wrong: 0, dr: 0, drT: 0, drL: 0, shield: 0, air: 0, trick: 0, cps: 14, gas: null };
+      vmax: def.vmax * (i === 0 ? 1 : def.ai[0] + (def.ai[1] - def.ai[0]) * ((i - 1) / 6)), seed: rnd() * 10, rank: i + 1, tilt: 0, col: i === sel.color ? 0 : i, honk: 0, padT: 0, lava: 0, skid: 0, wrong: 0, dr: 0, drT: 0, drL: 0, shield: 0, air: 0, trick: 0, cps: 14, gas: null };
   });
-  const me = karts[0]; me.ai = Q.get('auto') === '1';
+  const me = karts[0]; me.col = sel.color; me.ai = Q.get('auto') === '1';
   S = { mode: 'race', def, karts, me, items: [], t: -3, count: 3, laps: sel.laps, cam: { x: me.x, y: me.y, h: me.h }, msg: '', msgT: 0, pause: false, finishedAt: 0, order: [], clock: 0 };
 }
 const rankOf = () => { const s = S.karts.slice().sort((a, b) => (b.fin - a.fin) || (a.fin && b.fin ? a.finT - b.finT : b.tot - a.tot)); s.forEach((k, i) => k.rank = i + 1); return s; };
@@ -444,13 +444,13 @@ function proj(wx, wy, cam) { const fx = Math.cos(cam.h), fy = Math.sin(cam.h), d
 const KIMG = new Image(); KIMG.src = 'karts.png';
 function limaKart(x, yb0, u, k, rot = 0, flame = false, tilt = 0, view = 0) {
   const air = k.air > 0 ? Math.sin(Math.PI * clamp(1 - k.air / (k.airT || 1), 0, 1)) * 14 * u : 0, yb = yb0 - air; if (k.trick && k.air > 0) rot += S.clock * 14;
-  const D = 17 * u, hg = 7 * u, w = 11 * u, im = SHEETS[k.r.sheet], fr = Math.floor(S.clock * 11) % 8;
+  const D = 22 * u, hg = 7 * u, w = 11 * u, im = SHEETS[k.r.sheet], fr = Math.floor(S.clock * 11) % 8;
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, yb0, w * .62, hg * .17, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(x, yb - hg * .6); if (rot) ctx.rotate(rot); ctx.translate(-x, -(yb - hg * .6));
   const ai = ((Math.round(-view / (Math.PI * 2) * 16) % 16) + 16) % 16, front = Math.abs(view) > 1.75;
-  const driver = () => { const cell = 9.5 * u; if (im && im.complete && im.naturalWidth) ctx.drawImage(im, fr * 64, (front ? 0 : 12) * 64, 64, 64, x - cell / 2 + Math.sin(view) * u * 1.2, yb - D * .78 + (front ? D * .04 : 0), cell, cell); };
+  const driver = () => { const cell = 10.5 * u; if (im && im.complete && im.naturalWidth) ctx.drawImage(im, fr * 64, (front ? 0 : 12) * 64, 64, 64, x - cell / 2 + Math.sin(view) * u * 1.2, yb - D * .2 - cell + (front ? D * .02 : 0), cell, cell); };
   if (front) driver();
-  if (KIMG.complete && KIMG.naturalWidth) ctx.drawImage(KIMG, ai * 96, k.i * 96, 96, 96, x - D / 2, yb - D * .78, D, D); else { R(x - w / 2, yb - hg, w, hg * .6, k.r.body); }
+  if (KIMG.complete && KIMG.naturalWidth) ctx.drawImage(KIMG, ai * 96, (k.col == null ? k.i : k.col) * 96, 96, 96, x - D / 2, yb - D * .78, D, D); else { R(x - w / 2, yb - hg, w, hg * .6, k.r.body); }
   if (!front) driver();
   ctx.restore();
   if (k.shield > 0 && (k.shield > 1.2 || Math.floor(S.clock * 10) % 2)) { ctx.strokeStyle = '#7fe9ffcc'; ctx.lineWidth = Math.max(1, u * .6); ctx.beginPath(); ctx.ellipse(x, yb - hg * .6, w * .8, hg * 1.1, 0, 0, 7); ctx.stroke(); }
@@ -541,13 +541,16 @@ function drawSelect() {
     const [a, b] = t.name.split(' '); T(a, x + w / 2, y + 52, '#fff', 7, 'center'); T(b, x + w / 2, y + 61, '#fff', 7, 'center'); T('★'.repeat(t.stars) + '☆'.repeat(3 - t.stars), x + w / 2, y + 73, '#ffd23f', 9, 'center'); T(t.lvl, x + w / 2, y + 82, ['#7CFC8A', '#ffd23f', '#ff6a5f'][i], 7, 'center');
     const bt = best[t.id + sel.laps]; if (bt) T(fmt(bt), x + w / 2, y + 90, '#cfe', 6, 'center');
   });
+  R(6, 138, 228, 12, '#0009'); T('○ KART', 48, 147, '#fff', 7, 'left'); RACERS.forEach((r, i) => { const x = 84 + i * 17; R(x - (i === sel.color ? 2 : 0), 140 - (i === sel.color ? 1 : 0), 14 + (i === sel.color ? 4 : 0), 8 + (i === sel.color ? 2 : 0), i === sel.color ? '#fff' : '#0000'); R(x, 141, 14, 8, r.body); });
+  if (KIMG.complete && KIMG.naturalWidth) ctx.drawImage(KIMG, ((Math.floor(selT * 4) % 16)) * 96, sel.color * 96, 96, 96, -4, 114, 52, 52);
   R(26, 152, 62, 14, '#0009'); T('◀', 18, 162, '#fff', 10, 'center'); T('VUELTAS: ' + sel.laps, 57, 162, '#fff', 8, 'center'); T('▶', 96, 162, '#fff', 10, 'center');
   R(122, 152, 108, 14, '#0009'); T('RIVALES: ' + ['FÁCILES', 'NORMALES', 'EXPERTOS'][sel.track], 176, 162, '#fff', 7, 'center');
-  T('✕ CORRER □ VUELTAS △ PISTA ○ DERRAPE', W / 2, 180, '#cfe', 6, 'center');
+  T('✕ CORRER □ VUELTAS △ PISTA ○ KART', W / 2, 180, '#cfe', 6, 'center');
 }
 function updateSelect(dt) {
   selT += dt; const c = readInput(), e = c.steer > .6 ? 1 : c.steer < -.6 ? -1 : 0;
   if (e && e !== sel.edge) { sel.track = (sel.track + e + 3) % 3; SFX.ok(); store.set('track', sel.track); } sel.edge = e;
+  if (c.drift && !updateSelect.wd) { sel.color = (sel.color + 1) % 8; store.set('color', sel.color); SFX.ok(); } updateSelect.wd = c.drift;
   if (inp.item) { sel.laps = sel.laps % 3 + 1; store.set('laps', sel.laps); SFX.ok(); }     // □ cambia las vueltas
   if (inp.turbo) { sel.track = (sel.track + 1) % 3; store.set('track', sel.track); SFX.ok(); } // △ siguiente pista
   if (c.accel && !updateSelect.was) { audio(); SFX.go(); newRace(); }
