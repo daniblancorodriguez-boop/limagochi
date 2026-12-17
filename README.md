@@ -345,6 +345,9 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.87.0 · Lima Kart da felicidad
+- Cada carrera de Lima Kart suma felicidad a tu lima según el puesto (1º +6, 2º y 3º +3, resto +1) con tope de +18 al día, y resta 3 de energía. Se aplica al volver al juego principal con un aviso, y la pantalla de resultados muestra ♥+N.
+
 ## v3.86.0 · Lima Kart dentro de Limagochi
 - Nueva entrada **🏎️ Lima Kart** en el menú *Jugar*: guarda la partida y abre el juego de karts; la flecha ← de Lima Kart vuelve a Limagochi.
 

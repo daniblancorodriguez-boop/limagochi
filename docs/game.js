@@ -233,6 +233,14 @@ function normalize(d) {
   return s;
 }
 
+/** Efecto de las carreras de Lima Kart: felicidad (con tope diario, calculado allí) y un poco de cansancio. */
+function applyKart() {
+  let p = null; try { p = JSON.parse(localStorage.getItem('limakart.pending') || 'null'); } catch { /* */ }
+  if (!p || !(p.n > 0) || state.stage === 'dead') return;
+  try { localStorage.removeItem('limakart.pending'); } catch { /* */ }
+  state.happy = clamp(state.happy + p.h); state.energy = clamp(state.energy - p.e);
+  setMsg(`🏎️ ${p.n} carrera${p.n > 1 ? 's' : ''} de Lima Kart: ${p.h > 0 ? '+' + p.h + ' felicidad' : 'hoy ya no da más felicidad'}`, 5000); Store.save();
+}
 const Store = {
   load() {
     try {
@@ -2844,8 +2852,8 @@ function init() {
      se recoloca al terminar de cargar, al volver a primer plano y al girar */
   const relayout = () => { try { L.skins.apply(); const d = document.querySelector('.device'); if (d) { d.style.display = 'none'; void d.offsetHeight; d.style.display = ''; } dispatchEvent(new Event('resize')); } catch { /* */ } };
   addEventListener('load', () => { setTimeout(relayout, 150); setTimeout(relayout, 900); });
-  addEventListener('pageshow', relayout); addEventListener('orientationchange', () => setTimeout(relayout, 250));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) relayout(); });
+  addEventListener('pageshow', () => { relayout(); applyKart(); }); addEventListener('orientationchange', () => setTimeout(relayout, 250));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { relayout(); applyKart(); } });
   const saved = Store.load();
   if (saved) {
     state = saved;
@@ -2860,6 +2868,7 @@ function init() {
       }
     } else if (state.stage === 'dead') openStatus();
   }
+  applyKart();
   lastTick = Date.now();
   lastKeys = new Set(attention().map(r => r.key));
   recordCurrent();

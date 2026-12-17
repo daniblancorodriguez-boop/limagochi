@@ -612,6 +612,11 @@ function updateRace(dt) {
 function finishRace() {
   const order = S.karts.slice().sort((a, b) => (b.fin - a.fin) || (a.fin && b.fin ? a.finT - b.finT : b.tot - a.tot)), pos = order.indexOf(S.me) + 1, prize = [20, 10, 5][pos - 1] || 0;
   const coins = store.get('coins', 0) + prize; store.set('coins', coins);
+  { /* efecto en Limagochi: felicidad según el puesto (tope diario) y algo de cansancio; el juego principal lo aplica al volver */
+    const day = new Date().toLocaleDateString('sv'), dd = store.get('daily', { day, h: 0 }), d = dd.day === day ? dd : { day, h: 0 };
+    const h = Math.min([6, 3, 3][pos - 1] || 1, Math.max(0, 18 - d.h)), pd = store.get('pending', { h: 0, e: 0, n: 0 });
+    d.h += h; store.set('daily', d); store.set('pending', { h: pd.h + h, e: pd.e + 3, n: pd.n + 1 }); S.happyGain = h;
+  }
   const best = store.get('best', {}); let rec = false; if (S.me.fin && (!best[S.def.id + S.laps] || S.me.finT < best[S.def.id + S.laps])) { best[S.def.id + S.laps] = S.me.finT; store.set('best', best); rec = true; }
   let cup = null;
   if (CUP) {
@@ -829,7 +834,7 @@ function drawResults() {
   const s = S; ctx.fillStyle = '#12123a'; ctx.fillRect(0, 0, W, H);
   T(s.pos === 1 ? '¡VICTORIA!' : 'RESULTADOS', W / 2, 22, '#ffd23f', 16, 'center');
   s.order.forEach((k, i) => { const y = 28 + i * 15; R(18, y, W - 36, 14, k === s.me ? '#f28c28' : '#0009'); T((i + 1) + 'º', 24, y + 11, '#ffd23f', 9); const im = SHEETS[k.r.sheet]; if (im && im.naturalWidth) ctx.drawImage(im, 0, 0, 64, 64, 46, y - 5, 24, 24); T(k.r.name + (k === s.me ? ' (TÚ)' : ''), 76, y + 11, '#fff', 8); T(k.fin ? fmt(k.finT) : '—', W - 22, y + 11, '#cfe', 8, 'right'); });
-  T(s.prize ? '+' + s.prize + ' MONEDAS' : 'SIN PREMIO', W / 2, 158, s.prize ? '#ffd23f' : '#aaa', 11, 'center'); T('TOTAL ● ' + s.coins + (s.rec ? '   ¡RÉCORD!' : ''), W / 2, 170, '#fff', 8, 'center');
+  T(s.prize ? '+' + s.prize + ' MONEDAS' : 'SIN PREMIO', W / 2, 158, s.prize ? '#ffd23f' : '#aaa', 11, 'center'); T('TOTAL ● ' + s.coins + (s.happyGain ? '  ♥+' + s.happyGain : '') + (s.rec ? '   ¡RÉCORD!' : ''), W / 2, 170, '#fff', 8, 'center');
   if (Math.floor(selT * 2) % 2 || true) T('✕ OTRA CARRERA', W / 2, 181, '#cfe', 7, 'center');
 }
 function updateResults(dt) { const s = S; s.rt += dt; const c = readInput(); if (s.rt > .8 && c.accel && !updateResults.was) { SFX.ok(); if (s.cup && !s.cup.last) { CUP.round++; newRace(); } else toSelect(); } updateResults.was = c.accel; if (inp.back) { toSelect(); } inp.item = inp.turbo = inp.menu = inp.back = false; }
