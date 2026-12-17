@@ -23,7 +23,7 @@ Object.keys(DEF).forEach(id => {
 
 /** Talento de cada forma adulta y el nivel mínimo para conseguirla. */
 const TALENTS = { painting: 'artista', writing: 'sabia', music: 'bardo', cooking: 'chef', sport: 'atleta', gardening: 'jardinera', fishing: 'pescadora' };
-const NEED = 40, MASTER = 50;
+const NEED = 60, MASTER = 65;        // nivel para una forma de talento / para ser Lima Maestra (3 talentos)
 function levels(s) {
   const t = s.talent || {}, e = t.extra || {}, o = {};
   Object.keys(TALENTS).forEach(k => { o[k] = (t[k] && t[k].lv) || (e[k] && e[k].lv) || 0; });
@@ -36,23 +36,25 @@ function talentForm(s) {
   const best = ks.sort((a, b) => lv[b] - lv[a])[0];
   return lv[best] >= NEED ? TALENTS[best] : null;
 }
-/** Adolescente por carácter: cada rasgo puntúa (valor / umbral); gana el más alto si llega a 1. */
-const TEEN_NEED = { teen_estudiosa: 15, teen_juguetona: 12, teen_mimosa: 8, teen_dormilona: 2000 };
+/** Adolescente por carácter: cada rasgo puntúa (valor / umbral); entre los que llegan a 1 gana el más raro (estudiosa > dormilona > juguetona > mimosa). */
+const TEEN_NEED = { teen_estudiosa: 15, teen_juguetona: 20, teen_mimosa: 20, teen_dormilona: 1800 };
 function teenScores(s) {
   const t = s.track || { play: 0, hug: 0, sleep: 0 }, lessons = (s.study && s.study.n) || 0;
   return { teen_estudiosa: lessons / TEEN_NEED.teen_estudiosa, teen_juguetona: t.play / TEEN_NEED.teen_juguetona, teen_mimosa: t.hug / TEEN_NEED.teen_mimosa, teen_dormilona: t.sleep / TEEN_NEED.teen_dormilona };
 }
 function teenForm(s) {
   if (s.mistakes > 2) return 'teen_naughty';
-  const sc = teenScores(s), best = Object.keys(sc).sort((a, b) => sc[b] - sc[a])[0];
-  return sc[best] >= 1 ? best : 'teen_good';
+  const sc = teenScores(s), best = ['teen_estudiosa', 'teen_dormilona', 'teen_juguetona', 'teen_mimosa'].find(k => sc[k] >= 1);   // sin tope de proporción: gana el rasgo más raro que alcance su umbral
+  return best || 'teen_good';
 }
 const HINT = {
-  artista: 'Adulto con pintura de nivel 40 o más.', sabia: 'Adulto con escritura de nivel 40 o más.', bardo: 'Adulto con música de nivel 40 o más.',
-  chef: 'Adulto con cocina de nivel 40 o más.', atleta: 'Adulto con deporte de nivel 40 o más.', jardinera: 'Adulto con jardinería de nivel 40 o más.',
-  pescadora: 'Adulto con pesca de nivel 40 o más.', maestra: 'Secreta: 3 talentos de nivel 50 o más al hacerse adulto.',
+  artista: 'Adulto con pintura de nivel 60 o más.', sabia: 'Adulto con escritura de nivel 60 o más.', bardo: 'Adulto con música de nivel 60 o más.',
+  chef: 'Adulto con cocina de nivel 60 o más.', atleta: 'Adulto con deporte de nivel 60 o más.', jardinera: 'Adulto con jardinería de nivel 60 o más.',
+  pescadora: 'Adulto con pesca de nivel 60 o más.', maestra: 'Secreta: 3 talentos de nivel 65 o más al hacerse adulto.',
   teen_estudiosa: 'Adolescente (día 3) con ≤2 errores que ha recibido 15 lecciones de voz o más.', teen_juguetona: 'Adolescente (día 3) con ≤2 errores que ha jugado muchísimo.',
   teen_mimosa: 'Adolescente (día 3) con ≤2 errores que ha recibido muchos mimos (peluche y sofá).', teen_dormilona: 'Adolescente (día 3) con ≤2 errores que ha dormido y descansado mucho.'
 };
-L.forms = { ids: Object.keys(DEF), HINT, talentForm, teenForm, teenScores, TEEN_NEED };
+/** Rasgo de adolescente que ayuda al cuidado del adulto (descuenta 1 error). */
+const carer = s => (['teen_estudiosa', 'teen_mimosa', 'teen_dormilona'].includes(s.form) ? 1 : 0);
+L.forms = { ids: Object.keys(DEF), HINT, carer, talentForm, teenForm, teenScores, TEEN_NEED };
 })();

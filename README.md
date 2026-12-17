@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.89.0 · Evoluciones sin solapamientos
+- **Talentos:** las formas de talento piden nivel 60 (antes 40) y Lima Maestra 3 talentos a 65 (antes 50); así ya no tapan a las formas de dieta.
+- **Sumo / Glotona:** con peso ≥60 sale Sumo, salvo con dieta de dulces, que da Lima Glotona.
+- **Errores:** el cuidado del adulto cuenta los errores de la etapa adolescente (día 3–6), no los de toda la vida: ≤1 excelente, 2–4 normal, 5+ descuidada. Estrella también usa esa ventana.
+- **Adolescentes:** entre los rasgos que alcanzan su umbral gana el más raro (estudiosa > dormilona > juguetona > mimosa); umbrales de juguetona y mimosa subidos a 20 y dormilona a 1800. Estudiosa, Mimosa y Dormilona descuentan 1 error del adulto.
+
 ## v3.88.0 · Las bebidas especiales se ven como lata
 - Al beber una bebida (energética, súper energética, zumo, té de burbujas, cóctel) la animación usa una lata en vez del icono de dulce: verde y amarilla para las de energía, rosa para las de felicidad.
 

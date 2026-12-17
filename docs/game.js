@@ -369,18 +369,20 @@ function adultForm() {
   const share = k => (tot ? f[k] / tot : 0);
   const balanced = Math.max(share('veg'), share('meat'), share('candy')) <= 0.5;
   const tf = L.forms.talentForm(s); if (tf) return tf;                         // destaca en un talento
-  if (s.mistakes <= 1 && s.discipline >= 80 && balanced && tot >= 8) return 'estrella';
-  if (s.weight >= CFG.sumoWeight) return 'sumo';                                 // obesidad extrema: Lima Sumo
+  const kind = L.forms.carer(s), rec = Math.max(0, s.mistakes - (s.mistakes0 || 0) - kind);       // errores de la etapa adolescente (el carácter de adolescente ayuda un poco)
+  if (rec <= 1 && s.discipline >= 80 && balanced && tot >= 8) return 'estrella';
   let diet = 'veg';
   if (f.meat > f[diet]) diet = 'meat';
   if (f.candy > f[diet]) diet = 'candy';
-  const care = s.mistakes <= 1 ? 0 : s.mistakes <= 5 ? 1 : 2;
+  if (s.weight >= CFG.sumoWeight) return diet === 'candy' ? 'glotona' : 'sumo';  // obesidad extrema: Lima Sumo (con dieta de dulces, Lima Glotona)
+  const care = rec <= 1 ? 0 : rec <= 4 ? 1 : 2;
   return FORMS[diet][care];
 }
 
 function toStage(st, text, from) {
   state.stage = st; state.stageMin = 0; state.callsN = 0; state.preSick = false;
   if (st === 'child') state.track = { play: 0, hug: 0, sleep: 0 };
+  if (st === 'teen') state.mistakes0 = state.mistakes;                          // los errores del adulto se cuentan desde aquí
   state.nextPoop = rand(poopRange()[0], poopRange()[1]); state.poopTimer = 0;
   state.weight = Math.max(state.weight, CFG.minWeight[st]);
   if (st !== 'egg') L.progress.record(spriteId());

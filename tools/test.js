@@ -143,9 +143,10 @@ test('Lima Sumo: muy obeso evoluciona a sumo y rechaza deporte y juegos de mover
   const p = await fresh();
   const r = await p.evaluate(() => {
     const a = LIMA.api, s = a.S(), out = {};
-    const grow = w => { s.stage = 'teen'; s.form = 'teen_good'; s.mistakes = 4; s.discipline = 20; s.weight = w; s.stageMin = a.CFG.stageMin.teen + 5; s.food = { veg: 1, meat: 1, candy: 9 }; a.sim(1, Date.now()); return s.form; };
+    const grow = w => { s.stage = 'teen'; s.form = 'teen_good'; s.mistakes = 4; s.discipline = 20; s.weight = w; s.stageMin = a.CFG.stageMin.teen + 5; s.food = { veg: 9, meat: 1, candy: 1 }; a.sim(1, Date.now()); return s.form; };
     out.normal = grow(45) !== 'sumo';
     out.sumo = grow(75) === 'sumo';
+    s.food = { veg: 1, meat: 1, candy: 9 }; s.stage = 'teen'; s.form = 'teen_good'; s.weight = 75; s.stageMin = a.CFG.stageMin.teen + 5; a.sim(1, Date.now()); out.glotona = s.form === 'glotona';
     s.sick = false; s.sleeping = false; s.energy = 100; s.hunger = 80; s.weight = 70; s.form = 'sumo'; s.stage = 'adult';
     out.lazy = a.lazy();
     out.sprites = ['idle', 'happy', 'sad', 'sleep', 'eat', 'angry', 'sick', 'shock', 'bored', 'hungry'].every(k => LIMA.SPR.sumo[k] && LIMA.SPR.sumo[k].length === 24);
@@ -153,7 +154,7 @@ test('Lima Sumo: muy obeso evoluciona a sumo y rechaza deporte y juegos de mover
     s.weight = 30; out.slim = !a.lazy();
     return out;
   });
-  ok(r.normal && r.sumo && r.lazy && r.sprites && r.refuses && r.slim, 'Lima Sumo: ' + JSON.stringify(r));
+  ok(r.normal && r.sumo && r.glotona && r.lazy && r.sprites && r.refuses && r.slim, 'Lima Sumo: ' + JSON.stringify(r));
   await p.close();
 });
 

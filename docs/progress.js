@@ -20,7 +20,7 @@ const HINT = {
   child_naughty: 'Crece de bebé con 2 o más errores de cuidado.',
   teen_good: 'Llega a adolescente (día 3) con 0–2 errores de cuidado.',
   teen_naughty: 'Llega a adolescente (día 3) con 3 o más errores de cuidado.',
-  estrella: 'Adulto perfecto: ≤1 error, disciplina ≥80% y dieta variada.',
+  estrella: 'Adulto perfecto: ≤1 error de adolescente, disciplina ≥80% y dieta variada.',
   flor: 'Dieta de verduras y cuidado excelente (0–1 errores).',
   brote: 'Dieta de verduras y cuidado normal (2–5 errores).',
   marchita: 'Dieta de verduras y cuidado flojo (6+ errores).',
