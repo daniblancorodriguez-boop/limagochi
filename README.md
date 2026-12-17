@@ -345,6 +345,13 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.91.0 · La clase Roca en HD 🪨
+
+- Las **32 formas de Roca** (huevo incluido) tienen hojas HD de 64 px con las **20 expresiones animadas** (8 fotogramas cada una), igual que las formas HD originales. Pesan unos 650 KB en total (paleta de 128 colores).
+- Cada cuerpo HD se genera a partir de su sprite clásico (sin cara) con silueta suave, volumen y tramado; la cara se dibuja encima con las mismas expresiones que las demás formas.
+- Generador: `python3 tools/roca/roca_hd.py` → `docs/hd/roca_*.png` + `docs/hd_roca.js` (se suma a `LIMA.HD`). `tools/build_hd.py` ahora se puede importar sin regenerar nada.
+- **Norma a partir de ahora: las formas nuevas se hacen directamente en HD** (los sprites clásicos quedan aparcados salvo como base).
+
 ## v3.90.0 · Clases de Limagochi: llega la clase Roca 🪨
 
 Al pedir un **huevo nuevo** ahora eliges clase. La pantalla, las comidas y las acciones son las mismas; cambian el ritmo y el árbol de evolución.

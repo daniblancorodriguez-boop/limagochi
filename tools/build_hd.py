@@ -75,9 +75,10 @@ def build(k, faces, fname):
     top = int(np.where(np.array(sheet.crop((0, 0, 64, 64)))[..., 3].max(axis=1) > 0)[0].min())      # fila más alta del dibujo (para el gorro)
     HD[k] = {'sheet': 'hd/' + fname, 'cell': 64, 'anchor': [32, 58], 'at': [12, 22], 'top': top, 'faces': meta}
     return sheet.size
-for k in FORMS: print(k, build(k, FACES, 'limita.png' if k == 'child_good' else k + '.png'))
-print('egg', build('egg', EGG, 'egg.png'))
-open(os.path.join(out, 'hd.js'), 'w').write(
- "/* LIMAGOCHI · sprites HD (generado con tools/build_hd.py). Hoja de 64×64 px por fotograma; una fila por expresión: [fila, nº de fotogramas]. */\n"
- "window.LIMA = window.LIMA || {};\nLIMA.HD = " + json.dumps(HD, ensure_ascii=False) + ";\n")
-import subprocess; subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), 'build_hd_items.py')], check=True)   # añade LIMA.HDI (objetos) a hd.js
+if __name__ == '__main__':
+    for k in FORMS: print(k, build(k, FACES, 'limita.png' if k == 'child_good' else k + '.png'))
+    print('egg', build('egg', EGG, 'egg.png'))
+    open(os.path.join(out, 'hd.js'), 'w').write(
+     "/* LIMAGOCHI · sprites HD (generado con tools/build_hd.py). Hoja de 64×64 px por fotograma; una fila por expresión: [fila, nº de fotogramas]. */\n"
+     "window.LIMA = window.LIMA || {};\nLIMA.HD = " + json.dumps(HD, ensure_ascii=False) + ";\n")
+    import subprocess; subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), 'build_hd_items.py')], check=True)   # añade LIMA.HDI (objetos) a hd.js

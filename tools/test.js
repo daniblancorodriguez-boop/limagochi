@@ -129,6 +129,7 @@ test('clase Roca: ritmo lento, constancia y 32 formas con todas sus expresiones'
     out.n = R.IDS.length;
     out.bad = [];
     ids.forEach(id => { const set = LIMA.SPR[id]; if (!set) { out.bad.push(id); return; } (id === 'r_egg' ? ['idle', 'crack'] : FR).forEach(f => { const rows = set[f]; if (!rows || rows.length !== 24 || !rows.every(q => q.length === 24 && [...q].every(c => c === '.' || LIMA.PAL[c]))) out.bad.push(id + ':' + f); }); if (!LIMA.META[id]) out.bad.push(id + ':meta'); });
+    ids.forEach(id => { const h = LIMA.HD[id]; if (!h || Object.keys(h.faces).length < (id === 'r_egg' ? 2 : 20)) out.bad.push(id + ':hd'); });
     out.json = JSON.parse(JSON.stringify(a.S())).cls;
     return out;
   });

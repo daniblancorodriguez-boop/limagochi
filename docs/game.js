@@ -1694,7 +1694,7 @@ function drawPet(now, frame, f) {
 
   if (s.stage === 'egg') {
     const wob = s.stageMin > CFG.stageMin.egg * 0.5 ? (frame ? 1 : -1) : 0;
-    const eh = !L.season.active(s) && !L.roca.isRock(s) && hdSet('egg'), cr = s.stageMin > CFG.stageMin.egg * 0.8;
+    const eh = !L.season.active(s) && hdSet(L.roca.isRock(s) ? 'r_egg' : 'egg'), cr = s.stageMin > CFG.stageMin.egg * 0.8;
     if (eh) drawHD(eh, cr ? 'crack' : 'idle', now, 12 + wob, 11);
     else drawSprite(set[cr ? 'crack' : 'idle'], 12 + wob, 11);
     return;
