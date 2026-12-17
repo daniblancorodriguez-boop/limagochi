@@ -345,6 +345,17 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.90.0 · Clases de Limagochi: llega la clase Roca 🪨
+
+Al pedir un **huevo nuevo** ahora eliges clase. La pantalla, las comidas y las acciones son las mismas; cambian el ritmo y el árbol de evolución.
+
+- **🌿 Naturaleza**: la de siempre (Lima Verde), sin cambios.
+- **🪨 Roca (independiente)**: las barras bajan ×0,35 (hambre, diversión, energía, disciplina, suciedad), las caquitas y enfermedades son la mitad de frecuentes, pero lo que sube (comer, jugar, mimos, dormir) cuenta la mitad. Pensada para quien no puede estar todo el día. Evoluciona por **constancia** (días con ≥2 visitas separadas 3 h).
+- **32 formas propias** con sus 5 expresiones + 5 extra (enfadado, enfermo, sorprendido, aburrido, hambre): Guijarro, Canto/Grava, 4 peñas (musgosa, lisa, firme, rodada) y 24 adultos (matriz dieta × constancia de 12, 7 de talento, Obelisco, Diamante secreto, Geoda, Peñasco y Turrón).
+- Álbum con sección propia, 2 logros nuevos (Primera piedra, Montaña de limas) y guía actualizada.
+- Los dibujos los genera `tools/roca/build.py` → `docs/roca_art.js`; la lógica vive en `docs/roca.js` (`state.cls`, `state.rk`).
+- Test nuevo con el ritmo, las 4 + 24 evoluciones y la validación de todos los dibujos.
+
 ## v3.89.0 · Evoluciones sin solapamientos
 - **Talentos:** las formas de talento piden nivel 60 (antes 40) y Lima Maestra 3 talentos a 65 (antes 50); así ya no tapan a las formas de dieta.
 - **Sumo / Glotona:** con peso ≥60 sale Sumo, salvo con dieta de dulces, que da Lima Glotona.

@@ -33,20 +33,23 @@ const HINT = {
 };
 Object.keys(L.season.COS).forEach(k => { HINT['cos_' + k] = L.season.COS[k].hint; });
 
-const ADULTS = ALBUM.slice(5).filter(f => !f.startsWith('teen_') && !f.startsWith('cos_'));
+const ROCK = L.roca.IDS;                                  // clase Roca: álbum propio (no cuenta para «Maestro de limas»)
+const ADULTS = ALBUM.slice(5).filter(f => !f.startsWith('teen_') && !f.startsWith('cos_')).concat(L.roca.ADULT);
 const mastered = s => Object.values(s.skills || {}).filter(v => v >= 100).length;
 const sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
 
 /* id · icono · nombre · descripción · test(meta, state) · progreso opcional [actual, objetivo] */
 const ACH = [
-  { id: 'hatch',    icon: '🐣', name: 'Primer aliento',     desc: 'Eclosiona un huevo.',                       prog: (m) => [has(m, 'baby') ? 1 : 0, 1] },
-  { id: 'child',    icon: '🧒', name: 'Creciendo',          desc: 'Llega a la etapa de niño.',                 prog: (m) => [has(m, 'child_good') || has(m, 'child_naughty') ? 1 : 0, 1] },
-  { id: 'teen',     icon: '😎', name: 'Edad del pavo',      desc: 'Llega a la etapa de adolescente.',          prog: (m) => [has(m, 'teen_good') || has(m, 'teen_naughty') ? 1 : 0, 1] },
+  { id: 'hatch',    icon: '🐣', name: 'Primer aliento',     desc: 'Eclosiona un huevo.',                       prog: (m) => [has(m, 'baby') || has(m, 'r_baby') ? 1 : 0, 1] },
+  { id: 'child',    icon: '🧒', name: 'Creciendo',          desc: 'Llega a la etapa de niño.',                 prog: (m) => [has(m, 'child_good') || has(m, 'child_naughty') || has(m, 'r_canto') || has(m, 'r_grava') ? 1 : 0, 1] },
+  { id: 'teen',     icon: '😎', name: 'Edad del pavo',      desc: 'Llega a la etapa de adolescente.',          prog: (m) => [has(m, 'teen_good') || has(m, 'teen_naughty') || L.roca.TEEN.some(f => has(m, f)) ? 1 : 0, 1] },
   { id: 'adult',    icon: '🌟', name: 'Mayor de edad',      desc: 'Consigue una forma adulta.',                prog: (m) => [adultsSeen(m), 1] },
   { id: 'star',     icon: '⭐', name: 'Cuidador perfecto',   desc: 'Consigue la forma Estrella.',               prog: (m) => [has(m, 'estrella') ? 1 : 0, 1] },
   { id: 'coll5',    icon: '📖', name: 'Coleccionista',      desc: 'Descubre 5 formas en el álbum.',            prog: (m) => [Object.keys(m.album).length, 5] },
   { id: 'coll10',   icon: '📚', name: 'Gran coleccionista', desc: 'Descubre 10 formas en el álbum.',           prog: (m) => [Object.keys(m.album).length, 10] },
-  { id: 'collAll',  icon: '👑', name: 'Maestro de limas',   desc: 'Completa el álbum: todas las formas.',         prog: (m) => [Object.keys(m.album).length, ALBUM.length] },
+  { id: 'rock1',    icon: '🪨', name: 'Primera piedra',     desc: 'Consigue una forma adulta de la clase Roca.', prog: (m) => [L.roca.ADULT.filter(f => has(m, f)).length, 1] },
+  { id: 'rockAll',  icon: '🏔️', name: 'Montaña de limas',   desc: 'Completa el álbum de la clase Roca.',        prog: (m) => [ROCK.filter(f => has(m, f)).length, ROCK.length] },
+  { id: 'collAll',  icon: '👑', name: 'Maestro de limas',   desc: 'Completa el álbum: todas las formas.',         prog: (m) => [ALBUM.filter(f => has(m, f)).length, ALBUM.length] },
   { id: 'veg',      icon: '🥬', name: 'Vegetariano',        desc: 'Consigue una forma de dieta verde.',        prog: (m) => [['flor', 'brote', 'marchita'].filter(f => has(m, f)).length, 1] },
   { id: 'meat',     icon: '🍖', name: 'Carnívoro',          desc: 'Consigue una forma de dieta de carne.',     prog: (m) => [['guerrera', 'grunona', 'rebelde'].filter(f => has(m, f)).length, 1] },
   { id: 'sweet',    icon: '🍭', name: 'Dientes dulces',     desc: 'Consigue una forma de dieta de dulces.',    prog: (m) => [['piruleta', 'glotona', 'gominola'].filter(f => has(m, f)).length, 1] },
@@ -108,7 +111,7 @@ function fixMeta(m) {
 const meta = () => A().S().meta;
 
 function record(form) {
-  if (!form || !ALBUM.includes(form)) return false;
+  if (!form || !(ALBUM.includes(form) || ROCK.includes(form))) return false;
   const m = meta();
   if (m.album[form]) return false;
   m.album[form] = Date.now();
@@ -230,20 +233,22 @@ function openBugs(back) {
 
 function openAlbum(back) {
   const a = A(), m = meta();
-  const n = Object.keys(m.album).length;
+  const n = ALBUM.filter(f => m.album[f]).length, nr = ROCK.filter(f => m.album[f]).length;
   const info = a.p('Toca una forma para ver cómo conseguirla.');
-  const grid = el('div', 'album');
-  ALBUM.forEach(id => {
+  const grid = el('div', 'album'), gridR = el('div', 'album');
+  [[ALBUM, grid], [ROCK, gridR]].forEach(([list, gr]) => list.forEach(id => {
     const seen = !!m.album[id];
     const b = el('button', 'cell' + (seen ? ' seen' : ''));
     b.type = 'button';
     b.append(formCanvas(id, seen), el('span', '', seen ? ((L.META[id] || {}).name || id) : '???'));
     b.addEventListener('click', () => { a.sound.play('click'); const how = HINT[id] || L.forms.HINT[id] || ''; info.textContent = seen ? `${L.META[id].name} · descubierto${how ? '. ' + how : ''}` : `??? · ${how}`; });
-    grid.append(b);
-  });
+    gr.append(b);
+  }));
   a.openPanel([
-    a.p(`📖 Álbum ${n}/${ALBUM.length}`),
+    a.p(`📖 Álbum ${n}/${ALBUM.length} · 🌿 Naturaleza`),
     grid,
+    a.p(`🪨 Clase Roca ${nr}/${ROCK.length}`),
+    gridR,
     info,
     a.btn('Atrás', back || a.closePanel, 'ghost')
   ], { full: true });

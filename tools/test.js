@@ -98,6 +98,53 @@ const HELPERS = `
 async function fresh() { const p = await open(); await p.evaluate(HELPERS); return p; }
 
 /* ------------------------------- pruebas -------------------------------- */
+test('clase Roca: ritmo lento, constancia y 32 formas con todas sus expresiones', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const a = LIMA.api, R = LIMA.roca, out = {};
+    // ritmo: en 3 h despierta, la Roca pierde bastante menos hambre que Naturaleza
+    const drop = cls => { a.newEgg('keep', cls); const s = a.S(); s.stage = 'child'; s.form = 'child_good'; s.stageMin = 0; s.hunger = 100; s.happy = 100; s.energy = 100; s.sleeping = false; s.mistakes = 0; a.sim(180, new Date().setHours(10, 0, 0, 0)); return 100 - a.S().hunger; };
+    const dn = drop('nature'), dr = drop('rock');
+    out.rate = dr > 0 && dr < dn * 0.5; out.rateV = [dn, dr];
+    a.newEgg('keep', 'rock'); let s = a.S();
+    out.cls = s.cls === 'rock' && L_ok(s.rk);
+    function L_ok(x) { return x && typeof x.hold === 'number'; }
+    // evolución niño → adolescente
+    const teen = fn => { s = a.S(); s.stage = 'child'; s.form = 'r_canto'; s.stageMin = a.CFG.stageMin.child + 5; s.rk = R.blank(); s.track = { play: 0, hug: 0, sleep: 0 }; fn(s); a.sim(1, Date.now()); return s.form; };
+    out.teen = [teen(x => { x.rk.hold = 9; x.track.play = 30; }), teen(x => { x.track.play = 25; }), teen(x => { x.rk.d[0] = { n: 2, t: 1 }; x.rk.d[2] = { n: 3, t: 1 }; }), teen(() => {})].join();
+    // adulto: matriz dieta × constancia y especiales
+    const adult = (fn) => { s = a.S(); s.stage = 'teen'; s.form = 'r_firme'; s.stageMin = a.CFG.stageMin.teen + 5; s.rk = R.blank(); s.track = { play: 0, hug: 0, sleep: 0 }; s.mistakes = 5; s.mistakes0 = 0; s.discipline = 20; s.weight = 20; s.hunger = s.happy = s.energy = 90; s.poops = 0; s.sick = false; s.sleeping = false; s.talent = LIMA.studio.blank ? LIMA.studio.blank() : s.talent; s.food = { veg: 9, meat: 1, candy: 1 }; fn(s); R.mark(s); a.sim(1, Date.now()); return s.form; };
+    const days = n => x => { for (let d = 0; d < n; d++) x.rk.d[3 + d] = { n: 2, t: 1 }; };
+    const F = (food, n, extra) => adult(x => { x.food = food; days(n)(x); extra && extra(x); });
+    out.adults = [F({ veg: 9, meat: 1, candy: 1 }, 3), F({ veg: 9, meat: 1, candy: 1 }, 2), F({ veg: 9, meat: 1, candy: 1 }, 0), F({ veg: 1, meat: 9, candy: 1 }, 3), F({ veg: 1, meat: 9, candy: 1 }, 2), F({ veg: 1, meat: 1, candy: 9 }, 0),
+      F({ veg: 4, meat: 4, candy: 4 }, 3), F({ veg: 4, meat: 4, candy: 4 }, 1)].join();
+    out.special = [F({ veg: 4, meat: 4, candy: 4 }, 3, x => { x.mistakes = 0; x.discipline = 95; }), F({ veg: 9, meat: 1, candy: 1 }, 0, x => { x.track.hug = 45; }), F({ veg: 9, meat: 1, candy: 1 }, 3, x => { x.weight = 70; }), F({ veg: 1, meat: 1, candy: 9 }, 3, x => { x.weight = 70; }),
+      F({ veg: 9, meat: 1, candy: 1 }, 0, x => { x.talent.painting.lv = 70; }), F({ veg: 9, meat: 1, candy: 1 }, 0, x => { x.talent.painting.lv = x.talent.writing.lv = x.talent.music.lv = 70; })].join();
+    // visitas: dos seguidas cuentan una; 4 h después, otra
+    a.newEgg('keep', 'rock'); s = a.S(); s.stage = 'child'; R.visit(s, 0); R.visit(s, 0); const e = s.rk.d[0]; const n1 = e.n; e.t -= 4 * 3600e3; R.visit(s, 0);
+    out.visits = [n1, s.rk.d[0].n].join();
+    s.hunger = s.happy = s.energy = 80; R.visit(s, 600); out.hold = s.rk.hold;
+    // dibujos: todas las formas con 5 expresiones + 5 extra, 24×24 y colores existentes
+    const ids = ['r_egg'].concat(R.IDS), FR = ['idle', 'happy', 'sad', 'sleep', 'eat', 'angry', 'sick', 'shock', 'bored', 'hungry'];
+    out.n = R.IDS.length;
+    out.bad = [];
+    ids.forEach(id => { const set = LIMA.SPR[id]; if (!set) { out.bad.push(id); return; } (id === 'r_egg' ? ['idle', 'crack'] : FR).forEach(f => { const rows = set[f]; if (!rows || rows.length !== 24 || !rows.every(q => q.length === 24 && [...q].every(c => c === '.' || LIMA.PAL[c]))) out.bad.push(id + ':' + f); }); if (!LIMA.META[id]) out.bad.push(id + ':meta'); });
+    out.json = JSON.parse(JSON.stringify(a.S())).cls;
+    return out;
+  });
+  ok(r.rate, 'Roca: ritmo lento ' + JSON.stringify(r.rateV));
+  ok(r.cls, 'Roca: clase y métricas');
+  eq(r.teen, 'r_musgosa,r_lisa,r_firme,r_rodada', 'adolescentes Roca');
+  eq(r.adults, 'r_musgo,r_liquen,r_mohosa,r_hierro,r_oxido,r_terron,r_granito,r_conglo', 'matriz dieta × constancia');
+  eq(r.special, 'r_diamante,r_geoda,r_penasco,r_turron,r_petroglifo,r_obelisco', 'formas especiales ');
+  eq(r.visits, '1,2', 'visitas separadas 3 h');
+  ok(r.hold >= 10, 'ausencia larga con barras altas');
+  eq(r.n, 32 - 1, 'formas Roca sin el huevo');
+  eq(r.bad.join(','), '', 'dibujos/expresiones de la Roca');
+  eq(r.json, 'rock', 'la clase se guarda');
+  noErrors(p);
+});
+
 test('archivos: todo lo que usa la página está en la lista sin conexión', async () => {
   const html = fs.readFileSync(path.join(DOCS, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(DOCS, 'sw.js'), 'utf8');
   const listed = [...sw.matchAll(/'([^']+\.(?:js|css|png|json|html))'/g)].map(m => m[1]);
@@ -1099,7 +1146,7 @@ test('caras nuevas y derrota: todas las formas tienen 5 caras extra y perder sin
   const p = await fresh();
   const r = await p.evaluate(() => {
     const a = LIMA.api, s = a.S(), out = {};
-    out.bad = Object.keys(LIMA.SPR).filter(i => i !== 'egg').filter(i => LIMA.FACES_X.some(f => !LIMA.SPR[i][f] || LIMA.SPR[i][f].length !== 24 || LIMA.SPR[i][f].join('') === LIMA.SPR[i].idle.join(''))).join(',');
+    out.bad = Object.keys(LIMA.SPR).filter(i => i !== 'egg' && i !== 'r_egg').filter(i => LIMA.FACES_X.some(f => !LIMA.SPR[i][f] || LIMA.SPR[i][f].length !== 24 || LIMA.SPR[i][f].join('') === LIMA.SPR[i].idle.join(''))).join(',');
     s.stage = 'adult'; s.meta.first.on = false; s.happy = 60;
     a.reward({ happy: 10, game: 'dodge', win: false, score: 0 }, 'x'); out.lose = s.happy;
     s.happy = 60; a.reward({ happy: 10, game: 'dodge', win: false, score: 2 }, 'x'); out.weak = s.happy;

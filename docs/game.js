@@ -183,7 +183,7 @@ const rand = (a, b) => a + Math.random() * (b - a);
 function newState() {
   return {
     v: 2,
-    stage: 'egg', form: null,
+    stage: 'egg', form: null, cls: 'nature', rk: null,      // clase (nature | rock) y sus métricas de constancia
     ageMin: 0, stageMin: 0, wear: 0,
     weight: 3,
     hunger: 70, happy: 70, energy: 80, discipline: 30,
@@ -227,6 +227,7 @@ function normalize(d) {
   });
   ['hunger', 'happy', 'energy', 'discipline', 'dirt', 'taste'].forEach(k => { if (!Number.isFinite(s[k])) s[k] = k === 'dirt' ? 20 : 60; });   // repara valores rotos (NaN)
   if (!Number.isFinite(s.weight)) s.weight = 10;
+  if (s.cls !== 'rock') { s.cls = 'nature'; s.rk = null; } else s.rk = L.roca.fix(s.rk);
   s.bg = 'none';                                                    // ya no hay fondos en la tienda
   const V1 = { bueno: 'child_good', travieso: 'child_naughty', normal: 'brote' };   // formas de la versión 1
   if (V1[s.form]) s.form = V1[s.form];
@@ -239,6 +240,7 @@ function applyKart() {
   if (!p || !(p.n > 0) || state.stage === 'dead') return;
   try { localStorage.removeItem('limakart.pending'); } catch { /* */ }
   state.happy = clamp(state.happy + p.h); state.energy = clamp(state.energy - p.e);
+  if (state.rk) state.rk.kart += p.n;                        // clase Roca: las carreras cuentan como juegos
   setMsg(`🏎️ ${p.n} carrera${p.n > 1 ? 's' : ''} de Lima Kart: ${p.h > 0 ? '+' + p.h + ' felicidad' : 'hoy ya no da más felicidad'}`, 5000); Store.save();
 }
 const Store = {
@@ -330,8 +332,9 @@ const formName = id => (META[id] && META[id].name) || '—';
 
 function spriteId() {
   const s = state;
-  if (s.stage === 'egg') return 'egg';
-  if (s.stage === 'baby') return 'baby';
+  const rk = s.cls === 'rock';
+  if (s.stage === 'egg') return rk ? 'r_egg' : 'egg';
+  if (s.stage === 'baby') return rk ? 'r_baby' : 'baby';
   if (s.stage === 'dead') return null;
   if (s.stage === 'teen') return s.form || 'teen_good';
   return s.form || 'child_good';
@@ -365,6 +368,7 @@ function makeSick(reason) {
 }
 
 function adultForm() {
+  if (L.roca.isRock(state)) return L.roca.adultForm(state, CFG);
   const s = state, f = s.food, tot = f.veg + f.meat + f.candy;
   const share = k => (tot ? f[k] / tot : 0);
   const balanced = Math.max(share('veg'), share('meat'), share('candy')) <= 0.5;
@@ -382,7 +386,7 @@ function adultForm() {
 function toStage(st, text, from) {
   state.stage = st; state.stageMin = 0; state.callsN = 0; state.preSick = false;
   if (st === 'child') state.track = { play: 0, hug: 0, sleep: 0 };
-  if (st === 'teen') state.mistakes0 = state.mistakes;                          // los errores del adulto se cuentan desde aquí
+  if (st === 'teen') { state.mistakes0 = state.mistakes; if (L.roca.isRock(state)) L.roca.onTeen(state); }   // los errores del adulto se cuentan desde aquí
   state.nextPoop = rand(poopRange()[0], poopRange()[1]); state.poopTimer = 0;
   state.weight = Math.max(state.weight, CFG.minWeight[st]);
   if (st !== 'egg') L.progress.record(spriteId());
@@ -397,10 +401,10 @@ function evolve() {
   const s = state, from = spriteId();
   if (s.stage === 'egg' && s.stageMin >= CFG.stageMin.egg) toStage('baby', '¡El huevo ha eclosionado!', from);
   else if (s.stage === 'baby' && s.stageMin >= CFG.stageMin.baby) {
-    s.form = s.mistakes <= 1 ? 'child_good' : 'child_naughty';
+    s.form = L.roca.isRock(s) ? L.roca.childForm(s) : s.mistakes <= 1 ? 'child_good' : 'child_naughty';
     toStage('child', `¡Ha crecido! Ahora es ${formName(s.form)}`, from);
   } else if (s.stage === 'child' && s.stageMin >= CFG.stageMin.child) {
-    s.form = L.forms.teenForm(s);
+    s.form = L.roca.isRock(s) ? L.roca.teenForm(s) : L.forms.teenForm(s);
     toStage('teen', `¡Ya es adolescente! Ahora es ${formName(s.form)}`, from);
   } else if (s.stage === 'teen' && s.stageMin >= CFG.stageMin.teen) {
     s.form = adultForm();
@@ -469,8 +473,9 @@ function scribble() {
 }
 
 /** Avanza `dt` minutos de juego (dt ≤ 1). */
-function tick(dt) {
-  const s = state, R = CFG.rate;
+function tick(dt) { L.roca.damp(state); tickBase(dt); L.roca.mark(state); }
+function tickBase(dt) {
+  const s = state, R = L.roca.rates(state, CFG.rate);
   if (s.stage === 'dead') return;
   s.ageMin += dt; s.stageMin += dt;
   if (s.stage === 'egg') { evolve(); return; }
@@ -517,7 +522,7 @@ function tick(dt) {
   if (!s.sleeping) s.weight = Math.max(minW(), s.weight - (CFG.weightLossH / 60) * dt);      // quema pasiva despierto (0,25 g/h)
 
   if (!s.sleeping && !rest) {
-    s.poopTimer += dt;
+    s.poopTimer += dt * L.roca.poopK(s);
     if (s.poopTimer >= s.nextPoop) {
       s.poopTimer = 0; s.nextPoop = rand(poopRange()[0], poopRange()[1]);
       if (s.poops < 4) { s.poops++; if (!quiet) { setMsg('💩 ¡Ha hecho caca! Límpiala pronto o enfermará', 3500); Sound.play('alert'); } }    // un aviso por caca
@@ -527,7 +532,7 @@ function tick(dt) {
   if (rest) { /* durante el descanso no enferma por descuido ni se cuentan errores */ }
   else if (!s.sick) {
     const risk = CFG.sickRisk + s.poops * 0.0008 + (s.hunger < 10 ? 0.002 : 0) + (s.energy <= 0 ? 0.001 : 0) + (obese ? 0.0012 : 0) + (s.dirt > 85 ? 0.0006 : 0);
-    if (Math.random() < risk * dt) makeSick();
+    if (Math.random() < risk * dt * L.roca.sickK(s)) makeSick();
   } else {
     s.sickMin += dt;
     if (s.sickMin > CFG.sickMistakeMin && !s.sickMistake) { s.sickMistake = true; mistake(); }
@@ -868,12 +873,19 @@ function openNewEgg() {
     p('🥚 Nuevo huevo'),
     p(dead ? 'Tu Limagochi ya no está. Su vida quedará en el historial.' : 'Tu Limagochi actual se despide: su vida quedará en el historial.'),
     p('Las habilidades y los trucos empiezan siempre en 0.'),
-    btn('📦 Conservar bienes', () => newEgg('keep')),
+    btn('📦 Conservar bienes', () => pickClass('keep')),
     p('Guardas monedas, muebles y todo lo que compraste.'),
-    btn('🌱 Empezar desde 0', () => { if (confirm('Perderás monedas y compras. Se guardan álbum, logros e historial. ¿Seguro?')) newEgg('zero'); }),
+    btn('🌱 Empezar desde 0', () => { if (confirm('Perderás monedas y compras. Se guardan álbum, logros e historial. ¿Seguro?')) pickClass('zero'); }),
     p('Pierdes monedas y compras; se guardan álbum, logros e historial.'),
     btn('Cancelar', () => openMenu(), 'ghost')
   ], { full: true });
+}
+/** Elige la clase del huevo nuevo: cada una tiene su ritmo y sus evoluciones. */
+function pickClass(mode) {
+  const nodes = [p('🥚 ¿De qué clase es el huevo?'), p('Cambia el ritmo de cuidados y las formas que puede tener. La pantalla y las comidas son iguales.')];
+  L.CLASSES.forEach(c => { nodes.push(btn(`${c.icon} ${c.name}`, () => newEgg(mode, c.id))); nodes.push(p(c.desc)); });
+  nodes.push(btn('Atrás', () => openNewEgg(), 'ghost'));
+  openPanel(nodes, { full: true });
 }
 function openHistory(back) {
   const m = state.meta, h = (m.history || []).slice().reverse();
@@ -940,12 +952,13 @@ function endVacation() {
 }
 
 /** mode 'keep': conserva monedas y compras · 'zero': empieza de cero (solo se guardan álbum, logros, historial y amigos). Las habilidades siempre empiezan en 0. */
-function newEgg(mode = 'keep') {
+function newEgg(mode = 'keep', cls = 'nature') {
   closePanel();
   logLife(state.stage === 'dead' ? state.cause : 'huevo');
   const keep = mode === 'zero' ? { meta: state.meta } : { lp: state.lp, owned: state.owned.slice(), bg: state.bg, skin: state.skin, hat: state.hat, meta: state.meta };
   state = newState();
   Object.assign(state, keep);
+  if (cls === 'rock') { state.cls = 'rock'; state.rk = L.roca.blank(); }
   state.lpAt = (state.meta.stats && state.meta.stats.lpEarned) || 0;
   if (state.owned.includes('apple')) state.garden.apple = { m: 0, wet: WET, fruits: 0, fm: 0 };      // el manzano comprado vuelve a empezar como brote
   Store.save(); setMsg('¡Un huevo nuevo!'); render();
@@ -1627,7 +1640,7 @@ function evoHD(form, face, now, x, y, solid) {
 function drawEvo(now) {
   const p = (now - evo.start) / evo.dur;
   const oldS = SPR[evo.from] || SPR.baby, newS = SPR[evo.to] || SPR.baby;
-  const oldRows = oldS[evo.from === 'egg' ? 'crack' : 'idle'] || oldS.idle, newRows = newS.happy || newS.idle;
+  const oldRows = oldS[/egg$/.test(evo.from) ? 'crack' : 'idle'] || oldS.idle, newRows = newS.happy || newS.idle;
   const sparkle = (rad, n, col) => {
     for (let i = 0; i < n; i++) {
       const a = now / 350 + i * Math.PI * 2 / n;
@@ -1638,7 +1651,7 @@ function drawEvo(now) {
     const period = 380 - 320 * (p / 0.7);
     const showNew = Math.floor((now - evo.start) / period) % 2 === 1;
     const jx = Math.round(Math.sin(now / 40) * (p * 2));
-    if (!evoHD(showNew ? evo.to : evo.from, showNew ? 'happy' : evo.from === 'egg' ? 'crack' : 'idle', now, 12 + jx, 11, showNew)) drawSprite(showNew ? newRows : oldRows, 12 + jx, 11, showNew ? { solid: C.ink } : {});
+    if (!evoHD(showNew ? evo.to : evo.from, showNew ? 'happy' : /egg$/.test(evo.from) ? 'crack' : 'idle', now, 12 + jx, 11, showNew)) drawSprite(showNew ? newRows : oldRows, 12 + jx, 11, showNew ? { solid: C.ink } : {});
     sparkle(6 + p * 12, 6, tint('#ffd84d'));
   } else if (p < 0.85) {
     const q = (p - 0.7) / 0.15;
@@ -1681,7 +1694,7 @@ function drawPet(now, frame, f) {
 
   if (s.stage === 'egg') {
     const wob = s.stageMin > CFG.stageMin.egg * 0.5 ? (frame ? 1 : -1) : 0;
-    const eh = !L.season.active(s) && hdSet('egg'), cr = s.stageMin > CFG.stageMin.egg * 0.8;
+    const eh = !L.season.active(s) && !L.roca.isRock(s) && hdSet('egg'), cr = s.stageMin > CFG.stageMin.egg * 0.8;
     if (eh) drawHD(eh, cr ? 'crack' : 'idle', now, 12 + wob, 11);
     else drawSprite(set[cr ? 'crack' : 'idle'], 12 + wob, 11);
     return;
@@ -2857,11 +2870,17 @@ function init() {
   const relayout = () => { try { L.skins.apply(); const d = document.querySelector('.device'); if (d) { d.style.display = 'none'; void d.offsetHeight; d.style.display = ''; } dispatchEvent(new Event('resize')); } catch { /* */ } };
   addEventListener('load', () => { setTimeout(relayout, 150); setTimeout(relayout, 900); });
   addEventListener('pageshow', () => { relayout(); applyKart(); }); addEventListener('orientationchange', () => setTimeout(relayout, 250));
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { relayout(); applyKart(); } });
+  let hiddenAt = 0, awayAtLoad = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    relayout(); applyKart();
+    const away = hiddenAt ? (Date.now() - hiddenAt) / 60000 : 0; hiddenAt = 0;
+    if (L.roca.isRock(state)) setTimeout(() => L.roca.visit(state, away), 1500);      // clase Roca: cuenta la visita cuando ya se ha puesto al día
+  });
   const saved = Store.load();
   if (saved) {
     state = saved;
-    const away = (Date.now() - state.lastSeen) / 60000;
+    const away = (Date.now() - state.lastSeen) / 60000; awayAtLoad = away;
     if (away >= 1 && state.stage !== 'dead' && !state.pause) {
       const gone = Math.min(away, CFG.maxOfflineMin);
       simT = Date.now() - gone * 60000;                  // simula la ausencia con las horas reales (de noche duerme)
@@ -2873,6 +2892,7 @@ function init() {
     } else if (state.stage === 'dead') openStatus();
   }
   applyKart();
+  if (saved && L.roca.isRock(state)) L.roca.visit(state, awayAtLoad);
   lastTick = Date.now();
   lastKeys = new Set(attention().map(r => r.key));
   recordCurrent();

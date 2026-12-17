@@ -53,7 +53,7 @@ function build(rows, kind) {
 }
 
 Object.keys(L.SPR).forEach(id => {
-  if (id === 'egg' || !L.SPR[id].idle) return;
+  if (id === 'egg' || id === 'r_egg' || !L.SPR[id].idle) return;
   L.FACES_X.forEach(k => { try { L.SPR[id][k] = build(L.SPR[id].idle, k); } catch (e) { /* queda la cara normal */ } });
 });
 })();

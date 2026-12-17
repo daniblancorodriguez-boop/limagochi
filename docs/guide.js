@@ -152,6 +152,17 @@ const TOPICS = [
     H('Peligros'),
     P('Si pasa mucho tiempo con hambre a cero, enfermo o con 4 caquitas, acaba muriendo (unas 12 horas seguidas de descuido). Con el peso por encima del límite está obeso: enferma más y vive menos.')
   ] },
+  { icon: '🪨', title: 'Clases de Limagochi', body: () => [
+    P('Al pedir un 🥚 Nuevo huevo eliges la clase. La pantalla, las comidas y las acciones son iguales: solo cambian el ritmo y las formas.'),
+    H('🌿 Naturaleza'),
+    P('La clase de siempre (Lima Verde): cuidados estándar y el árbol de evolución de arriba.'),
+    H('🪨 Roca (independiente)'),
+    LI('Sus barras bajan 3 veces más despacio (×0,35), las caquitas y las enfermedades son menos frecuentes… pero lo que sube (comer, jugar, mimos) cuenta la mitad. Con una visita corta basta para que no pase nada, y las sesiones largas compensan.'),
+    LI('Evoluciona por constancia, no por cuidados intensivos: cuenta cuántos días tiene al menos 2 visitas separadas 3 horas o más.'),
+    LI('Niño: Canto (0–1 errores) o Grava. Adolescente (día 3): Peña musgosa (aguanta 8 h fuera con las barras >40), Peña lisa (20 juegos, Kart incluido), Peña firme (visitas separadas 2 de los 3 días) o Peña rodada.'),
+    LI('Adulto (día 6): cuentan solo los días 4–6. Obelisco (3 talentos ≥65), forma de talento (≥60), Diamante (secreta: constancia 3/3, ≤1 error, disciplina ≥80, dieta variada), Geoda (40 mimos y juegos), Peñasco/Turrón (≥60 g) o, si no, dieta × constancia: 12 formas (Granito, Gneis, Conglomerado, Musgo, Liquen, Mohosa, Hierro, Óxido, Escoria, Cuarzo, Ámbar, Terrón).'),
+    P('Cada clase tiene su propio álbum en 📖 Álbum.')
+  ] },
   { icon: '🎓', title: 'Hablarle y enseñar', body: () => [
     H('Cómo funciona'),
     LI('Pulsa 🎤 en la pantalla principal y dile una palabra clave en voz alta (necesitas permitir el micrófono; funciona mejor en Chrome).'),
