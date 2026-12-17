@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.79.0 · Lima Kart: cámara de repetición
+- Durante la carrera se graba (20 fotogramas/s) la posición y estado de los 8 karts y se anotan las jugadas del jugador con una puntuación: adelantamientos, trucos en el aire, derrapes perfectos, gran salto de lava, impactos de objeto, rayo, golpes recibidos y la meta (victoria vale más).
+- Al acabar, antes de los resultados, se reproduce la **mejor jugada** (~6 s): cámara persecución amplia → cámara de pista fija que sigue al kart → persecución cercana, con cámara lenta alrededor del momento clave, barras de cine, indicador REPETICIÓN y rótulo de la jugada. ✕ para saltarla (hay que soltar el botón primero).
+
 ## v3.78.0 · Lima Kart: superficies con distinto agarre
 - Cada pista tiene zonas pintadas en el asfalto: **charcos** (algo de lentitud y poco agarre), **barro** (muy lento), **arena** (lenta) y **hielo** (casi sin agarre: el kart sigue deslizando en la dirección antigua). Verde: charcos y barro; Costa: arena y charco; Noche: charcos y placas de hielo; Volcán: hielo y barro.
 - Modelo de agarre real: la velocidad del kart converge hacia donde apunta según la superficie, así que en hielo hay que anticipar las curvas. Los rivales también patinan (con algo más de agarre).
