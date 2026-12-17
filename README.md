@@ -345,6 +345,9 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.86.0 · Lima Kart dentro de Limagochi
+- Nueva entrada **🏎️ Lima Kart** en el menú *Jugar*: guarda la partida y abre el juego de karts; la flecha ← de Lima Kart vuelve a Limagochi.
+
 ## v3.85.0 · Lima Kart: volumen de exclusión en pista y menos parpadeo en móvil
 - **Volumen de exclusión:** ningún objeto (gradas, señales, farolas, muros, pantallas, árboles…) puede quedar dentro de la calzada + pianos + margen, tampoco cerca de otro tramo del circuito (antes solo se comprobaba lejos del propio tramo). Comprobado en las 4 pistas (separación mínima ≥ 6,9 u; gradas ≥ 20 u).
 - **Parpadeo en móvil:** el suelo en modo 7 se calcula ahora en un lienzo de software aparte y se copia entero al principal (que ya no usa canal alfa); la resolución interna se decide una sola vez por pantalla, para que no se reasigne el lienzo durante la carrera.

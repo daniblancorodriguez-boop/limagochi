@@ -1261,6 +1261,7 @@ function startPlay() {
     btn('✊ Piedra, papel o tijera', () => launch('rps')),
     btn('🏃 Carrera', () => launch('race')),
     btn('🎰 Casino', () => L.casino.open(startPlay)),
+    btn('🏎️ Lima Kart', () => { Store.save(); location.href = 'kart/'; }),
     btn('Cancelar', closePanel, 'ghost')
   ], { full: true });
 }
