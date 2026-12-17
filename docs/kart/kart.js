@@ -374,6 +374,37 @@ function collide() {
 }
 
 /* ------------------------------------------------------------------ bucle de la carrera ------------------------------------------------------------------ */
+function mySfx(dt) {      // humo y escape del coche del jugador, en pantalla (su coche va fijo abajo)
+  const s = S, k = s.me, q = s.sfx || (s.sfx = []), D = 27 * 3.3;
+  if (k.skid && k.air <= 0) for (const sd of [-1, 1]) if (rnd() < .8) q.push({ dx: sd * D * .33, dy: -5, vx: sd * (10 + rnd() * 16), vy: -4 - rnd() * 8, t: 0, max: .5 + rnd() * .3, r: 4, ty: 0 });
+  if (k.v > 8 && !k.fin) { k.exT = (k.exT || 0) - dt; if (k.exT <= 0) { k.exT = k.boost > 0 ? .02 : .08; for (const sd of [-1, 1]) {
+    if (k.boost > 0) q.push({ dx: sd * D * .13, dy: -D * .36, vx: sd * 6, vy: 30, t: 0, max: .2, r: 4, ty: 2 });
+    else if (rnd() < .8) q.push({ dx: sd * D * .13, dy: -D * .36, vx: sd * 4 + (rnd() - .5) * 4, vy: -8 - rnd() * 6, t: 0, max: .5, r: 1.6, ty: 1 }); } } }
+  for (const f of q) { f.t += dt; f.dx += f.vx * dt; f.dy += f.vy * dt; }
+  s.sfx = q.filter(f => f.t < f.max);
+}
+function drawSfx(x, yb) {
+  for (const f of S.sfx || []) { const q = f.t / f.max, a = 1 - q, r = f.ty === 2 ? f.r * (1.1 - q * .5) : f.r * (1 + q * 2.6);
+    ctx.fillStyle = f.ty === 2 ? (q < .5 ? 'rgba(255,230,120,' + a + ')' : 'rgba(255,120,30,' + a + ')') : f.ty === 1 ? 'rgba(70,70,76,' + a * .75 + ')' : 'rgba(235,235,240,' + a * .75 + ')'; ctx.beginPath(); ctx.arc(x + f.dx, yb + f.dy, r, 0, 7); ctx.fill(); }
+}
+function fxStep(dt) {
+  const s = S, fx = s.fx || (s.fx = []);
+  for (const k of s.karts) {
+    const c = Math.cos(k.h), n = Math.sin(k.h), ground = k.air <= 0;
+    if (k === s.me) { mySfx(dt); continue; }
+    if (k.skid && ground) for (const sd of [-1, 1]) if (rnd() < .7) fx.push({ x: k.x - c * 5 - n * 4.2 * sd, y: k.y - n * 5 + c * 4.2 * sd, z: .5, vx: -c * 6 + (rnd() - .5) * 8, vy: -n * 6 + (rnd() - .5) * 8, vz: 7 + rnd() * 5, t: 0, max: .55 + rnd() * .35, r: 1.6, ty: 0 });
+    if (k.v > 8 && !k.fin) {
+      k.exT = (k.exT || 0) - dt;
+      if (k.exT <= 0) { k.exT = k.boost > 0 ? .02 : .09 - Math.min(.05, k.v / 2500); for (const sd of [-1, 1]) {
+        const bx = k.x - c * 6.6 - n * 2 * sd, by = k.y - n * 6.6 + c * 2 * sd;
+        if (k.boost > 0) fx.push({ x: bx, y: by, z: 3.4, vx: -c * 26, vy: -n * 26, vz: 1 + rnd() * 2, t: 0, max: .22, r: 2.2, ty: 2 });
+        else if (rnd() < .8) fx.push({ x: bx, y: by, z: 3.2, vx: -c * 7 + (rnd() - .5) * 3, vy: -n * 7 + (rnd() - .5) * 3, vz: 2 + rnd() * 2, t: 0, max: .45, r: .7, ty: 1 });
+      } }
+    }
+  }
+  for (const f of fx) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; f.vz *= .96; }
+  s.fx = fx.filter(f => f.t < f.max).slice(-420);
+}
 function updateRace(dt) {
   const s = S; if (inp.menu) { s.pause = !s.pause; inp.menu = false; } if (inp.rst) { inp.rst = false; newRace(); return; }
   if (s.pause) { engineOff(); if (inp.back) { inp.back = false; s.pause = false; toSelect(); } if (inp.item) { inp.item = false; newRace(); return; } if (inp.turbo) { tele = !tele; store.set('tele', tele); } inp.item = inp.turbo = false; return; }
@@ -390,7 +421,7 @@ function updateRace(dt) {
     stepKart(k, dt, ctl);
   }
   inp.item = inp.turbo = false;
-  collide(); stepItems(dt); rankOf();
+  collide(); stepItems(dt); rankOf(); fxStep(dt);
   // cámara
   const cm = s.cam; cm.h += angDiff(me.h, cm.h) * Math.min(1, dt * 7); cm.x = me.x - Math.cos(cm.h) * 30; cm.y = me.y - Math.sin(cm.h) * 30;
   if (s.msgT > 0) s.msgT -= dt;
@@ -410,22 +441,17 @@ function toSelect() { S = { mode: 'select' }; TR = null; if (engG) engG.gain.val
 
 /* ------------------------------------------------------------------ dibujo ------------------------------------------------------------------ */
 function proj(wx, wy, cam) { const fx = Math.cos(cam.h), fy = Math.sin(cam.h), dx = wx - cam.x, dy = wy - cam.y, zc = dx * fx + dy * fy, xc = -dx * fy + dy * fx; if (zc < 12 || zc > 700) return null; const s = F / zc; return { x: W / 2 + xc * s, y: HOR + HC * s, s, zc }; }
+const KIMG = new Image(); KIMG.src = 'karts.png';
 function limaKart(x, yb0, u, k, rot = 0, flame = false, tilt = 0, view = 0) {
-  rot += view * .09;
   const air = k.air > 0 ? Math.sin(Math.PI * clamp(1 - k.air / (k.airT || 1), 0, 1)) * 14 * u : 0, yb = yb0 - air; if (k.trick && k.air > 0) rot += S.clock * 14;
-  const cell = 20 * u, w = 17 * u, hg = 11 * u, im = SHEETS[k.r.sheet], fr = Math.floor(S.clock * 11) % 8;
+  const D = 27 * u, hg = 11 * u, w = 17 * u, im = SHEETS[k.r.sheet], fr = Math.floor(S.clock * 11) % 8;
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(x, yb0, w * .62, hg * .17, 0, 0, 7); ctx.fill();
   ctx.save(); ctx.translate(x, yb - hg * .6); if (rot) ctx.rotate(rot); ctx.translate(-x, -(yb - hg * .6));
-  if (im && im.complete && im.naturalWidth) ctx.drawImage(im, fr * 64, 12 * 64, 64, 64, x - cell / 2 + tilt * 3, yb - cell * .9 - hg * .2, cell, cell);
-  const Y = yb - hg, B = k.r.body;
-  R(x - w * .62, Y + hg * .4, w * .26, hg * .6, '#15151b'); R(x + w * .36, Y + hg * .4, w * .26, hg * .6, '#15151b');
-  if (Math.abs(view) > .12) { const sg = view > 0 ? -1 : 1, vis = Math.min(1, Math.abs(view)), x0 = x + sg * w * .5, ex = sg * w * .34 * vis, up = hg * .16 * vis, y1 = Y + hg * .42, y2 = Y + hg * .78;
-    ctx.fillStyle = B; ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x0 + ex, y1 - up); ctx.lineTo(x0 + ex, y2 - up); ctx.lineTo(x0, y2); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.fill();
-    ctx.fillStyle = '#fff5'; ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x0 + ex, y1 - up); ctx.lineTo(x0 + ex, y1 - up + hg * .06); ctx.lineTo(x0, y1 + hg * .06); ctx.fill();
-    ctx.fillStyle = '#15151b'; ctx.beginPath(); ctx.ellipse(x0 + ex * .82, y2 - up * .8, Math.abs(ex) * .32 + u * .4, hg * .3, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#888'; ctx.beginPath(); ctx.ellipse(x0 + ex * .82, y2 - up * .8, Math.abs(ex) * .14 + u * .2, hg * .13, 0, 0, 7); ctx.fill(); }
-  R(x - w * .5, Y + hg * .42, w, hg * .36, B); R(x - w * .5, Y + hg * .42, w, hg * .08, '#fff6'); R(x - w * .34, Y + hg * .78, w * .68, hg * .14, '#222');
-  R(x - w * .62, Y + hg * .45, w * .12, hg * .3, '#888'); R(x + w * .5, Y + hg * .45, w * .12, hg * .3, '#888');
-  if (flame) for (const sx of [x - w * .28, x + w * .28]) { ctx.fillStyle = '#ff9a1f'; ctx.beginPath(); ctx.moveTo(sx - 2 * u, yb - hg * .1); ctx.lineTo(sx, yb + 12 * u); ctx.lineTo(sx + 2 * u, yb - hg * .1); ctx.fill(); ctx.fillStyle = '#fff3a0'; ctx.beginPath(); ctx.moveTo(sx - u, yb - hg * .1); ctx.lineTo(sx, yb + 6 * u); ctx.lineTo(sx + u, yb - hg * .1); ctx.fill(); }
+  const ai = ((Math.round(-view / (Math.PI * 2) * 16) % 16) + 16) % 16, front = Math.abs(view) > 1.75;
+  const driver = () => { const cell = 14 * u; if (im && im.complete && im.naturalWidth) ctx.drawImage(im, fr * 64, (front ? 0 : 12) * 64, 64, 64, x - cell / 2 + Math.sin(view) * u * 1.2, yb - D * .78 + (front ? D * .04 : 0), cell, cell); };
+  if (front) driver();
+  if (KIMG.complete && KIMG.naturalWidth) ctx.drawImage(KIMG, ai * 96, k.i * 96, 96, 96, x - D / 2, yb - D * .78, D, D); else { R(x - w / 2, yb - hg, w, hg * .6, k.r.body); }
+  if (!front) driver();
   ctx.restore();
   if (k.shield > 0 && (k.shield > 1.2 || Math.floor(S.clock * 10) % 2)) { ctx.strokeStyle = '#7fe9ffcc'; ctx.lineWidth = Math.max(1, u * .6); ctx.beginPath(); ctx.ellipse(x, yb - hg * .6, w * .8, hg * 1.1, 0, 0, 7); ctx.stroke(); }
   if (k.dr && k.drL > 0) { ctx.fillStyle = DCOL[k.drL]; for (let q = 0; q < 6; q++) { const a = S.clock * 30 + q * 2.1, s = (k.dr > 0 ? 1 : -1); ctx.fillRect(x - s * w * .55 + Math.cos(a) * u * 2.2, yb - u * 1.5 + Math.sin(a * 1.7) * u * 1.6, Math.max(1, u * .7), Math.max(1, u * .7)); } }
@@ -469,10 +495,12 @@ function drawRace() {
   for (const d of TR.deco) { const p = proj(d.x, d.y, cm); if (p) list.push({ p, f: () => drawDeco(d, p.x, p.y, p.s * 1.0) }); }
   for (const b of TR.boxes) if (b.on) { const p = proj(b.x, b.y, cm); if (p) list.push({ p, f: () => drawBox(p.x, p.y, p.s * 1.3) }); }
   for (const it of s.items) { const p = proj(it.x, it.y, cm); if (!p) continue; list.push({ p, f: () => { const u = p.s; if (it.t === 'banana') { ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(p.x, p.y - 4 * u, 6 * u, 3.5 * u, .3, 0, 7); ctx.fill(); R(p.x - u, p.y - 9 * u, 2 * u, 4 * u, '#a87a1b'); } else { ctx.fillStyle = it.t === 'bolt' ? '#a8662b' : '#2fc24a'; ctx.beginPath(); ctx.arc(p.x, p.y - 5 * u, 5 * u, 0, 7); ctx.fill(); R(p.x - 4 * u, p.y - 6 * u, 8 * u, 2 * u, it.t === 'bolt' ? '#f3d9a0' : '#fff'); } } }); }
-  for (const k of s.karts) { if (k === me) continue; const p = proj(k.x, k.y, cm); if (p) list.push({ p, f: () => limaKart(p.x, p.y, p.s, k, k.spin > 0 ? k.spin * 14 : 0, k.boost > 0, k.tilt, clamp(angDiff(k.h, Math.atan2(k.y - cm.y, k.x - cm.x)) * 1.7, -1, 1)) }); }
+  for (const f of s.fx || []) { const p = proj(f.x, f.y, cm); if (p) list.push({ p, f: () => { const q = f.t / f.max, r = f.r * p.s * (f.ty === 2 ? 1.2 - q * .8 : 1 + q * 3), a = 1 - q; ctx.fillStyle = f.ty === 2 ? (q < .5 ? 'rgba(255,230,120,' + a + ')' : 'rgba(255,120,30,' + a + ')') : f.ty === 1 ? 'rgba(70,70,76,' + a * .7 + ')' : 'rgba(235,235,240,' + a * .75 + ')'; ctx.beginPath(); ctx.arc(p.x, p.y - f.z * p.s, Math.max(.6, r), 0, 7); ctx.fill(); } }); }
+  for (const k of s.karts) { if (k === me) continue; const p = proj(k.x, k.y, cm); if (p) list.push({ p, f: () => limaKart(p.x, p.y, p.s, k, k.spin > 0 ? k.spin * 14 : 0, k.boost > 0, k.tilt, angDiff(k.h, Math.atan2(k.y - cm.y, k.x - cm.x))) }); }
   list.sort((a, b) => b.p.zc - a.p.zc).forEach(o => o.f());
   const off = clamp(angDiff(me.h, cm.h) * 70, -26, 26);
-  limaKart(W / 2 + off, H - 6, 3.3, me, me.spin > 0 ? me.spin * 14 : 0, me.boost > 0, me.tilt, clamp(angDiff(me.h, cm.h) * 5 + (me.dr || 0) * .55 + me.tilt * .25, -1, 1));
+  limaKart(W / 2 + off, H - 6, 3.3, me, me.spin > 0 ? me.spin * 14 : 0, me.boost > 0, me.tilt, angDiff(me.h, cm.h) * 1.3 + (me.dr || 0) * .42 + me.tilt * .12);
+  drawSfx(W / 2 + off, H - 6);
   if (me.boost > 0) { ctx.strokeStyle = '#fff8'; ctx.lineWidth = 1; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28, r0 = 70 + (i % 3) * 8; ctx.beginPath(); ctx.moveTo(W / 2 + Math.cos(a) * r0, 100 + Math.sin(a) * r0 * .55); ctx.lineTo(W / 2 + Math.cos(a) * (r0 + 28), 100 + Math.sin(a) * (r0 + 28) * .55); ctx.stroke(); } }
   hud();
 }

@@ -1,0 +1,50 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#0000">
+<script src="three.min.js"></script>
+<script>
+/* Kart low-poly para Lima Kart: se dibuja desde 16 ángulos y 8 colores y se guarda como atlas de sprites. */
+const N = 96, ANG = 16;
+const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(N, N); renderer.setPixelRatio(1); renderer.setClearColor(0x000000, 0); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.OrthographicCamera(-1.75, 1.75, 1.75, -1.75, .1, 50);
+cam.position.set(0, 4.6, 6.2); cam.lookAt(0, .5, 0);
+scene.add(new THREE.AmbientLight(0xffffff, .62)); const sun = new THREE.DirectionalLight(0xffffff, .85); sun.position.set(-3, 6, 4); scene.add(sun);
+const L = c => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+function part(parent, geo, col, x, y, z, rot) {
+  const m = new THREE.Mesh(geo, L(col)); m.position.set(x, y, z); if (rot) m.rotation.set(rot[0] || 0, rot[1] || 0, rot[2] || 0); parent.add(m);
+  const o = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x14121a, side: THREE.BackSide })); o.position.copy(m.position); o.rotation.copy(m.rotation); o.scale.setScalar(1.07); parent.add(o); return m;
+}
+function buildKart(body) {
+  const g = new THREE.Group(), dark = 0x1b1a22, steel = 0xc9ced8, rim = 0xe8eaf0;
+  const darker = new THREE.Color(body).multiplyScalar(.7).getHex(), lighter = new THREE.Color(body).lerp(new THREE.Color(0xffffff), .35).getHex();
+  part(g, new THREE.BoxGeometry(1.5, .34, 2.5), body, 0, .52, 0);                       // chasis
+  part(g, new THREE.BoxGeometry(1.0, .3, 1.0), body, 0, .5, -1.6);                      // morro
+  part(g, new THREE.BoxGeometry(1.6, .12, .3), 0xffffff, 0, .46, -2.15);                // parachoques delantero
+  part(g, new THREE.BoxGeometry(1.52, .1, 2.2), lighter, 0, .72, .1);                  // franja superior
+  part(g, new THREE.BoxGeometry(1.1, .55, .8), darker, 0, .88, .95);                    // motor trasero
+  part(g, new THREE.BoxGeometry(.9, .42, .75), dark, 0, .9, .1);                        // asiento
+  part(g, new THREE.BoxGeometry(.9, .62, .16), dark, 0, 1.12, .55);                     // respaldo
+  part(g, new THREE.CylinderGeometry(.19, .19, .06, 12), dark, 0, 1.02, -.62, [1.0, 0, 0]);  // volante
+  // alerón
+  part(g, new THREE.BoxGeometry(.1, .5, .1), dark, -.55, 1.12, 1.25); part(g, new THREE.BoxGeometry(.1, .5, .1), dark, .55, 1.12, 1.25);
+  part(g, new THREE.BoxGeometry(1.9, .09, .5), lighter, 0, 1.42, 1.28);
+  part(g, new THREE.BoxGeometry(.08, .28, .5), body, -.95, 1.42, 1.28); part(g, new THREE.BoxGeometry(.08, .28, .5), body, .95, 1.42, 1.28);
+  // tubos de escape
+  for (const s of [-1, 1]) { part(g, new THREE.CylinderGeometry(.1, .13, .6, 10), steel, s * .42, .74, 1.55, [1.35, 0, 0]); part(g, new THREE.CylinderGeometry(.07, .07, .04, 10), 0x2a2a30, s * .42, .86, 1.82, [1.35, 0, 0]); }
+  // ruedas
+  for (const [x, z, r, w] of [[-.98, -1.25, .36, .34], [.98, -1.25, .36, .34], [-1.04, 1.05, .46, .46], [1.04, 1.05, .46, .46]]) {
+    part(g, new THREE.CylinderGeometry(r, r, w, 14), dark, x, r, z, [0, 0, Math.PI / 2]);
+    part(g, new THREE.CylinderGeometry(r * .55, r * .55, w + .04, 10), rim, x, r, z, [0, 0, Math.PI / 2]);
+  }
+  part(g, new THREE.BoxGeometry(.12, .12, 1.7), steel, -.98, .3, -.2); part(g, new THREE.BoxGeometry(.12, .12, 1.7), steel, .98, .3, -.2);
+  return g;
+}
+window.renderKart = (body, a) => { const k = buildKart(body); k.rotation.y = a; scene.add(k); renderer.render(scene, cam); const url = renderer.domElement.toDataURL(); scene.remove(k); return url; };
+window.atlas = async (cols) => {
+  const cv = document.createElement('canvas'); cv.width = N * ANG; cv.height = N * cols.length; const cx = cv.getContext('2d');
+  for (let r = 0; r < cols.length; r++) for (let a = 0; a < ANG; a++) {
+    const im = new Image(); im.src = renderKart(cols[r], a / ANG * Math.PI * 2); await new Promise(f => im.onload = f); cx.drawImage(im, a * N, r * N);
+  }
+  return cv.toDataURL('image/png');
+};
+</script>
