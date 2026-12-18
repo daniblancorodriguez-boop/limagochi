@@ -2724,6 +2724,8 @@ function setToolIcons() {
 
 /** Cosquillas: tocar al Limagochi lo hace reír y sube un poco la felicidad. Máx. 3 cada 30 min; luego «se aburre» hasta que pase el tiempo. */
 const TICKLE_MAX = 3, TICKLE_WIN = 30 * 60000;
+let tickleHeld = false;
+const TICKLE_HOLD = 2000;   // ms con el dedo encima
 function tickle(x, y) {
   const s = state, b = L.api.petBox();
   if (x < b.x + 3 || x > b.x + b.w - 3 || y < b.y + 3 || y > b.y + b.h - 1) return false;                 // fuera del cuerpo
@@ -2754,9 +2756,20 @@ function bindUI() {
   canvas.addEventListener('click', e => {                                   // tocar un mueble abre su menú
     if (L.mini.active() || guess.active || !panel.hidden) return;
     const [fx, fy] = pt(e), id = hitObject(fx * W, fy * H);
-    if (tickle(fx * W, fy * H)) return;
+    if (tickleHeld) { tickleHeld = false; return; }                       // el dedo estuvo 2 s en el Limagochi: ya hubo cosquillas
     if (id) openObject(id);
   });
+  /* Cosquillas: hay que MANTENER el dedo sobre el Limagochi 2 s (así no salen por un toque accidental). */
+  let tickleTimer = 0, tickleXY = null;
+  const tickleStop = () => { clearTimeout(tickleTimer); tickleTimer = 0; tickleXY = null; };
+  canvas.addEventListener('pointerdown', e => {
+    tickleHeld = false; tickleStop();
+    if (L.mini.active() || guess.active || !panel.hidden) return;
+    const [fx, fy] = pt(e); tickleXY = [e.clientX, e.clientY];
+    tickleTimer = setTimeout(() => { tickleTimer = 0; if (tickle(fx * W, fy * H)) tickleHeld = true; }, window.__tickleHold != null ? window.__tickleHold : TICKLE_HOLD);
+  });
+  canvas.addEventListener('pointermove', e => { if (tickleXY && Math.hypot(e.clientX - tickleXY[0], e.clientY - tickleXY[1]) > 14) tickleStop(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => canvas.addEventListener(t, tickleStop));
   canvas.addEventListener('pointerdown', e => {
     if (!L.mini.active()) return;
     e.preventDefault();

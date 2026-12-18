@@ -345,6 +345,11 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.99.2 · Cosquillas manteniendo el dedo
+
+- Las cosquillas ahora piden **mantener el dedo 2 segundos** sobre el Limagochi; un toque corto ya no las activa (evita pulsaciones accidentales) y sigue abriendo el mueble de debajo si lo hay.
+- Si el dedo se mueve más de unos píxeles o se levanta antes, se cancela. Mismo tope de siempre: 3 cada 30 min.
+
 ## v3.99.1 · Mercado en carrusel
 
 - Vender usa el mismo carrusel que la nevera (◀ ▶, también deslizando): cada producto con su dibujo (o su emoji) y su precio.

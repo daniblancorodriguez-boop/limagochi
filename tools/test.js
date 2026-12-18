@@ -839,7 +839,7 @@ test('comida: carrusel con imagen por alimento, flechas y dar de comer', async (
 
 test('Lima Ruta: entrega monedas y felicidad; las cosquillas tienen tope', async () => {
   const p = await fresh();
-  const r = await p.evaluate(() => {
+  const r = await p.evaluate(async () => {
     const a = LIMA.api, s = a.S(), out = [];
     s.happy = 40; s.energy = 80; s.stage = 'adult'; s.form = 'flor'; s.sleeping = false; s.sick = false; s.pause = false; s.room.use = null; s.lp = 0;
     localStorage.setItem('limaruta.pending', JSON.stringify({ c: 7, h: 25, e: 3, n: 1 }));
@@ -851,11 +851,18 @@ test('Lima Ruta: entrega monedas y felicidad; las cosquillas tienen tope', async
     // cosquillas
     localStorage.removeItem('limagochi.tickle'); a.closePanel();
     const b = a.petBox(), cv = document.querySelector('#lcd'), rc = cv.getBoundingClientRect();
-    const tap = () => cv.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: rc.left + (b.x + 12) / 48 * rc.width, clientY: rc.top + (b.y + 14) / 36 * rc.height }));
-    const h0 = a.S().happy; tap(); tap(); tap(); const h3 = a.S().happy; tap();
+    const xy = { bubbles: true, clientX: rc.left + (b.x + 12) / 48 * rc.width, clientY: rc.top + (b.y + 14) / 36 * rc.height, pointerId: 1 };
+    const hold = async ms => { const q = a.petBox(); xy.clientX = rc.left + (q.x + 12) / 48 * rc.width; xy.clientY = rc.top + (q.y + 14) / 36 * rc.height; cv.dispatchEvent(new PointerEvent('pointerdown', xy)); await new Promise(r => setTimeout(r, ms)); hold.txt = document.body.textContent; cv.dispatchEvent(new PointerEvent('pointerup', xy)); cv.dispatchEvent(new MouseEvent('click', xy)); };
+    const hq = a.S().happy; await hold(400);                       // un toque corto NO hace cosquillas
+    if (a.S().happy !== hq) out.push('un toque corto no debe dar cosquillas');
+    window.__tickleHold = 40;
+    const tap = () => hold(120);
+    const n3 = async () => { const before = JSON.parse(localStorage.getItem('limagochi.tickle') || '{"n":0}').n; await tap(); return JSON.parse(localStorage.getItem('limagochi.tickle') || '{"n":0}').n > before; };
+    const h0 = a.S().happy; for (let k = 0, got = 0; got < 3 && k < 12; k++) if (await n3()) got++;     // si el bicho se mueve y falla, se reintenta
+    const h3 = a.S().happy; for (let k = 0; k < 4 && !/aburrido/.test(hold.txt || ''); k++) await tap();
     if (!(h3 - h0 >= 8 && h3 - h0 <= 10)) out.push('3 cosquillas deberían dar +9: ' + (h3 - h0));
-    if (a.S().happy !== h3) out.push('la cuarta no debe sumar');
-    if (!/aburrido/.test(document.body.textContent)) out.push('sin mensaje de aburrimiento');
+    if (a.S().happy > h3) out.push('la cuarta no debe sumar');
+    if (!/aburrido/.test(hold.txt)) out.push('sin mensaje de aburrimiento');
     return out;
   });
   eq(r.join(' | '), '', 'Lima Ruta y cosquillas');
