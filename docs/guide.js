@@ -53,7 +53,7 @@ const TOPICS = [
     H('5.º cuarto: 🍳 Cocina'),
     LI('Pulsar 🍔 lleva a Limagochi a la cocina y abre la nevera. La nevera básica trae pocos alimentos (se reponen despacio); el arroz siempre está.'),
     LI('🧊 Nevera mejorada (tienda): todas las comidas y guarda lo fresco (huerto, fruta, pescado, gourmet) 3-5 días. Sin ella, lo fresco dura 1 día. 🟢🟡🔴 indica su frescura; comer algo pasado puede enfermarlo.'),
-    LI('🍳 Fogón (tienda): combina ingredientes y cocina platos. Cuanto más nivel de cocina, mejores platos, más recetas y menos quemados.'),
+    LI('🍳 Fogón y ♨️ Horno (tienda, se compran por separado): el fogón guisa sopas, curry o paella; el horno hace tartas, bizcochos, pizza y asados. Con los dos la cocina queda completa. Combina ingredientes (en las cantidades justas) y cocina platos. Cuanto más nivel de cocina, mejores platos, más recetas y menos quemados.'),
     LI('☕ Cafetera (tienda): energía rápida, pero más caca, menos disciplina y peor sueño. Máximo 3 al día (más lo pone nervioso); de noche le quita el sueño.'),
     H('Más habilidades'),
     LI('🌱 Jardinería: sube trabajando el huerto y el manzano. Más nivel: plantas más rápidas, cosechas extra y 🍓 fresas (nivel 30).'),

@@ -311,7 +311,7 @@ test('cocina: todas las recetas se cocinan y los platos se comen', async () => {
   const p = await fresh();
   const r = await p.evaluate(() => {
     const a = LIMA.api, s = a.S(), K = LIMA.kitchen, out = [];
-    s.stage = 'adult'; s.form = 'flor'; s.owned.push('fridge2', 'stove');
+    s.stage = 'adult'; s.form = 'flor'; s.owned.push('fridge2', 'stove', 'oven');
     s.talent.extra.cooking.lv = 99; s.kitchen.known = K.RECIPES.map(r => r.id);
     for (const rc of K.RECIPES) {
       Object.keys(rc.need).forEach(i => { s.inv[i] = (s.inv[i] || 0) + rc.need[i]; }); K.sync();
@@ -713,7 +713,7 @@ test('recetario: se descubre experimentando, las partidas viejas las conocen tod
   const p = await fresh();
   const r = await p.evaluate(() => {
     const a = LIMA.api, s = a.S(), K = LIMA.kitchen, out = [];
-    s.stage = 'adult'; s.form = 'flor'; s.owned.push('fridge2', 'stove'); s.talent.extra.cooking.lv = 50;
+    s.stage = 'adult'; s.form = 'flor'; s.owned.push('fridge2', 'stove', 'oven'); s.talent.extra.cooking.lv = 50;
     if (s.kitchen.known.join() !== 'r_salad,r_soup,r_compot') out.push('recetas iniciales: ' + s.kitchen.known.join());
     const old = K.fix({ plates: [], basic: {} }); if (old.known.length !== 14) out.push('partida vieja: ' + old.known.length);
     s.inv.harina = 2; s.inv.huevo = 2; K.sync();
@@ -732,6 +732,29 @@ test('recetario: se descubre experimentando, las partidas viejas las conocen tod
   });
   eq(r.out.join(' | '), '', 'recetario');
   eq(r.bad.join(','), '', 'valores rotos');
+  noErrors(p);
+});
+
+test('cocina: el horno se compra aparte y el laboratorio avisa dentro del panel', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const a = LIMA.api, s = a.S(), K = LIMA.kitchen, out = [];
+    s.stage = 'adult'; s.form = 'flor'; s.owned.push('fridge2', 'stove'); s.talent.extra.cooking.lv = 50;
+    s.inv.harina = 2; s.inv.huevo = 2; K.sync();
+    if (!K.ITEMS.some(i => i.id === 'oven')) out.push('el horno no está en la tienda');
+    const click = t => { const b = [...document.querySelectorAll('#panel button')].find(x => x.textContent.includes(t)); if (!b) { out.push('no hay botón ' + t); return false; } b.click(); return true; };
+    const panel = () => document.getElementById('panel').textContent;
+    K.openStove(); click('Experimentar'); click('Harina'); click('Harina'); click('Huevos'); click('Huevos'); click('Cocinar la mezcla');
+    if (!/necesita el horno/.test(panel())) out.push('el panel no dice que falta el horno: ' + panel().slice(0, 120));
+    if (s.kitchen.cook) out.push('cocina sin horno');
+    if (!s.kitchen.known.includes('r_bizc')) out.push('no descubre la receta');
+    click('Vaciar'); click('Huevos'); click('Cocinar la mezcla');
+    if (!/no sale bien|buen camino/.test(panel())) out.push('mezcla mala sin aviso en el panel');
+    s.owned.push('oven'); a.closePanel(); K.openStove(); click('Experimentar'); click('Harina'); click('Harina'); click('Huevos'); click('Huevos'); click('Cocinar la mezcla');
+    if (!s.kitchen.cook) out.push('con horno no cocina');
+    return out;
+  });
+  eq(r.join(' | '), '', 'horno');
   noErrors(p);
 });
 

@@ -18,7 +18,8 @@ const DAY = 1440;
 
 const ITEMS = [
   { id: 'fridge2', icon: '🧊', name: 'Nevera mejorada', cost: 150, desc: 'todas las comidas; guarda lo fresco 3-5 días' },
-  { id: 'stove',   icon: '🍳', name: 'Fogón',           cost: 100, desc: 'cocina platos y gana habilidad' },
+  { id: 'stove',   icon: '🍳', name: 'Fogón',           cost: 100, desc: 'guisos, sopas, fritos y dulces de cazo' },
+  { id: 'oven',    icon: '♨️', name: 'Horno',           cost: 120, desc: 'tartas, bizcochos, pizzas y asados (con fogón: cocina completa)' },
   { id: 'coffee',  icon: '☕', name: 'Cafetera',        cost: 80,  desc: 'energía rápida (más caca, menos disciplina)' }
 ];
 const BASIC = { salad: 3, lime: 3, soup: 2, fries: 2, cookie: 2 };                      // tope de cada alimento de la nevera básica
@@ -31,29 +32,31 @@ const RECIPES = [
   { id: 'r_salad',  icon: '🥗', name: 'Ensalada de huerta', lv: 0,  need: { lechuga: 1, tomate: 1, zanahoria: 1 }, cat: 'meal',  hunger: 34, happy: 4,  energy: 5, weight: 0.5, disc: 3, diet: 'veg' },
   { id: 'r_soup',   icon: '🍲', name: 'Sopa casera',        lv: 0,  need: { zanahoria: 1, tomate: 1 },             cat: 'meal',  hunger: 36, happy: 3,  energy: 5, weight: 0.5, disc: 2, diet: 'veg' },
   { id: 'r_compot', icon: '🍎', name: 'Compota de manzana', lv: 5,  need: { manzana: 2 },                          cat: 'snack', hunger: 14, happy: 18, energy: 2, weight: 0.5, disc: 0, diet: 'candy', sweet: 0.3 },
-  { id: 'r_fish',   icon: '🐟', name: 'Pescado al horno',   lv: 15, need: { pez: 1, tomate: 1 },                   cat: 'meal',  hunger: 42, happy: 6,  energy: 5, weight: 0.8, disc: 2, diet: 'meat' },
-  { id: 'r_pie',    icon: '🥧', name: 'Tarta de manzana',   lv: 10, need: { manzana: 2, miel: 1 },                 cat: 'snack', hunger: 16, happy: 36, energy: 2, weight: 1.2, disc: 0, diet: 'candy', sweet: 0.7 },
-  { id: 'r_honey',  icon: '🍯', name: 'Pastel de miel',     lv: 25, need: { miel: 2, manzana: 1 },                 cat: 'snack', hunger: 18, happy: 44, energy: 3, weight: 1.5, disc: 0, diet: 'candy', sweet: 1 },
-  { id: 'r_straw',  icon: '🍰', name: 'Tarta de fresa',     lv: 20, need: { fresa: 2, miel: 1 },                 cat: 'snack', hunger: 14, happy: 40, energy: 3, weight: 1.2, disc: 0, diet: 'candy', sweet: 0.7 },
+  { id: 'r_fish',   icon: '🐟', name: 'Pescado al horno',   lv: 15, need: { pez: 1, tomate: 1 },                   tool: 'oven', cat: 'meal',  hunger: 42, happy: 6,  energy: 5, weight: 0.8, disc: 2, diet: 'meat' },
+  { id: 'r_pie',    icon: '🥧', name: 'Tarta de manzana',   lv: 10, need: { manzana: 2, miel: 1 },                 tool: 'oven', cat: 'snack', hunger: 16, happy: 36, energy: 2, weight: 1.2, disc: 0, diet: 'candy', sweet: 0.7 },
+  { id: 'r_honey',  icon: '🍯', name: 'Pastel de miel',     lv: 25, need: { miel: 2, manzana: 1 },                 tool: 'oven', cat: 'snack', hunger: 18, happy: 44, energy: 3, weight: 1.5, disc: 0, diet: 'candy', sweet: 1 },
+  { id: 'r_straw',  icon: '🍰', name: 'Tarta de fresa',     lv: 20, need: { fresa: 2, miel: 1 },                 tool: 'oven', cat: 'snack', hunger: 14, happy: 40, energy: 3, weight: 1.2, disc: 0, diet: 'candy', sweet: 0.7 },
   { id: 'r_paella', icon: '🥘', name: 'Paella casera',      lv: 35, need: { pez: 2, tomate: 1, zanahoria: 1 },     cat: 'meal',  hunger: 54, happy: 16, energy: 6, weight: 1.2, disc: 2, diet: 'meat' },
   { id: 'r_seta',   icon: '🍄', name: 'Revuelto de setas',  lv: 30, need: { seta: 2 },                             cat: 'meal',  hunger: 44, happy: 10, energy: 5, weight: 0.6, disc: 2, diet: 'veg' },
   { id: 'r_uva',    icon: '🍇', name: 'Zumo de uva',        lv: 35, need: { uva: 2 },                              cat: 'snack', hunger: 12, happy: 42, energy: 6, weight: 0.5, disc: 0, diet: 'candy', sweet: 0.3 },
-  { id: 'r_pim',    icon: '🌶', name: 'Pimientos rellenos', lv: 40, need: { pimiento: 2, tomate: 1 },              cat: 'meal',  hunger: 52, happy: 14, energy: 6, weight: 0.9, disc: 2, diet: 'veg' },
+  { id: 'r_pim',    icon: '🌶', name: 'Pimientos rellenos', lv: 40, need: { pimiento: 2, tomate: 1 },              tool: 'oven', cat: 'meal',  hunger: 52, happy: 14, energy: 6, weight: 0.9, disc: 2, diet: 'veg' },
   { id: 'r_pipas',  icon: '🌻', name: 'Pipas tostadas',     lv: 45, need: { girasol: 1 },                          cat: 'snack', hunger: 10, happy: 38, energy: 3, weight: 0.6, disc: 0, diet: 'veg' },
   { id: 'r_calab',  icon: '🎃', name: 'Crema de calabaza',  lv: 50, need: { calabaza: 1, zanahoria: 1 },           cat: 'meal',  hunger: 58, happy: 18, energy: 7, weight: 0.6, disc: 3, diet: 'veg' },
   { id: 'r_chef',   icon: '🍽️', name: 'Menú del chef',      lv: 55, need: { pez: 1, lechuga: 1, tomate: 1, zanahoria: 1, miel: 1 }, cat: 'meal', hunger: 64, happy: 26, energy: 8, weight: 1.2, disc: 3, diet: 'meat' },
   /* recetas con ingredientes especiales de la tienda (se descubren experimentando) */
   { id: 'r_huevos', icon: '🍳', name: 'Huevos con tomate',  lv: 5,  need: { huevo: 2, tomate: 1 },                 cat: 'meal',  hunger: 38, happy: 6,  energy: 5, weight: 0.7, disc: 2, diet: 'veg' },
   { id: 'r_tortita',icon: '🥞', name: 'Tortitas con miel',  lv: 12, need: { harina: 1, huevo: 1, miel: 1 },        cat: 'snack', hunger: 16, happy: 38, energy: 3, weight: 1.1, disc: 0, diet: 'candy', sweet: 0.6 },
-  { id: 'r_bizc',   icon: '🧁', name: 'Bizcocho casero',    lv: 18, need: { harina: 2, huevo: 2 },                 cat: 'snack', hunger: 18, happy: 40, energy: 3, weight: 1.2, disc: 0, diet: 'candy', sweet: 0.6 },
-  { id: 'r_pizza',  icon: '🍕', name: 'Pizza casera',       lv: 22, need: { harina: 1, queso: 1, tomate: 1 },      cat: 'meal',  hunger: 50, happy: 20, energy: 5, weight: 1.4, disc: 1, diet: 'meat' },
+  { id: 'r_bizc',   icon: '🧁', name: 'Bizcocho casero',    lv: 18, need: { harina: 2, huevo: 2 },                 tool: 'oven', cat: 'snack', hunger: 18, happy: 40, energy: 3, weight: 1.2, disc: 0, diet: 'candy', sweet: 0.6 },
+  { id: 'r_pizza',  icon: '🍕', name: 'Pizza casera',       lv: 22, need: { harina: 1, queso: 1, tomate: 1 },      tool: 'oven', cat: 'meal',  hunger: 50, happy: 20, energy: 5, weight: 1.4, disc: 1, diet: 'meat' },
   { id: 'r_fondue', icon: '🫕', name: 'Fondue de queso',    lv: 24, need: { queso: 2 },                            cat: 'meal',  hunger: 34, happy: 30, energy: 4, weight: 1.3, disc: 0, diet: 'veg' },
   { id: 'r_fchoc',  icon: '🍓', name: 'Fresas con chocolate', lv: 26, need: { fresa: 2, chocolate: 1 },            cat: 'snack', hunger: 12, happy: 50, energy: 3, weight: 1,   disc: 0, diet: 'candy', sweet: 0.8 },
-  { id: 'r_choc',   icon: '🍫', name: 'Tarta de chocolate', lv: 28, need: { chocolate: 2, harina: 1, huevo: 1 },   cat: 'snack', hunger: 20, happy: 54, energy: 4, weight: 1.6, disc: 0, diet: 'candy', sweet: 1 },
+  { id: 'r_choc',   icon: '🍫', name: 'Tarta de chocolate', lv: 28, need: { chocolate: 2, harina: 1, huevo: 1 },   tool: 'oven', cat: 'snack', hunger: 20, happy: 54, energy: 4, weight: 1.6, disc: 0, diet: 'candy', sweet: 1 },
   { id: 'r_fishsp', icon: '🐠', name: 'Pescado especiado',  lv: 32, need: { pez: 1, especias: 1 },                 cat: 'meal',  hunger: 48, happy: 14, energy: 6, weight: 0.8, disc: 2, diet: 'meat' },
   { id: 'r_curry',  icon: '🍛', name: 'Curry de verduras',  lv: 38, need: { especias: 1, zanahoria: 1, pimiento: 1 }, cat: 'meal', hunger: 56, happy: 18, energy: 6, weight: 0.9, disc: 3, diet: 'veg' },
-  { id: 'r_lasana', icon: '🍝', name: 'Lasaña',             lv: 48, need: { harina: 1, queso: 1, tomate: 1, especias: 1 }, cat: 'meal', hunger: 64, happy: 24, energy: 7, weight: 1.4, disc: 2, diet: 'meat' }
+  { id: 'r_lasana', icon: '🍝', name: 'Lasaña',             lv: 48, need: { harina: 1, queso: 1, tomate: 1, especias: 1 }, tool: 'oven', cat: 'meal', hunger: 64, happy: 24, energy: 7, weight: 1.4, disc: 2, diet: 'meat' }
 ];
+const toolOf = r => r.tool || 'stove';
+const TOOLN = { stove: 'el fogón', oven: 'el horno' };
 const STARTER = ['r_salad', 'r_soup', 'r_compot'];                           // recetas conocidas al empezar; el resto se descubre
 const OLD_KNOWN = ['r_salad', 'r_soup', 'r_compot', 'r_fish', 'r_pie', 'r_honey', 'r_straw', 'r_paella', 'r_seta', 'r_uva', 'r_pim', 'r_pipas', 'r_calab', 'r_chef'];   // partidas anteriores: ya las conocían todas
 
@@ -75,6 +78,7 @@ function fix(d) {
 }
 const K = () => { const s = S(); if (!s.kitchen) s.kitchen = blank(); return s.kitchen; };
 const owns = id => S().owned.includes(id);
+const hasTool = r => owns(toolOf(r));
 const cookLv = () => (L.studio ? L.studio.extraLv('cooking') : 0);
 const recipe = id => RECIPES.find(r => r.id === id);
 const FOODS = () => A().FOODS;
@@ -142,9 +146,10 @@ const needTxt = r => Object.keys(r.need).map(i => `${ING[i] || i}${r.need[i]}`).
 const mult = lv => 0.85 + lv * 0.006;
 const burnChance = lv => Math.max(0, 0.3 - lv * 0.005);
 
-function why() {
+function why(r) {
   const s = S();
-  if (!owns('stove')) return 'Compra el fogón en la tienda';
+  if (!owns('stove') && !owns('oven')) return 'Compra el fogón o el horno en la tienda';
+  if (r && !hasTool(r)) return `Esta receta necesita ${TOOLN[toolOf(r)]}: cómpralo en la tienda 🛒`;
   if (s.stage === 'baby') return 'Aún es muy pequeño para cocinar';
   if (s.pause) return 'Está de vacaciones';
   if (s.sleeping) return 'Zzz… está durmiendo';
@@ -156,7 +161,7 @@ function why() {
   return null;
 }
 function startCook(r) {
-  const a = A(), k = K(), bad = why();
+  const a = A(), k = K(), bad = why(r);
   if (bad) { a.setMsg(bad, 3000); return; }
   if (!canMake(r)) { a.setMsg('Faltan ingredientes', 2500); return; }
   if (k.plates.length >= 6) { a.setMsg('La nevera está llena de platos: cómetelos', 3500); return; }
@@ -225,13 +230,13 @@ function openCoffee() {
 
 /* ------------------------------ menús ------------------------------ */
 function openStove() {
-  const a = A(), k = K(), nodes = [a.p(`🍳 Fogón · cocina nv ${Math.floor(cookLv())}`)];
+  const a = A(), k = K(), nodes = [a.p(`🍳 Cocina${owns('stove') ? ' · fogón' : ''}${owns('oven') ? ' · horno' : ''} · nv ${Math.floor(cookLv())}`)];
   if (k.cook) {
     nodes.push(a.p(`Cocinando ${recipe(k.cook.r).name}… ${Math.max(1, Math.ceil(k.cook.total - k.cook.min))} min`), a.btn('Cancelar', () => { k.cook = null; a.skillBar(null); barOn = false; a.closePanel(); a.save(); a.render(); }, 'ghost'));
   } else {
     RECIPES.filter(known).sort((x, y) => x.lv - y.lv).forEach(r => {
-      const locked = cookLv() < r.lv;
-      nodes.push(a.btn(locked ? `🔒 ${r.name} · nv ${r.lv}` : `${r.icon} ${r.name} · ${needTxt(r)}`, () => startCook(r), locked ? 'ghost' : '', !canMake(r)));
+      const locked = cookLv() < r.lv, noTool = !hasTool(r), tg = r.tool === 'oven' ? '♨️' : '🍳';
+      nodes.push(a.btn(noTool ? `🔒 ${r.name} · necesita ${TOOLN[toolOf(r)]}` : locked ? `🔒 ${r.name} · nv ${r.lv}` : `${r.icon} ${r.name} ${tg} · ${needTxt(r)}`, () => startCook(r), locked || noTool ? 'ghost' : '', !canMake(r) || noTool));
     });
     const hid = RECIPES.length - K().known.length;
     nodes.push(a.btn('🧪 Experimentar con ingredientes', () => { pick = {}; openLab(); }), a.btn(`📖 Recetario (${K().known.length}/${RECIPES.length})`, openBook));
@@ -243,12 +248,13 @@ function openStove() {
 }
 
 /* --------------------- laboratorio y recetario --------------------- */
-let pick = {};                                                              // mezcla en curso: { ingrediente: unidades }
+let pick = {}, labMsg = '';                                                              // mezcla en curso: { ingrediente: unidades }
 const ingName = i => (A().SPECIAL[i] || {}).name || foodName(i);
 const labIds = () => Object.keys(ING).filter(i => have(i) > 0);
 const pickTotal = () => Object.keys(pick).reduce((n, i) => n + pick[i], 0);
 function openLab() {
   const a = A(), k = K(), ids = labIds(), nodes = [a.p('🧪 Experimentar · toca un ingrediente para añadir unidades')];
+  if (labMsg) { nodes.push(a.p(labMsg)); labMsg = ''; }
   if (!ids.length) nodes.push(a.p('No tienes ingredientes. Cultiva en el huerto, pesca o compra los especiales en 🛒 Alimentación.'));
   ids.forEach(i => {
     const n = pick[i] || 0;
@@ -267,26 +273,28 @@ function tryMix() {
   const r = RECIPES.find(x => { const nk = Object.keys(x.need); return nk.length === keys.length && nk.every(i => pick[i] === x.need[i]); });
   if (!r) {
     const warm = RECIPES.some(x => !known(x) && keys.every(i => x.need[i]) && keys.length >= 1 && (keys.length > 1 || Object.keys(x.need).length > 1)) ;
-    a.setMsg(warm ? '🔥 ¡Huele bien! Vas por buen camino… prueba otras cantidades u otro ingrediente' : '😕 Esa mezcla no sale bien. No se pierde nada', 4500); a.sound.play('sad');
+    labMsg = warm ? '🔥 ¡Huele bien! Vas por buen camino… prueba otras cantidades u otro ingrediente' : '😕 Esa mezcla no sale bien. No se pierde nada';
+    a.setMsg(labMsg, 4500); a.sound.play('sad');
     openLab(); return;
   }
-  if (!known(r)) { k.known.push(r.id); a.sound.play('win'); a.setMsg(`📖 ¡Receta descubierta: ${r.icon} ${r.name}!`, 5000); L.progress.stat('recipes'); a.save(); }
-  if (cookLv() < r.lv) { a.setMsg(`📖 ${r.name}: aún no tienes nivel para cocinarla (cocina nv ${r.lv})`, 4500); openLab(); return; }
+  if (!known(r)) { k.known.push(r.id); labMsg = `📖 ¡Receta descubierta: ${r.icon} ${r.name}!`; a.sound.play('win'); a.setMsg(`📖 ¡Receta descubierta: ${r.icon} ${r.name}!`, 5000); L.progress.stat('recipes'); a.save(); }
+  if (!hasTool(r)) { labMsg = `📖 ${r.icon} ${r.name}: ¡buena mezcla! Pero necesita ${TOOLN[toolOf(r)]} (tienda 🛒 · Cocina).`; a.setMsg(labMsg, 5000); openLab(); return; }
+  if (cookLv() < r.lv) { labMsg = `📖 ${r.icon} ${r.name}: ¡buena mezcla! Aún no tienes nivel para cocinarla (cocina nv ${r.lv}).`; a.setMsg(labMsg, 4500); openLab(); return; }
   pick = {}; startCook(r);
 }
 function openBook() {
   const a = A(), k = K(), nodes = [a.p(`📖 Recetario · ${k.known.length}/${RECIPES.length}`)];
   RECIPES.slice().sort((x, y) => x.lv - y.lv).forEach(r => {
-    nodes.push(known(r) ? a.p(`${r.icon} ${r.name} · nv ${r.lv} · ${needTxt(r)}`) : a.p(`❓ ??? · ${r.cat === 'meal' ? 'plato' : 'dulce'} de ${Object.keys(r.need).length} ingrediente${Object.keys(r.need).length > 1 ? 's' : ''} · nv ${r.lv}`));
+    nodes.push(known(r) ? a.p(`${r.icon} ${r.name} · ${r.tool === 'oven' ? '♨️ horno' : '🍳 fogón'} · nv ${r.lv} · ${needTxt(r)}`) : a.p(`❓ ??? · ${r.tool === 'oven' ? '♨️' : '🍳'} ${r.cat === 'meal' ? 'plato' : 'dulce'} de ${Object.keys(r.need).length} ingrediente${Object.keys(r.need).length > 1 ? 's' : ''} · nv ${r.lv}`));
   });
   nodes.push(a.btn('Atrás', openStove, 'ghost'));
   a.openPanel(nodes, { full: true });
 }
 function openPlates() {
   const a = A(), k = K(), nodes = [a.p('🍽️ Platos cocinados')];
-  if (!k.plates.length) nodes.push(a.p('Aún no hay platos. Cocina en el fogón.'));
+  if (!k.plates.length) nodes.push(a.p('Aún no hay platos. Cocina en el fogón o el horno.'));
   k.plates.forEach((p, i) => { const f = plateFood(p, i); nodes.push(a.btn(`${f.name} ${ico(p.age / plateLife())}`, () => a.feed(f))); });
-  nodes.push(a.btn('Atrás', owns('stove') ? openStove : a.closePanel, 'ghost'));
+  nodes.push(a.btn('Atrás', owns('stove') || owns('oven') ? openStove : a.closePanel, 'ghost'));
   a.openPanel(nodes, { full: true });
 }
 /** Menú de la nevera básica: igual que el de siempre (Sanas · Rápida · Snacks), pero con pocos alimentos. */
@@ -348,7 +356,10 @@ function drawItemsHD(now) {
   if (!a.drawProp('k_counter', 0, 13, 16)) return false;
   if (owns('fridge2')) a.drawProp('k_fridge2', now - FX.fridge < 650 ? 1 : 0, 1, 3);
   else a.drawProp('k_fridge1', now - FX.fridge < 650 ? 1 : 0, 2, 9);
-  if (owns('stove')) a.drawProp('k_stove', cooking ? 1 + Math.floor(now / 150) % 4 : 0, 16, 5);
+  const st = owns('stove'), ov = owns('oven'), ct = cooking ? toolOf(recipe(k.cook.r)) : '', fr = Math.floor(now / 150) % 4;
+  if (st && ov) { a.drawProp('k_hood', 0, 16, 0); a.drawProp('k_range', ct === 'stove' ? 1 + fr : ct === 'oven' ? 5 + fr % 2 : 0, 16, 5); }
+  else if (st) a.drawProp('k_stove', ct ? 1 + fr : 0, 16, 5);
+  else if (ov) a.drawProp('k_oven', ct ? 1 + fr % 2 : 0, 16, 5);
   else { put(34, 28, 22, 4, '#bfc6cf'); put(36, 26, 18, 2, '#aab4be'); }
   if (owns('coffee')) {
     const p = (now - FX.coffee) / 3200;
@@ -371,7 +382,7 @@ function drawItems(now) {
     put(4, 18, 20, 30, '#e8eef2'); put(5, 19, 18, 28, '#fbfdff'); put(5, 29, 18, 1, '#aab4be'); put(20, 22, 2, 5, '#8a96a3'); put(20, 33, 2, 8, '#8a96a3');
   }
   // fogón
-  if (owns('stove')) {
+  if (owns('stove') || owns('oven')) {
     put(32, 22, 26, 10, '#dfe4ea'); put(32, 22, 26, 2, '#9aa5b1'); put(34, 31, 22, 2, '#2a2433');
     put(34, 18, 12, 5, '#7b8794'); put(36, 16, 8, 3, '#7b8794'); put(46, 20, 8, 2, '#2a2433');
     if (cooking) for (let i = 0; i < 3; i++) { const q = ((now / 900) + i / 3) % 1; put(36 + i * 3 + Math.sin(q * 7 + i) * 2, 15 - q * 12, 2, 2, '#fff'); }
@@ -382,10 +393,10 @@ function drawItems(now) {
     put(80, 17, 2, 2, S().talent && K().cof.buff > 0 ? '#ff5a4a' : '#7bd88f');
   }
 }
-const HITS = [['k_fridge', 1, 3, 13, 24, null], ['k_stove', 15, 7, 30, 17, 'stove'], ['k_coffee', 35, 6, 44, 17, 'coffee']];
+const HITS = [['k_fridge', 1, 3, 13, 24, null], ['k_stove', 15, 7, 30, 17, ['stove', 'oven']], ['k_coffee', 35, 6, 44, 17, 'coffee']];
 function hit(x, y) {
   const s = S();
-  for (const [id, x0, y0, x1, y1, need] of HITS) if (x >= x0 && x < x1 && y >= y0 && y < y1 && (!need || s.owned.includes(need))) return id;
+  for (const [id, x0, y0, x1, y1, need] of HITS) if (x >= x0 && x < x1 && y >= y0 && y < y1 && (!need || need.some(n => s.owned.includes(n)))) return id;
   return null;
 }
 const cooking = () => !!K().cook;

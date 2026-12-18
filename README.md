@@ -345,6 +345,14 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.94.0 · Fogón y horno por separado + laboratorio claro
+
+- **Horno** nuevo en la tienda (120 🪙). Tartas, bizcochos, pizza, lasaña, pescado al horno y pimientos rellenos necesitan horno; el resto sigue en el fogón.
+- La cocina se dibuja según lo que tengas: solo fogón, solo horno, o **los dos juntos con campana** (cocina completa). El horno se ilumina al cocinar.
+- **Laboratorio**: el resultado de la mezcla ahora sale dentro del panel (antes el aviso quedaba tapado y parecía que no pasaba nada). Si la mezcla es una receta pero falta el horno o nivel, lo dice y la receta queda descubierta.
+- Recetario y lista de recetas indican si usan fogón u horno.
+- Nota: las partidas con solo fogón necesitan comprar el horno para cocinar las recetas de horno.
+
 ## v3.93.0 · Nueva clase: Luna 🌙
 
 - **Luna (nocturna)**: las barras bajan ×0,6 (de noche, 21–7 h, solo ×0,3) y suben ×0,8; duerme mejor de noche (×1,3). Caquitas y enfermedades ×0,8.
