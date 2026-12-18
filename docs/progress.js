@@ -33,16 +33,16 @@ const HINT = {
 };
 Object.keys(L.season.COS).forEach(k => { HINT['cos_' + k] = L.season.COS[k].hint; });
 
-const ROCK = L.roca.IDS, FIRE = L.fuego.IDS;                                  // clase Roca: álbum propio (no cuenta para «Maestro de limas»)
-const ADULTS = ALBUM.slice(5).filter(f => !f.startsWith('teen_') && !f.startsWith('cos_')).concat(L.roca.ADULT, L.fuego.ADULT);
+const ROCK = L.roca.IDS, FIRE = L.fuego.IDS, MOON = L.luna.IDS;                                  // clase Roca: álbum propio (no cuenta para «Maestro de limas»)
+const ADULTS = ALBUM.slice(5).filter(f => !f.startsWith('teen_') && !f.startsWith('cos_')).concat(L.roca.ADULT, L.fuego.ADULT, L.luna.ADULT);
 const mastered = s => Object.values(s.skills || {}).filter(v => v >= 100).length;
 const sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
 
 /* id · icono · nombre · descripción · test(meta, state) · progreso opcional [actual, objetivo] */
 const ACH = [
-  { id: 'hatch',    icon: '🐣', name: 'Primer aliento',     desc: 'Eclosiona un huevo.',                       prog: (m) => [has(m, 'baby') || has(m, 'r_baby') || has(m, 'f_baby') ? 1 : 0, 1] },
-  { id: 'child',    icon: '🧒', name: 'Creciendo',          desc: 'Llega a la etapa de niño.',                 prog: (m) => [has(m, 'child_good') || has(m, 'child_naughty') || has(m, 'r_canto') || has(m, 'r_grava') || has(m, 'f_llama') || has(m, 'f_ascua') ? 1 : 0, 1] },
-  { id: 'teen',     icon: '😎', name: 'Edad del pavo',      desc: 'Llega a la etapa de adolescente.',          prog: (m) => [has(m, 'teen_good') || has(m, 'teen_naughty') || L.roca.TEEN.concat(L.fuego.TEEN).some(f => has(m, f)) ? 1 : 0, 1] },
+  { id: 'hatch',    icon: '🐣', name: 'Primer aliento',     desc: 'Eclosiona un huevo.',                       prog: (m) => [has(m, 'baby') || has(m, 'r_baby') || has(m, 'f_baby') || has(m, 'l_baby') ? 1 : 0, 1] },
+  { id: 'child',    icon: '🧒', name: 'Creciendo',          desc: 'Llega a la etapa de niño.',                 prog: (m) => [has(m, 'child_good') || has(m, 'child_naughty') || has(m, 'r_canto') || has(m, 'r_grava') || has(m, 'f_llama') || has(m, 'f_ascua') || has(m, 'l_creciente') || has(m, 'l_menguante') ? 1 : 0, 1] },
+  { id: 'teen',     icon: '😎', name: 'Edad del pavo',      desc: 'Llega a la etapa de adolescente.',          prog: (m) => [has(m, 'teen_good') || has(m, 'teen_naughty') || L.roca.TEEN.concat(L.fuego.TEEN, L.luna.TEEN).some(f => has(m, f)) ? 1 : 0, 1] },
   { id: 'adult',    icon: '🌟', name: 'Mayor de edad',      desc: 'Consigue una forma adulta.',                prog: (m) => [adultsSeen(m), 1] },
   { id: 'star',     icon: '⭐', name: 'Cuidador perfecto',   desc: 'Consigue la forma Estrella.',               prog: (m) => [has(m, 'estrella') ? 1 : 0, 1] },
   { id: 'coll5',    icon: '📖', name: 'Coleccionista',      desc: 'Descubre 5 formas en el álbum.',            prog: (m) => [Object.keys(m.album).length, 5] },
@@ -51,6 +51,8 @@ const ACH = [
   { id: 'rockAll',  icon: '🏔️', name: 'Montaña de limas',   desc: 'Completa el álbum de la clase Roca.',        prog: (m) => [ROCK.filter(f => has(m, f)).length, ROCK.length] },
   { id: 'fire1',    icon: '🔥', name: 'Primera llama',      desc: 'Consigue una forma adulta de la clase Fuego.', prog: (m) => [L.fuego.ADULT.filter(f => has(m, f)).length, 1] },
   { id: 'fireAll',  icon: '🌋', name: 'Volcán de limas',    desc: 'Completa el álbum de la clase Fuego.',       prog: (m) => [FIRE.filter(f => has(m, f)).length, FIRE.length] },
+  { id: 'moon1',    icon: '🌙', name: 'Primera luna',       desc: 'Consigue una forma adulta de la clase Luna.', prog: (m) => [L.luna.ADULT.filter(f => has(m, f)).length, 1] },
+  { id: 'moonAll',  icon: '🌌', name: 'Noche estrellada',   desc: 'Completa el álbum de la clase Luna.',        prog: (m) => [MOON.filter(f => has(m, f)).length, MOON.length] },
   { id: 'collAll',  icon: '👑', name: 'Maestro de limas',   desc: 'Completa el álbum: todas las formas.',         prog: (m) => [ALBUM.filter(f => has(m, f)).length, ALBUM.length] },
   { id: 'veg',      icon: '🥬', name: 'Vegetariano',        desc: 'Consigue una forma de dieta verde.',        prog: (m) => [['flor', 'brote', 'marchita'].filter(f => has(m, f)).length, 1] },
   { id: 'meat',     icon: '🍖', name: 'Carnívoro',          desc: 'Consigue una forma de dieta de carne.',     prog: (m) => [['guerrera', 'grunona', 'rebelde'].filter(f => has(m, f)).length, 1] },
@@ -113,7 +115,7 @@ function fixMeta(m) {
 const meta = () => A().S().meta;
 
 function record(form) {
-  if (!form || !(ALBUM.includes(form) || ROCK.includes(form) || FIRE.includes(form))) return false;
+  if (!form || !(ALBUM.includes(form) || ROCK.includes(form) || FIRE.includes(form) || MOON.includes(form))) return false;
   const m = meta();
   if (m.album[form]) return false;
   m.album[form] = Date.now();
@@ -235,10 +237,10 @@ function openBugs(back) {
 
 function openAlbum(back) {
   const a = A(), m = meta();
-  const n = ALBUM.filter(f => m.album[f]).length, nr = ROCK.filter(f => m.album[f]).length, nf = FIRE.filter(f => m.album[f]).length;
+  const n = ALBUM.filter(f => m.album[f]).length, nr = ROCK.filter(f => m.album[f]).length, nf = FIRE.filter(f => m.album[f]).length, nm = MOON.filter(f => m.album[f]).length;
   const info = a.p('Toca una forma para ver cómo conseguirla.');
-  const grid = el('div', 'album'), gridR = el('div', 'album'), gridF = el('div', 'album');
-  [[ALBUM, grid], [ROCK, gridR], [FIRE, gridF]].forEach(([list, gr]) => list.forEach(id => {
+  const grid = el('div', 'album'), gridR = el('div', 'album'), gridF = el('div', 'album'), gridM = el('div', 'album');
+  [[ALBUM, grid], [ROCK, gridR], [FIRE, gridF], [MOON, gridM]].forEach(([list, gr]) => list.forEach(id => {
     const seen = !!m.album[id];
     const b = el('button', 'cell' + (seen ? ' seen' : ''));
     b.type = 'button';
@@ -253,6 +255,8 @@ function openAlbum(back) {
     gridR,
     a.p(`🔥 Clase Fuego ${nf}/${FIRE.length}`),
     gridF,
+    a.p(`🌙 Clase Luna ${nm}/${MOON.length}`),
+    gridM,
     info,
     a.btn('Atrás', back || a.closePanel, 'ghost')
   ], { full: true });

@@ -166,6 +166,11 @@ const TOPICS = [
     LI('Evoluciona por actividad: minijuegos ganados, carreras de Lima Kart y visitas frecuentes.'),
     LI('Niño: Llama (0–1 errores) o Ascua. Adolescente (día 3): Brasa viva (5 victorias), Antorcha (6 carreras de Kart), Hoguera (3 visitas al día separadas 1 h en 2 de los 3 días) o Ceniza.'),
     LI('Adulto (día 6, cuentan los días 4–6): Supernova (3 talentos ≥65), forma de talento (≥60), Fénix (secreta: 12 victorias, 10 carreras, ≤1 error, disciplina ≥80), Hogar (25 mimos), Magma/Fondant (≥60 g) o, si no, dieta × actividad (25+ / 10+ / menos juegos): 12 formas.'),
+    H('🌙 Luna (nocturna)'),
+    LI('Sus barras bajan ×0,6 (de noche solo ×0,3) y suben ×0,8, pero duerme mejor de noche (×1,3). Las caquitas y enfermedades son algo menos frecuentes.'),
+    LI('Evoluciona por hábitos: visitas de noche (21–7 h) y de día (8–20 h), horas de sueño y mimos.'),
+    LI('Niño: Creciente (0–1 errores) o Menguante. Adolescente (día 3): Soñadora (25 h de sueño), Eclipse (visitas de noche y de día el mismo día en 2 de 3 días), Noctámbula (visitas de noche 2 de 3 días) o Penumbra.'),
+    LI('Adulto (día 6, cuentan los días 4–6): Eclipse Total (3 talentos ≥65), forma de talento (≥60), Luna Llena (secreta: visita nocturna los 3 días, 15 h de sueño, ≤1 error, disciplina ≥80), Nana (25 mimos), Nube/Algodón (≥60 g) o, si no, dieta × noches con visita (3 / 2 / 0–1): 12 formas.'),
     P('Cada clase tiene su propio álbum en 📖 Álbum.')
   ] },
   { icon: '🎓', title: 'Hablarle y enseñar', body: () => [

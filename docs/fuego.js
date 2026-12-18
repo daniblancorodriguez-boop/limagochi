@@ -98,14 +98,14 @@ function mark(s) { snap = { born: s.born }; KEYS.forEach(k => { snap[k] = s[k]; 
 L.fuego = { RATE, IDS, TEEN, ADULT, MATRIX, TALENT, HINT, isFire, blank, fix, visit, intense, games, hugs, childForm, teenForm, adultForm, onTeen, rates, damp, mark, poopK: () => RATE.poop, sickK: () => RATE.sick };
 
 /* ---- repartidor: el juego habla con L.cx y este elige la clase del huevo ---- */
-const MODS = () => ({ rock: L.roca, fire: L.fuego });
-const PRE = { rock: 'r_', fire: 'f_' };
+const MODS = () => ({ rock: L.roca, fire: L.fuego, moon: L.luna });
+const PRE = { rock: 'r_', fire: 'f_', moon: 'l_' };
 const mod = s => (s && MODS()[s.cls]) || null;
 L.cx = {
   known: c => !!MODS()[c], has: s => !!mod(s), pre: s => PRE[s && s.cls] || '',
   blank: c => MODS()[c].blank(), fix: s => mod(s).fix(s.rk),
   childForm: s => mod(s).childForm(s), teenForm: s => mod(s).teenForm(s), adultForm: (s, cfg) => mod(s).adultForm(s, cfg), onTeen: s => { const m = mod(s); if (m) m.onTeen(s); },
-  rates: (s, base) => { const m = mod(s); return m ? m.rates(s, base) : base; },
+  rates: (s, base, t) => { const m = mod(s); return m ? m.rates(s, base, t) : base; },
   poopK: s => { const m = mod(s); return m ? m.poopK(s) : 1; }, sickK: s => { const m = mod(s); return m ? m.sickK(s) : 1; },
   damp: s => { const m = mod(s); if (m) m.damp(s); }, mark: s => { const m = mod(s); if (m) m.mark(s); },
   visit: (s, away) => { const m = mod(s); if (m) m.visit(s, away); }

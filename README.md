@@ -345,6 +345,14 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.93.0 · Nueva clase: Luna 🌙
+
+- **Luna (nocturna)**: las barras bajan ×0,6 (de noche, 21–7 h, solo ×0,3) y suben ×0,8; duerme mejor de noche (×1,3). Caquitas y enfermedades ×0,8.
+- **32 formas propias, todas con HD**: Lunita, Creciente/Menguante, 4 adolescentes (Soñadora, Eclipse, Noctámbula, Penumbra) y 24 adultos (matriz dieta × noches de 12, 7 de talento, Eclipse Total, Luna Llena secreta, Nana, Nube y Algodón).
+- Evoluciona por **hábitos**: visitas de noche y de día (`rk.d[día] = {nn, dd}`), horas de sueño y mimos.
+- Álbum propio, logros (Primera luna, Noche estrellada) y guía. Se registra en el repartidor `L.cx`, que ahora también pasa la hora del juego a las clases.
+- Generadores: `tools/luna/build.py` y `tools/luna/luna_hd.py`.
+
 ## v3.92.0 · Nueva clase: Fuego 🔥
 
 - **Fuego (intensa)**: las barras bajan ×1,5, las caquitas llegan antes (×1,3) y se enferma un poco más (×1,2), pero lo que sube (comer, jugar, mimos, dormir) rinde ×1,6. Pide más atención y premia jugar.

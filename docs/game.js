@@ -475,7 +475,7 @@ function scribble() {
 /** Avanza `dt` minutos de juego (dt ≤ 1). */
 function tick(dt) { L.cx.damp(state); tickBase(dt); L.cx.mark(state); }
 function tickBase(dt) {
-  const s = state, R = L.cx.rates(state, CFG.rate);
+  const s = state, R = L.cx.rates(state, CFG.rate, clockNow());
   if (s.stage === 'dead') return;
   s.ageMin += dt; s.stageMin += dt;
   if (s.stage === 'egg') { evolve(); return; }
