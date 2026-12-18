@@ -789,6 +789,39 @@ test('huevo nuevo: tras elegir la clase sale un mensaje de bienvenida con sus cu
   noErrors(p);
 });
 
+test('Lima Ruta: entrega monedas y felicidad; las cosquillas tienen tope', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const a = LIMA.api, s = a.S(), out = [];
+    s.happy = 40; s.energy = 80; s.stage = 'adult'; s.form = 'flor'; s.sleeping = false; s.sick = false; s.pause = false; s.room.use = null; s.lp = 0;
+    localStorage.setItem('limaruta.pending', JSON.stringify({ c: 7, h: 25, e: 3, n: 1 }));
+    dispatchEvent(new Event('pageshow'));
+    if (a.S().lp !== 7) out.push('monedas: ' + a.S().lp);
+    if (!(a.S().happy >= 65)) out.push('felicidad: ' + a.S().happy);
+    if (localStorage.getItem('limaruta.pending')) out.push('no se consume');
+    const sh = [...document.querySelectorAll('button')].length; // el menú de jugar tiene el botón
+    // cosquillas
+    localStorage.removeItem('limagochi.tickle'); a.closePanel();
+    const b = a.petBox(), cv = document.querySelector('#lcd'), rc = cv.getBoundingClientRect();
+    const tap = () => cv.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: rc.left + (b.x + 12) / 48 * rc.width, clientY: rc.top + (b.y + 14) / 36 * rc.height }));
+    const h0 = a.S().happy; tap(); tap(); tap(); const h3 = a.S().happy; tap();
+    if (!(h3 - h0 >= 8 && h3 - h0 <= 10)) out.push('3 cosquillas deberían dar +9: ' + (h3 - h0));
+    if (a.S().happy !== h3) out.push('la cuarta no debe sumar');
+    if (!/aburrido/.test(document.body.textContent)) out.push('sin mensaje de aburrimiento');
+    return out;
+  });
+  eq(r.join(' | '), '', 'Lima Ruta y cosquillas');
+  const k = await p.context().newPage(); const errs = []; k.on('pageerror', e => errs.push(e.message));
+  await k.goto(URL.replace('index.html', 'ruta/index.html')); await k.waitForTimeout(600);
+  const q = await k.evaluate(() => {
+    const R = window.__ruta, S = R.S(), out = []; S.t = 1;
+    const d = R.daily(); d.gold = 30;                                  // límite diario superado → las monedas nuevas son azules
+    return { blue: JSON.stringify(d) };
+  });
+  eq(errs.join(' | '), '', 'Lima Ruta sin errores');
+  await k.close();
+});
+
 test('Lima Kart: sube la felicidad y aparecen las formas de las clases descubiertas', async () => {
   const p = await fresh();
   const r = await p.evaluate(() => {

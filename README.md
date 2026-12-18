@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.98.0 · Lima Ruta y cosquillas
+
+- **Lima Ruta** (Jugar → 🔫, debajo de Penaltis; `docs/ruta/`): tu Limagochi con casco azul dispara solo por una carretera; arrastra el dedo (o ← →) para moverte. Los enemigos son Limagochis de otras clases y cada oleada trae más y más duros. Solo los barriles dan monedas (y mejoras de arma, escudo o bomba). Con 10 monedas aparece el jefe final; al vencerlo o morir acaba la partida. Barriles y rivales quitan vida si te alcanzan.
+- Monedas: máx. 10 por partida y 30 reales al día; pasado el límite salen **azules** (virtuales: cuentan para llegar a 10 y suman felicidad, pero no dinero). Felicidad: +1 por moneda, +20 al juntar las 10 y +8 al vencer al jefe (tope 60/día). Se entrega al volver al juego (`limaruta.pending`).
+- **Cosquillas**: tocar al Limagochi lo hace reír y suma +3 de felicidad. Máx. 3 cada 30 min; después «se ha aburrido de las cosquillas».
+
 ## v3.97.1 · Piano y cuadros
 
 - El panel del piano/caballete/escritorio ya no se corta por arriba (con sesión guardada el botón «Continuar sesión» quedaba fuera de la pantalla): ahora ocupa toda la pantalla y se puede desplazar.

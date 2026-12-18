@@ -243,6 +243,15 @@ function applyKart() {
   if (state.rk) state.rk.kart += p.n;                        // clase Roca: las carreras cuentan como juegos
   setMsg(`🏎️ ${p.n} carrera${p.n > 1 ? 's' : ''} de Lima Kart: ${p.h > 0 ? '+' + p.h + ' felicidad' : 'hoy ya no da más felicidad'}`, 5000); Store.save();
 }
+/** Efecto de Lima Ruta: monedas reales (máx. 30 al día, controlado allí), felicidad y cansancio. */
+function applyRuta() {
+  let p = null; try { p = JSON.parse(localStorage.getItem('limaruta.pending') || 'null'); } catch { /* */ }
+  if (!p || !((p.c || 0) + (p.h || 0) + (p.n || 0) > 0) || state.stage === 'dead') return;
+  try { localStorage.removeItem('limaruta.pending'); } catch { /* */ }
+  state.happy = clamp(state.happy + (p.h || 0)); state.energy = clamp(state.energy - (p.e || 0));
+  if (p.c > 0) earn(p.c);
+  setMsg(`🔫 Lima Ruta: ${p.c > 0 ? '+' + p.c + ' 🪙 · ' : ''}${p.h > 0 ? '+' + p.h + ' felicidad' : 'hoy ya no da más felicidad'}`, 5000); Store.save();
+}
 const Store = {
   load() {
     try {
@@ -1277,6 +1286,7 @@ function startPlay() {
     btn('🎯 Adivina', startGuess),
     btn('🐦 Lima Vuela', () => launch('flappy')),
     btn('⚽ Penaltis', () => launch('penalty')),
+    btn('🔫 Lima Ruta', () => { try { const h = L.HD && L.HD[state.form]; localStorage.setItem('limaruta.me', JSON.stringify({ sheet: h ? String(h.sheet).replace(/^hd\//, '').replace(/\.png$/, '') : 'limita', top: h ? h.top : 12 })); } catch { /* */ } Store.save(); location.href = 'ruta/'; }),
     btn('☄️ Esquiva', () => launch('dodge')),
     btn('🧱 Bloques', () => launch('brick')),
     btn('🧠 Eco Lima', () => launch('memory')),
@@ -1761,6 +1771,7 @@ function drawPet(now, frame, f) {
   if (t === 'happy') y -= (Math.floor(now / 150) % 2) * 3;
   if (t === 'refuse') x += frame ? 2 : -2;
   if (t === 't_jump') y -= Math.round(Math.abs(Math.sin(p * Math.PI * 3)) * 9);
+  if (t === 'q_tickle') { x += Math.round(Math.sin(now / 45)); y -= Math.round(Math.abs(Math.sin(p * Math.PI * 7)) * 1.5); }
   if (t === 't_spin') { flip = Math.floor(now / 110) % 2 === 1; y -= Math.round(Math.abs(Math.sin(p * Math.PI * 2)) * 3); }
   if (t === 't_dance') { x += Math.round(Math.sin(now / 130) * 5); y -= (Math.floor(now / 130) % 2) * 2; flip = Math.floor(now / 260) % 2 === 1; }
   if (t === 't_dead') rot = p > 0.12 && p < 0.88;
@@ -1789,7 +1800,7 @@ function drawPet(now, frame, f) {
     const small = u === 'sun' || u === 'pool';                               // en la tumbona y la piscina se ve más pequeña
     const hd = !small && hdSet(id);
     const cosId = !small && L.season.active(s), cos = hd ? null : cosId;                     // con HD el disfraz se dibuja encima de la mascota HD; en píxel art, el clásico
-    const HDF = { t_yawn: 'yawn', q_stretch: 'yawn', q_sneeze: p > 0.55 && p < 0.8 ? 'shock' : 'sick', q_hiccup: (p % 0.4) < 0.12 ? 'shock' : 'idle', t_kiss: 'kiss', t_dance: 'dance', t_sing: 'sing', t_wave: 'wave', t_clap: 'clap', t_zen: 'zen', t_spin: 'laugh' };
+    const HDF = { t_yawn: 'yawn', q_stretch: 'yawn', q_sneeze: p > 0.55 && p < 0.8 ? 'shock' : 'sick', q_hiccup: (p % 0.4) < 0.12 ? 'shock' : 'idle', t_kiss: 'kiss', t_dance: 'dance', t_sing: 'sing', t_wave: 'wave', t_clap: 'clap', t_zen: 'zen', t_spin: 'laugh', q_tickle: 'laugh' };
     const hdFace = hd && (oldOnly ? 'back' : HDF[t] || (u === 'tv' && !t && s.room.tv && !s.sleeping && !s.sick ? tvChan().face : '') || (face === 'happy' && !t && avg > 92 && !s.sick ? 'love' : face));
     if (hd) { drawHD(hd, hdFace, now, x, y, { flip }); if (cosId) costumeHD(hd, hdFace, now, x, y, flip, cosId, oldOnly); }
     else if (small && hdSet(id) && !oldOnly && !L.season.active(s) && drawProp(u === 'sun' ? 'g_pet_sun' : 'g_pet_pool', (id === 'marchita' ? 1 : id === 'gominola' ? 2 : 0) * 2 + Math.floor(now / 700) % 2, u === 'sun' ? 33.5 : 33.7, u === 'sun' ? 25 : 15.7)) { /* tumbado en la tumbona / flotando en la piscina (HD) */ }
@@ -2687,6 +2698,22 @@ function setToolIcons() {
   $('#btnNotify').textContent = L.notify && L.notify.enabled() ? '🔔' : '🔕';
 }
 
+/** Cosquillas: tocar al Limagochi lo hace reír y sube un poco la felicidad. Máx. 3 cada 30 min; luego «se aburre» hasta que pase el tiempo. */
+const TICKLE_MAX = 3, TICKLE_WIN = 30 * 60000;
+function tickle(x, y) {
+  const s = state, b = L.api.petBox();
+  if (x < b.x + 3 || x > b.x + b.w - 3 || y < b.y + 3 || y > b.y + b.h - 1) return false;                 // fuera del cuerpo
+  if (s.stage === 'egg' || s.stage === 'dead' || s.pause || s.sleeping || s.room.use || L.school.isAway()) return false;
+  if (s.sick) { setMsg('Está malito: nada de cosquillas ahora 🤒'); return true; }
+  let k = { n: 0, t0: 0 }; try { k = JSON.parse(localStorage.getItem('limagochi.tickle') || 'null') || k; } catch { /* */ }
+  const now = Date.now(); if (now - k.t0 > TICKLE_WIN) k = { n: 0, t0: now };
+  if (k.n >= TICKLE_MAX) { const m = Math.max(1, Math.ceil((k.t0 + TICKLE_WIN - now) / 60000)); setMsg(`😒 Se ha aburrido de las cosquillas (otra vez en ${m} min)`); return true; }
+  if (!k.n) k.t0 = now; k.n++;
+  try { localStorage.setItem('limagochi.tickle', JSON.stringify(k)); } catch { /* */ }
+  s.happy = clamp(s.happy + 3); fx('q_tickle', 1600); Sound.play('happy');
+  setMsg(['¡Jajaja! ¡Cosquillas! 😆', '¡Ji ji ji, para, para! 🤭', '¡Aaah, me haces cosquillas! 😂'][k.n - 1] + ` (+3 💛 ${k.n}/${TICKLE_MAX})`, 3500); Store.save();
+  return true;
+}
 function bindUI() {
   document.addEventListener('pointerdown', () => Sound.unlock(), { once: true });
   document.addEventListener('pointerdown', () => setTimeout(radioSync, 0));
@@ -2703,6 +2730,7 @@ function bindUI() {
   canvas.addEventListener('click', e => {                                   // tocar un mueble abre su menú
     if (L.mini.active() || guess.active || !panel.hidden) return;
     const [fx, fy] = pt(e), id = hitObject(fx * W, fy * H);
+    if (tickle(fx * W, fy * H)) return;
     if (id) openObject(id);
   });
   canvas.addEventListener('pointerdown', e => {
@@ -2870,11 +2898,11 @@ function init() {
      se recoloca al terminar de cargar, al volver a primer plano y al girar */
   const relayout = () => { try { L.skins.apply(); const d = document.querySelector('.device'); if (d) { d.style.display = 'none'; void d.offsetHeight; d.style.display = ''; } dispatchEvent(new Event('resize')); } catch { /* */ } };
   addEventListener('load', () => { setTimeout(relayout, 150); setTimeout(relayout, 900); });
-  addEventListener('pageshow', () => { relayout(); applyKart(); }); addEventListener('orientationchange', () => setTimeout(relayout, 250));
+  addEventListener('pageshow', () => { relayout(); applyKart(); applyRuta(); }); addEventListener('orientationchange', () => setTimeout(relayout, 250));
   let hiddenAt = 0, awayAtLoad = 0;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { hiddenAt = Date.now(); return; }
-    relayout(); applyKart();
+    relayout(); applyKart(); applyRuta();
     const away = hiddenAt ? (Date.now() - hiddenAt) / 60000 : 0; hiddenAt = 0;
     if (L.cx.has(state)) setTimeout(() => L.cx.visit(state, away), 1500);      // clase Roca: cuenta la visita cuando ya se ha puesto al día
   });
@@ -2892,7 +2920,7 @@ function init() {
       }
     } else if (state.stage === 'dead') openStatus();
   }
-  applyKart();
+  applyKart(); applyRuta();
   if (saved && L.cx.has(state)) L.cx.visit(state, awayAtLoad);
   lastTick = Date.now();
   lastKeys = new Set(attention().map(r => r.key));
