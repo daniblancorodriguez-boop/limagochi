@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.95.0 · Formas de las clases en Lima Kart
+
+- **Pilotos nuevos**: cada forma de Roca, Fuego o Luna que descubres en el álbum aparece en Lima Kart. Puedes correr con ella (cabecera de la pantalla de inicio: toca ◀ PILOTO ▶ o pulsa E) y salen como rivales (1–2 por clase, nunca toda la parrilla) y animando en las gradas.
+- **Felicidad**: las carreras dan más (1º +8, 2º +5, 3º +4, resto +2) con tope diario de 30; se aplica al volver al juego, con aviso. Test que lo comprueba.
+- Generador: `tools/kart_pilotos.js` → `docs/kart/pilotos.js`.
+
 ## v3.94.3 · Cocina pegada a la nevera
 
 - Fogón y horno se colocan junto a la nevera y el mueble de cajones empieza justo después (2 cajones enteros, ninguno cortado). Sin cocina comprada, el mueble sigue completo.

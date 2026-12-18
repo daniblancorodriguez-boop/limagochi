@@ -26,7 +26,23 @@ const RACERS = [
   { sheet: 'guerrera', name: 'GUERRERA', body: '#2dd4bf' }, { sheet: 'grunona', name: 'GRUNONA', body: '#9aa3b0' }
 ];
 const SHEETS = {}; let sheetsLeft = RACERS.length;
-RACERS.forEach(r => { const im = new Image(); im.onload = im.onerror = () => { sheetsLeft--; }; im.src = '../hd/' + r.sheet + '.png'; SHEETS[r.sheet] = im; });
+const loadSheet = (name, cnt) => { if (SHEETS[name]) return; const im = new Image(); if (cnt) im.onload = im.onerror = () => { sheetsLeft--; }; im.src = '../hd/' + name + '.png'; SHEETS[name] = im; };
+RACERS.forEach(r => loadSheet(r.sheet, true));
+/* Formas de las clases (Roca, Fuego, Luna): aparecen como pilotos al descubrirlas en el álbum del juego principal (mismo localStorage). */
+const PILOTS = (() => {
+  let al = {}; try { al = (JSON.parse(localStorage.getItem('limagochi.v1') || '{}').meta || {}).album || {}; } catch { /* */ }
+  return (window.KPILOTS || []).filter(p => al[p.id]);
+})();
+const driverList = () => [RACERS[0]].concat(PILOTS);                     // el jugador puede correr como Limita o con cualquiera de sus formas
+const rosterBuild = (me) => {                                            // parrilla de 8: tú + rivales; cada clase con formas descubiertas mete 1–2 rivales (nunca todos)
+  const rest = RACERS.slice(1), by = {}; PILOTS.forEach(p => { if (p !== me) (by[p.cls] = by[p.cls] || []).push(p); });
+  const pick = [], cls = Object.keys(by);
+  cls.forEach(c => { const a = by[c], n = a.length >= 6 ? 2 : 1; for (let q = 0; q < n && a.length; q++) pick.push(a.splice(Math.floor(rnd() * a.length), 1)[0]); });
+  while (pick.length > 5) pick.splice(Math.floor(rnd() * pick.length), 1);
+  const slots = rest.map((r, i) => i).sort(() => rnd() - .5).slice(0, pick.length), out = rest.slice();
+  slots.forEach((slot, j) => { out[slot] = pick[j]; loadSheet(pick[j].sheet); });
+  loadSheet(me.sheet); return [me].concat(out);
+};
 
 /* ------------------------------------------------------------------ pistas ------------------------------------------------------------------ */
 const TRACKS = [
@@ -346,6 +362,7 @@ function toLogical(x, y) { return [(x - LAY.cx) / LAY.sc, (y - LAY.cy) / LAY.sc]
 function startRace() { audio(); SFX.go(); CUP = sel.cup ? { round: 0, pts: Array(RACERS.length).fill(0) } : null; newRace(); }
 function selectTap(u, v) {   // pantalla de inicio táctil
   const ok = () => SFX.ok();
+  if (v < 12 && u > 56 && u < 184) { nextDriver(); return; }
   if (v >= 168) { startRace(); return; }
   if (v >= 44 && v <= 136) { const i = Math.floor((u - 6) / 58); if (i >= 0 && i < TRACKS.length && u - 6 - i * 58 <= 54) { if (i === sel.track && !sel.cup) { startRace(); return; } sel.track = i; store.set('track', i); ok(); } return; }
   if (v >= 112 && v < 152 && u < 52) { sel.color = (sel.color + 1) % 8; store.set('color', sel.color); ok(); return; }
@@ -377,7 +394,7 @@ function onMove(ev) { const id = ptr[ev.pointerId]; if (id === 'stick') { ev.pre
 function onUp(ev) { const id = ptr[ev.pointerId]; if (!id) return; delete ptr[ev.pointerId]; if (id === 'stick') { touch.steer = 0; touch.thr = 0; setStick(homeX, homeY, false); setKnob(0, 0); } else if (id === 'tap') touch.accel = false; else press(id, false); }
 container.addEventListener('pointerdown', onDown); container.addEventListener('pointermove', onMove); container.addEventListener('pointerup', onUp); container.addEventListener('pointercancel', onUp);
 container.addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { audio(); if (e.repeat) return; keys[e.code] = true; if (e.code === 'Space') inp.item = true; if (e.code === 'KeyV' || e.code === 'KeyN' || e.code === 'KeyB') inp.turbo = true; if (e.code === 'Escape' || e.code === 'KeyP') inp.menu = true; if (e.code === 'KeyR') inp.rst = true; if (e.code === 'KeyT') { tele = !tele; store.set('tele', tele); } if (e.code === 'Backspace') inp.back = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
+addEventListener('keydown', e => { audio(); if (e.repeat) return; keys[e.code] = true; if (e.code === 'Space') inp.item = true; if (e.code === 'KeyV' || e.code === 'KeyN' || e.code === 'KeyB') inp.turbo = true; if (e.code === 'Escape' || e.code === 'KeyP') inp.menu = true; if (e.code === 'KeyR') inp.rst = true; if (e.code === 'KeyE' && (!S || S.mode !== 'race')) nextDriver(); if (e.code === 'KeyT') { tele = !tele; store.set('tele', tele); } if (e.code === 'Backspace') inp.back = true; if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 120));
 function readInput() {
@@ -391,12 +408,15 @@ const ITEMS = { banana: '🍌', bolt: '🥥', shell: '🐢', mush: '🍄', shiel
 let tele = store.get('tele', false);
 const DL = [0, .7, 1.4, 2.2], DBOOST = [0, .6, 1.0, 1.5], DCOL = ['#fff', '#4da3ff', '#ff9a1f', '#ff4dd2'];
 let S = null;   // sesión: { mode:'select'|'race'|'results', ... }
-const sel = { track: store.get('track', 0), laps: store.get('laps', 3), edge: 0, cup: !!store.get('cupMode', false), color: clamp(store.get('color', 0) | 0, 0, 7) };
+const sel = { drv: 0, track: store.get('track', 0), laps: store.get('laps', 3), edge: 0, cup: !!store.get('cupMode', false), color: clamp(store.get('color', 0) | 0, 0, 7) };
 let CUP = null; const CUPPTS = [10, 8, 6, 5, 4, 3, 2, 1], CUPPRIZE = [150, 90, 50];   // Copa: 4 carreras (una por pista)
+sel.drv = Math.max(0, driverList().findIndex(d => d.sheet === store.get('drv', 'limita')));
+function nextDriver() { const n = driverList().length; if (n < 2) return; sel.drv = (sel.drv + 1) % n; store.set('drv', driverList()[sel.drv].sheet); SFX.ok(); }
 function newRace() {
   if (CUP) sel.track = CUP.round;
   const def = TRACKS[sel.track]; TR = buildTrack(def);
-  const karts = RACERS.map((r, i) => {
+  const ROSTER = rosterBuild(driverList()[sel.drv] || RACERS[0]);
+  const karts = ROSTER.map((r, i) => {
     const slot = [4, 0, 1, 2, 3, 5, 6, 7][i];                  // parrilla de 8: el jugador sale quinto
     const idx = (TR.N - 3 - slot * 3 + TR.N * 4) % TR.N, lat = (slot % 2 ? 1 : -1) * def.w * .22;
     const a = TR.ang[idx], p = TR.P[idx];
@@ -614,7 +634,7 @@ function finishRace() {
   const coins = store.get('coins', 0) + prize; store.set('coins', coins);
   { /* efecto en Limagochi: felicidad según el puesto (tope diario) y algo de cansancio; el juego principal lo aplica al volver */
     const day = new Date().toLocaleDateString('sv'), dd = store.get('daily', { day, h: 0 }), d = dd.day === day ? dd : { day, h: 0 };
-    const h = Math.min([6, 3, 3][pos - 1] || 1, Math.max(0, 18 - d.h)), pd = store.get('pending', { h: 0, e: 0, n: 0 });
+    const h = Math.min([8, 5, 4][pos - 1] || 2, Math.max(0, 30 - d.h)), pd = store.get('pending', { h: 0, e: 0, n: 0 });
     d.h += h; store.set('daily', d); store.set('pending', { h: pd.h + h, e: pd.e + 3, n: pd.n + 1 }); S.happyGain = h;
   }
   const best = store.get('best', {}); let rec = false; if (S.me.fin && (!best[S.def.id + S.laps] || S.me.finT < best[S.def.id + S.laps])) { best[S.def.id + S.laps] = S.me.finT; store.set('best', best); rec = true; }
@@ -662,7 +682,8 @@ function drawDeco(o, x, y, u) {
     S.karts.slice().sort((a, b) => a.rank - b.rank).slice(0, 4).forEach((k, i) => { const yy = y - h - 14 * u + 12 * u + i * 5.6 * u; R(X + 3 * u, yy - 3.6 * u, 4 * u, 4 * u, k.r.body); T((i + 1) + ' ' + k.r.name, X + 9 * u, yy, k === S.me ? '#ffd23f' : '#fff', fs, 'left', 'transparent'); R(X + w - 6 * u - clamp(k.tot / (TR.N * S.laps), 0, 1) * 18 * u, yy - 2 * u, clamp(k.tot / (TR.N * S.laps), 0, 1) * 18 * u, 1.6 * u, k.r.body); }); }
 }
 /* gradas longitudinales: cada tramo es un cuadrilátero en perspectiva con limas animando */
-const SPEC = RACERS.map(r => r.sheet);
+const SPEC = RACERS.map((r, i) => (PILOTS.length && i % 2 ? PILOTS[(i * 5 + 1) % PILOTS.length] : r).sheet);   // las gradas animan también con las formas descubiertas
+PILOTS.forEach(p => loadSheet(p.sheet));
 function grandEntry(g, cm) {
   const P = TR.P, N = TR.N, k2 = (g.k + 2) % N, a0 = TR.ang[g.k], a1 = TR.ang[k2];
   const q = (k, a, d) => proj(P[k][0] - Math.sin(a) * d * g.sd, P[k][1] + Math.cos(a) * d * g.sd, cm);
@@ -766,6 +787,7 @@ function drawSelect() {
   });
   R(6, 138, 228, 12, '#0009'); T('○ KART', 48, 147, '#fff', 7, 'left'); RACERS.forEach((r, i) => { const x = 84 + i * 17; R(x - (i === sel.color ? 2 : 0), 140 - (i === sel.color ? 1 : 0), 14 + (i === sel.color ? 4 : 0), 8 + (i === sel.color ? 2 : 0), i === sel.color ? '#fff' : '#0000'); R(x, 141, 14, 8, r.body); });
   if (KIMG.complete && KIMG.naturalWidth) ctx.drawImage(KIMG, ((Math.floor(selT * 4) % 16)) * 96, sel.color * 96, 96, 96, -4, 114, 52, 52);
+  if (driverList().length > 1) { const d = driverList()[sel.drv] || RACERS[0]; loadSheet(d.sheet); const im = SHEETS[d.sheet]; R(62, 0, 116, 9, '#000b'); T('◀ PILOTO: ' + d.name.slice(0, 9) + ' ▶', 128, 7, '#fff', 5, 'center'); if (im && im.naturalWidth) ctx.drawImage(im, (Math.floor(selT * 8) % 8) * 64, 0, 64, 64, 178, -6, 18, 18); }
   R(26, 152, 62, 14, '#0009'); T('◀', 18, 162, '#fff', 10, 'center'); T('VUELTAS: ' + sel.laps, 57, 162, '#fff', 8, 'center'); T('▶', 96, 162, '#fff', 10, 'center');
   R(112, 152, 122, 14, sel.cup ? '#7a5a10' : '#0009'); T('▼ ' + (sel.cup ? 'COPA: 4 PISTAS' : 'CARRERA SUELTA'), 173, 162, '#fff', 7, 'center');
   R(6, 169, 228, 13, '#2a9d3f'); T('▶ CORRER', W / 2, 179, '#fff', 9, 'center');

@@ -735,6 +735,35 @@ test('recetario: se descubre experimentando, las partidas viejas las conocen tod
   noErrors(p);
 });
 
+test('Lima Kart: sube la felicidad y aparecen las formas de las clases descubiertas', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const a = LIMA.api, s = a.S(), out = [];
+    s.happy = 40; s.energy = 80; s.stage = 'adult'; s.form = 'flor'; s.sleeping = false;
+    localStorage.setItem('limakart.pending', JSON.stringify({ h: 8, e: 3, n: 1 }));
+    dispatchEvent(new Event('pageshow'));
+    if (!(a.S().happy >= 47)) out.push('la carrera no sube la felicidad: ' + a.S().happy);
+    if (localStorage.getItem('limakart.pending')) out.push('el efecto no se consume');
+    return out;
+  });
+  eq(r.join(' | '), '', 'felicidad de Lima Kart');
+  // la página de Lima Kart lee el álbum del juego y mete las formas descubiertas como pilotos y rivales
+  const k = await p.context().newPage(); const errs = []; k.on('pageerror', e => errs.push(e.message));
+  await k.goto(URL.replace('index.html', 'kart/index.html'));
+  await k.evaluate(() => localStorage.setItem('limagochi.v1', JSON.stringify({ meta: { album: { r_grava: 1, f_llama: 1, l_lobo: 1 } } })));
+  await k.reload(); await k.waitForTimeout(800);
+  const q = await k.evaluate(() => {
+    const K = window.KART; K.sel.drv = 0; K.newRace(); const names = K.S.karts.map(x => x.r.name);
+    K.sel.drv = 1; K.newRace(); const mine = K.S.karts[0].r.name;
+    return { names, mine, n: K.S.karts.length };
+  });
+  eq(q.n, 8, 'parrilla de 8');
+  ok(['GRAVA', 'LLAMA', 'LOBO'].filter(n => q.names.includes(n)).length === 3, 'faltan rivales de Roca/Fuego/Luna: ' + q.names.join(','));
+  eq(q.mine, 'GRAVA', 'el jugador corre con la forma elegida');
+  eq(errs.join(' | '), '', 'errores en Lima Kart');
+  await k.close();
+});
+
 test('cocina: el horno se compra aparte y el laboratorio avisa dentro del panel', async () => {
   const p = await fresh();
   const r = await p.evaluate(() => {
