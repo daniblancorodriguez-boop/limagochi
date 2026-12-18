@@ -749,7 +749,7 @@ test('cocina: el horno se compra aparte y el laboratorio avisa dentro del panel'
     if (s.kitchen.cook) out.push('cocina sin horno');
     if (!s.kitchen.known.includes('r_bizc')) out.push('no descubre la receta');
     click('Vaciar'); click('Huevos'); click('Cocinar la mezcla');
-    if (!/no sale bien|buen camino/.test(panel())) out.push('mezcla mala sin aviso en el panel');
+    if (!/no sale bien|falta algún|sobra algún|cantidades no/.test(panel())) out.push('mezcla mala sin aviso en el panel');
     s.owned.push('oven'); a.closePanel(); K.openStove(); click('Experimentar'); click('Harina'); click('Harina'); click('Huevos'); click('Huevos'); click('Cocinar la mezcla');
     if (!s.kitchen.cook) out.push('con horno no cocina');
     return out;

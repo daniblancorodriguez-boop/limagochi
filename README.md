@@ -345,6 +345,11 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.94.3 · Cocina pegada a la nevera
+
+- Fogón y horno se colocan junto a la nevera y el mueble de cajones empieza justo después (2 cajones enteros, ninguno cortado). Sin cocina comprada, el mueble sigue completo.
+- El laboratorio da pistas más claras: «cantidades incorrectas», «falta un ingrediente» o «sobra un ingrediente».
+
 ## v3.94.2 · Cocina integrada en el mueble
 
 - Fogón y horno se dibujan al fondo, a ras de la encimera y empotrados en el mueble de cocina (ya no sobresalen). El horno se ilumina al cocinar en él.

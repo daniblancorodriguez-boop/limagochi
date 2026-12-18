@@ -80,11 +80,11 @@ def coffee(w,h,st):
             sx=cx-3+k*3+((st+k)%2); sy=2-((st+k)%3)*2
             c.pts([(sx,max(0,h-14-sy-k*2)),(sx,max(0,h-15-sy-k*2))],'#e8ecf4')
     return c
-def counter(w,h):
+def counter(w,h,n=3):
     c=C(w,h)
     m,i=c.rr(0,0,w-1,5,1); c.paint(m,i,['#5a6674','#8f9ca8','#cfd8e0','#f0f4f8'],'#3a4452')
     m,i=c.rr(1,6,w-2,h-1,1); c.paint(m,i,['#6a3e14','#a8713a','#c98f4a','#e0a860'],'#4a2808')
-    n=3; cw=(w-4)//n
+    cw=(w-4)//n
     for k in range(n):
         x0=3+k*cw; m,i=c.rr(x0,9,x0+cw-3,h-3,1); c.paint(m,i,['#7a4a1c','#b07a3a','#d8a45a'],'#4a2808')
         c.pts([(x0+cw//2-1,12),(x0+cw//2,12),(x0+cw//2+1,12),(x0+cw//2-1,13),(x0+cw//2+1,13)],'#fff1c0')

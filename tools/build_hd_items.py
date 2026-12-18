@@ -31,6 +31,7 @@ for k, fns in I.ITEMS.items():
     rows.append([fit(f().img(), tw, th) for f in fns]); meta[k] = {'w': tw, 'h': th, 'v': []}
 PROPS = {                                   # objetos que se dibujan a su tamaño exacto (px de dibujo; 3 por unidad lógica)
     'k_counter': [PR.counter(105, 24)],
+    'k_counter2': [PR.counter(66, 24, 2)],
     'k_fridge1': [PR.fridge(30, 45, False, False), PR.fridge(30, 45, False, True)],
     'k_fridge2': [PR.fridge(36, 63, True, False), PR.fridge(36, 63, True, True)],
     'k_stove':   [PR.stove(39, 41, -1, False, 5)] + [PR.stove(39, 41, f, False, 5) for f in range(4)],

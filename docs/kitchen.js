@@ -272,8 +272,11 @@ function tryMix() {
   const a = A(), k = K(), keys = Object.keys(pick);
   const r = RECIPES.find(x => { const nk = Object.keys(x.need); return nk.length === keys.length && nk.every(i => pick[i] === x.need[i]); });
   if (!r) {
-    const warm = RECIPES.some(x => !known(x) && keys.every(i => x.need[i]) && keys.length >= 1 && (keys.length > 1 || Object.keys(x.need).length > 1)) ;
-    labMsg = warm ? '🔥 ¡Huele bien! Vas por buen camino… prueba otras cantidades u otro ingrediente' : '😕 Esa mezcla no sale bien. No se pierde nada';
+    const cand = RECIPES.filter(x => keys.some(i => x.need[i]));                       // recetas que comparten algún ingrediente con la mezcla
+    const same = cand.some(x => Object.keys(x.need).length === keys.length && keys.every(i => x.need[i]));    // mismos ingredientes, otras cantidades
+    const part = cand.some(x => keys.every(i => x.need[i]) && Object.keys(x.need).length > keys.length);     // la mezcla es parte de una receta
+    const over = cand.some(x => Object.keys(x.need).every(i => pick[i]) && keys.length > Object.keys(x.need).length);   // sobra algo
+    labMsg = same ? '🔥 ¡Ingredientes correctos, pero las cantidades no! Prueba con más o menos unidades de alguno.' : part ? '🔥 ¡Huele bien! Pero falta algún ingrediente…' : over ? '🔥 ¡Casi! Pero sobra algún ingrediente.' : '😕 Esa mezcla no sale bien. No se pierde nada';
     a.setMsg(labMsg, 4500); a.sound.play('sad');
     openLab(); return;
   }
@@ -353,13 +356,14 @@ function drawBack() {
 const FX = { fridge: 0, coffee: 0 };                                       // animaciones HD: puerta de la nevera y café saliendo
 function drawItemsHD(now) {
   const a = A(), k = K(), cooking = !!k.cook;
-  if (!a.drawProp('k_counter', 0, 13, 16)) return false;
+  const any = owns('stove') || owns('oven');
+  if (!(any ? a.drawProp('k_counter2', 0, 26, 16) : a.drawProp('k_counter', 0, 13, 16))) return false;                // con cocina empotrada, el mueble empieza después de ella (sin cajones cortados)
   if (owns('fridge2')) a.drawProp('k_fridge2', now - FX.fridge < 650 ? 1 : 0, 1, 3);
   else a.drawProp('k_fridge1', now - FX.fridge < 650 ? 1 : 0, 2, 9);
   const st = owns('stove'), ov = owns('oven'), ct = cooking ? toolOf(recipe(k.cook.r)) : '', fr = Math.floor(now / 150) % 4;
-  if (st && ov) { a.drawProp('k_hood', 0, 16, 4.5); a.drawProp('k_range', ct === 'stove' ? 1 + fr : ct === 'oven' ? 5 + fr % 2 : 0, 16, 10.33); }
-  else if (st) a.drawProp('k_stove', ct ? 1 + fr : 0, 16, 10.33);
-  else if (ov) a.drawProp('k_oven', ct ? 1 + fr % 2 : 0, 16, 10.33);
+  if (st && ov) { a.drawProp('k_hood', 0, 13, 4.5); a.drawProp('k_range', ct === 'stove' ? 1 + fr : ct === 'oven' ? 5 + fr % 2 : 0, 13, 10.33); }
+  else if (st) a.drawProp('k_stove', ct ? 1 + fr : 0, 13, 10.33);
+  else if (ov) a.drawProp('k_oven', ct ? 1 + fr % 2 : 0, 13, 10.33);
   else { put(34, 28, 22, 4, '#bfc6cf'); put(36, 26, 18, 2, '#aab4be'); }
   if (owns('coffee')) {
     const p = (now - FX.coffee) / 3200;
@@ -393,7 +397,7 @@ function drawItems(now) {
     put(80, 17, 2, 2, S().talent && K().cof.buff > 0 ? '#ff5a4a' : '#7bd88f');
   }
 }
-const HITS = [['k_fridge', 1, 3, 13, 24, null], ['k_stove', 15, 9, 30, 25, ['stove', 'oven']], ['k_coffee', 35, 6, 44, 17, 'coffee']];
+const HITS = [['k_fridge', 1, 3, 13, 24, null], ['k_stove', 13, 9, 27, 25, ['stove', 'oven']], ['k_coffee', 35, 6, 44, 17, 'coffee']];
 function hit(x, y) {
   const s = S();
   for (const [id, x0, y0, x1, y1, need] of HITS) if (x >= x0 && x < x1 && y >= y0 && y < y1 && (!need || need.some(n => s.owned.includes(n)))) return id;
