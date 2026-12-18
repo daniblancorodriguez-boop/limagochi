@@ -98,8 +98,8 @@ function mark(s) { snap = { born: s.born }; KEYS.forEach(k => { snap[k] = s[k]; 
 L.fuego = { RATE, IDS, TEEN, ADULT, MATRIX, TALENT, HINT, isFire, blank, fix, visit, intense, games, hugs, childForm, teenForm, adultForm, onTeen, rates, damp, mark, poopK: () => RATE.poop, sickK: () => RATE.sick };
 
 /* ---- repartidor: el juego habla con L.cx y este elige la clase del huevo ---- */
-const MODS = () => ({ rock: L.roca, fire: L.fuego, moon: L.luna });
-const PRE = { rock: 'r_', fire: 'f_', moon: 'l_' };
+const MODS = () => ({ rock: L.roca, fire: L.fuego, moon: L.luna, cosmos: L.cosmos });
+const PRE = { rock: 'r_', fire: 'f_', moon: 'l_', cosmos: 'c_' };
 const mod = s => (s && MODS()[s.cls]) || null;
 L.cx = {
   known: c => !!MODS()[c], has: s => !!mod(s), pre: s => PRE[s && s.cls] || '',
@@ -108,7 +108,8 @@ L.cx = {
   rates: (s, base, t) => { const m = mod(s); return m ? m.rates(s, base, t) : base; },
   poopK: s => { const m = mod(s); return m ? m.poopK(s) : 1; }, sickK: s => { const m = mod(s); return m ? m.sickK(s) : 1; },
   damp: s => { const m = mod(s); if (m) m.damp(s); }, mark: s => { const m = mod(s); if (m) m.mark(s); },
-  visit: (s, away) => { const m = mod(s); if (m) m.visit(s, away); }
+  visit: (s, away) => { const m = mod(s); if (m) m.visit(s, away); },
+  talentK: s => { const m = mod(s); return m && m.RATE && m.RATE.talent ? m.RATE.talent : 1; }
 };
 L.CLASSES.push({ id: 'fire', icon: '🔥', name: 'Fuego', desc: 'Intensa: las barras bajan ×1,5 pero se recuperan ×1,6. Pide más atención y premia jugar: minijuegos, victorias y Lima Kart deciden sus formas. 32 formas propias.' });
 })();

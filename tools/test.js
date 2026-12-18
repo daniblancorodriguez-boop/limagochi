@@ -212,6 +212,43 @@ test('clase Luna: ritmo nocturno, hábitos y 32 formas con todas sus expresiones
   noErrors(p);
 });
 
+test('clase Cosmos: ritmo curioso, talentos y 32 formas con todas sus expresiones', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const a = LIMA.api, R = LIMA.cosmos, out = {};
+    const drop = cls => { a.newEgg('keep', cls); const s = a.S(); s.stage = 'child'; s.form = 'child_good'; s.stageMin = 0; s.hunger = 100; s.happy = 100; s.energy = 100; s.sleeping = false; s.mistakes = 0; a.sim(180, new Date().setHours(10, 0, 0, 0)); return 100 - a.S().happy; };
+    const dn = drop('nature'), dc = drop('cosmos');
+    out.rate = dc > 0 && dc < dn * 0.8; out.rateV = [dn, dc];
+    a.newEgg('keep', 'cosmos'); let s = a.S();
+    out.cls = s.cls === 'cosmos' && s.rk && s.rk.hug0 === 0;
+    const teen = fn => { s = a.S(); s.stage = 'child'; s.form = 'c_nebulosa'; s.stageMin = a.CFG.stageMin.child + 5; s.rk = R.blank(); s.track = { play: 0, hug: 0, sleep: 0 }; s.study = { n: 0 }; s.talent = LIMA.studio.blank(); fn(s); a.sim(1, Date.now()); return s.form; };
+    out.teen = [teen(x => { x.study = { n: 16 }; }), teen(x => { x.talent.painting.lv = 35; }), teen(x => { x.track.play = 25; }), teen(() => {})].join();
+    const adult = (food, fn) => { s = a.S(); s.stage = 'teen'; s.form = 'c_polvareda'; s.stageMin = a.CFG.stageMin.teen + 5; s.rk = R.blank(); s.track = { play: 0, hug: 0, sleep: 0 }; s.mistakes = 5; s.mistakes0 = 0; s.discipline = 20; s.weight = 20; s.hunger = s.happy = s.energy = 90; s.poops = 0; s.sick = false; s.sleeping = false; s.talent = LIMA.studio.blank(); s.food = food; fn(s); LIMA.cx.mark(s); a.sim(1, Date.now()); return s.form; };
+    const V = { veg: 9, meat: 1, candy: 1 }, M = { veg: 1, meat: 9, candy: 1 }, C = { veg: 1, meat: 1, candy: 9 }, E = { veg: 4, meat: 4, candy: 4 };
+    const T = n => x => { if (n > 0) x.talent.painting.lv = 35; if (n > 1) x.talent.writing.lv = 35; };
+    out.adults = [adult(E, T(2)), adult(E, T(1)), adult(E, T(0)), adult(V, T(2)), adult(V, T(0)), adult(M, T(1)), adult(M, T(0)), adult(C, T(2)), adult(C, T(1)), adult(C, T(0))].join();
+    out.special = [adult(E, x => { x.mistakes = 0; x.discipline = 95; x.talent.painting.lv = 45; x.talent.writing.lv = 45; }), adult(V, x => { x.track.hug = 30; }), adult(V, x => { x.weight = 70; }), adult(C, x => { x.weight = 70; }), adult(V, x => { x.talent.painting.lv = 70; }), adult(V, x => { x.talent.painting.lv = x.talent.writing.lv = x.talent.music.lv = 70; })].join();
+    const ids = ['c_egg'].concat(R.IDS), FR = ['idle', 'happy', 'sad', 'sleep', 'eat', 'angry', 'sick', 'shock', 'bored', 'hungry'];
+    out.n = R.IDS.length; out.bad = [];
+    ids.forEach(id => { const set = LIMA.SPR[id]; if (!set) { out.bad.push(id); return; } (id === 'c_egg' ? ['idle', 'crack'] : FR).forEach(f => { const rows = set[f]; if (!rows || rows.length !== 24 || !rows.every(q => q.length === 24 && [...q].every(c => c === '.' || LIMA.PAL[c]))) out.bad.push(id + ':' + f); }); if (!LIMA.META[id]) out.bad.push(id + ':meta'); const h = LIMA.HD[id]; if (!h || Object.keys(h.faces).length < (id === 'c_egg' ? 2 : 20)) out.bad.push(id + ':hd'); });
+    // los talentos suben más rápido que en Naturaleza
+    a.newEgg('keep', 'nature'); LIMA.studio.xp('cooking', 5, true); const n1 = a.S().talent.extra.cooking.lv;
+    a.newEgg('keep', 'cosmos'); LIMA.studio.xp('cooking', 5, true); const c1 = a.S().talent.extra.cooking.lv; out.xp = c1 > n1 * 1.3; out.xpV = [n1, c1];
+    out.json = JSON.parse(JSON.stringify(a.S())).cls;
+    return out;
+  });
+  ok(r.rate, 'Cosmos: felicidad baja más despacio ' + JSON.stringify(r.rateV));
+  ok(r.cls, 'Cosmos: clase y métricas');
+  ok(r.xp, 'Cosmos: aprende talentos más rápido ' + JSON.stringify(r.xpV));
+  eq(r.teen, 'c_astronauta,c_satelite,c_cometin,c_polvareda', 'adolescentes Cosmos');
+  eq(r.adults, 'c_terra,c_orbita,c_vacio,c_eden,c_liquen,c_crater,c_bolido,c_saturno,c_rosada,c_confeti', 'matriz dieta × talentos');
+  eq(r.special, 'c_galaxia,c_alienigena,c_agujero,c_gigante,c_aurora,c_universo', 'formas especiales');
+  eq(r.n, 31, 'formas Cosmos sin el huevo');
+  eq(r.bad.join(','), '', 'dibujos/expresiones/HD de Cosmos');
+  eq(r.json, 'cosmos', 'la clase se guarda');
+  noErrors(p);
+});
+
 test('archivos: todo lo que usa la página está en la lista sin conexión', async () => {
   const html = fs.readFileSync(path.join(DOCS, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(DOCS, 'sw.js'), 'utf8');
   const listed = [...sw.matchAll(/'([^']+\.(?:js|css|png|json|html))'/g)].map(m => m[1]);
@@ -1265,7 +1302,7 @@ test('caras nuevas y derrota: todas las formas tienen 5 caras extra y perder sin
   const p = await fresh();
   const r = await p.evaluate(() => {
     const a = LIMA.api, s = a.S(), out = {};
-    out.bad = Object.keys(LIMA.SPR).filter(i => i !== 'egg' && i !== 'r_egg' && i !== 'f_egg' && i !== 'l_egg').filter(i => LIMA.FACES_X.some(f => !LIMA.SPR[i][f] || LIMA.SPR[i][f].length !== 24 || LIMA.SPR[i][f].join('') === LIMA.SPR[i].idle.join(''))).join(',');
+    out.bad = Object.keys(LIMA.SPR).filter(i => i !== 'egg' && i !== 'r_egg' && i !== 'f_egg' && i !== 'l_egg' && i !== 'c_egg').filter(i => LIMA.FACES_X.some(f => !LIMA.SPR[i][f] || LIMA.SPR[i][f].length !== 24 || LIMA.SPR[i][f].join('') === LIMA.SPR[i].idle.join(''))).join(',');
     s.stage = 'adult'; s.meta.first.on = false; s.happy = 60;
     a.reward({ happy: 10, game: 'dodge', win: false, score: 0 }, 'x'); out.lose = s.happy;
     s.happy = 60; a.reward({ happy: 10, game: 'dodge', win: false, score: 2 }, 'x'); out.weak = s.happy;

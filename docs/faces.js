@@ -53,7 +53,7 @@ function build(rows, kind) {
 }
 
 Object.keys(L.SPR).forEach(id => {
-  if (id === 'egg' || id === 'r_egg' || id === 'f_egg' || id === 'l_egg' || !L.SPR[id].idle) return;
+  if (id === 'egg' || id === 'r_egg' || id === 'f_egg' || id === 'l_egg' || id === 'c_egg' || !L.SPR[id].idle) return;
   L.FACES_X.forEach(k => { try { L.SPR[id][k] = build(L.SPR[id].idle, k); } catch (e) { /* queda la cara normal */ } });
 });
 })();

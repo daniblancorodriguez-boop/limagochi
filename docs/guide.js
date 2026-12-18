@@ -171,6 +171,11 @@ const TOPICS = [
     LI('Evoluciona por hábitos: visitas de noche (21–7 h) y de día (8–20 h), horas de sueño y mimos.'),
     LI('Niño: Creciente (0–1 errores) o Menguante. Adolescente (día 3): Soñadora (25 h de sueño), Eclipse (visitas de noche y de día el mismo día en 2 de 3 días), Noctámbula (visitas de noche 2 de 3 días) o Penumbra.'),
     LI('Adulto (día 6, cuentan los días 4–6): Eclipse Total (3 talentos ≥65), forma de talento (≥60), Luna Llena (secreta: visita nocturna los 3 días, 15 h de sueño, ≤1 error, disciplina ≥80), Nana (25 mimos), Nube/Algodón (≥60 g) o, si no, dieta × noches con visita (3 / 2 / 0–1): 12 formas.'),
+    H('✨ Cosmos (curiosa)'),
+    LI('La felicidad baja ×0,6 y aprende talentos ×1,4 más rápido, pero se despista (disciplina ×1,4), gasta más energía (×1,2) y come algo más (×1,1).'),
+    LI('Evoluciona por talentos: lecciones de voz, juego y niveles de pintura, escritura, música, cocina, deporte, jardinería y pesca.'),
+    LI('Niño: Nebulosa (0–1 errores) o Asteroide. Adolescente (día 3): Astronauta (15 lecciones), Satélite (talentos sumando 30), Cometín (mucho juego) o Polvareda.'),
+    LI('Adulto: Lima Universo (3 talentos ≥65), forma de talento (≥60), Galaxia (secreta: ≤1 error, disciplina ≥80 y 2 talentos ≥40), Alienígena (25 mimos), Agujero Negro o Gigante Roja (≥60 g) o, si no, dieta × talentos de nivel 30 (2 / 1 / 0): 12 formas.'),
     P('Cada clase tiene su propio álbum en 📖 Álbum.')
   ] },
   { icon: '🎓', title: 'Hablarle y enseñar', body: () => [

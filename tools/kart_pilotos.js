@@ -1,6 +1,6 @@
 // Genera docs/kart/pilotos.js: formas de las clases (Roca, Fuego, Luna) que pueden salir en Lima Kart. Uso: node tools/kart_pilotos.js
 const fs = require('fs'), vm = require('vm');
-const CL = [['rock', 'roca', 'ROCA', '#b08d6a'], ['fire', 'fuego', 'FUEGO', '#ff7a2e'], ['moon', 'luna', 'LUNA', '#b69cff']];
+const CL = [['rock', 'roca', 'ROCA', '#b08d6a'], ['fire', 'fuego', 'FUEGO', '#ff7a2e'], ['moon', 'luna', 'LUNA', '#b69cff'], ['cosmos', 'cosmos', 'COSMOS', '#ff5ad8']];
 const out = [];
 for (const [cls, f, N, body] of CL) {
   const ctx = { window: {} }; ctx.window.LIMA = {}; ctx.LIMA = ctx.window.LIMA; vm.createContext(ctx);

@@ -345,6 +345,14 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.96.0 · Nueva clase: Cosmos ✨
+
+- **Cosmos (curiosa)**: la felicidad baja ×0,6, aprende talentos ×1,4 más rápido (pintura, escritura, música, cocina, deporte, jardinería y pesca), pero se despista (disciplina ×1,4), gasta más energía (×1,2) y come algo más (×1,1).
+- **32 formas propias con HD**: Polvito, Nebulosa/Asteroide, 4 adolescentes (Astronauta, Satélite, Cometín, Polvareda) y 24 adultos (matriz dieta × talentos de 12, 7 de talento, Universo, Galaxia secreta, Alienígena, Agujero Negro y Gigante Roja).
+- Evoluciona por **talentos**, lecciones de voz y juego. Álbum propio, logros (Primer cosmos, Cielo completo) y guía.
+- Sus formas también salen como pilotos en Lima Kart al descubrirlas.
+- Generadores: `tools/cosmos/gen.py`, `build.py` y `cosmos_hd.py`.
+
 ## v3.95.0 · Formas de las clases en Lima Kart
 
 - **Pilotos nuevos**: cada forma de Roca, Fuego o Luna que descubres en el álbum aparece en Lima Kart. Puedes correr con ella (cabecera de la pantalla de inicio: toca ◀ PILOTO ▶ o pulsa E) y salen como rivales (1–2 por clase, nunca toda la parrilla) y animando en las gradas.

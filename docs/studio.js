@@ -62,9 +62,10 @@ const nActive = () => Math.min(4, KEYS.filter(k => owns(k) && lvOf(k) >= 10).len
 const extraLv = k => T().extra[k].lv;
 let flashT = 0;
 /** Gana experiencia en una habilidad «extra» (base = puntos a nivel 0; rinde menos cerca del límite) y enseña la barra un momento. */
+const tk = () => (L.cx && L.cx.talentK ? L.cx.talentK(A().S()) : 1);       // clase Cosmos: aprende talentos más rápido
 function xp(k, base, quiet) {
   const x = T().extra[k], a = A(); if (!x) return 0;
-  x.lv = Math.min(99, x.lv + base * Math.pow(1 - x.lv / 100, 1.6)); x.mx = Math.max(x.mx, x.lv); x.idle = 0;
+  x.lv = Math.min(99, x.lv + base * tk() * Math.pow(1 - x.lv / 100, 1.6)); x.mx = Math.max(x.mx, x.lv); x.idle = 0;
   if (!quiet && !a.isQuiet() && !working()) {
     a.skillBar({ icon: EXTRA[k].icon, label: `${EXTRA[k].name} ${Math.floor(x.lv)}`, pct: x.lv, sub: '' });
     clearTimeout(flashT); flashT = setTimeout(() => { if (!working()) a.skillBar(null); else showBar(); }, 3500);
@@ -276,7 +277,7 @@ function tick(dt, quiet) {
   const reason = s.sleeping ? 'dormir' : s.pause ? 'pausa' : s.sick ? 'enfermo' : s.call ? 'llamada' : s.mess ? 'trav' : s.hunger < 15 ? 'hambre' : s.happy < 12 ? 'triste' : s.energy < 12 ? 'cansado' : null;
   if (reason) { save(reason, quiet); return; }
   const x = t[P.k];
-  x.lv = Math.min(99, x.lv + gain(x.lv) * dt * (s.happy < 40 ? 0.7 : 1)); x.mx = Math.max(x.mx, x.lv);
+  x.lv = Math.min(99, x.lv + gain(x.lv) * dt * tk() * (s.happy < 40 ? 0.7 : 1)); x.mx = Math.max(x.mx, x.lv);
   s.happy = clamp(s.happy - 0.10 * dt, 0, 100); s.energy = clamp(s.energy - 0.06 * dt, 0, 100); s.discipline = clamp(s.discipline + 0.03 * dt, 0, 100);
   P.min += dt;
   if (P.min >= P.total) { finish('done', quiet); return; }
@@ -451,7 +452,7 @@ function showBar() {
 /** Experiencia en un talento (pintura, escritura, música) sin sesión de práctica: la usa el colegio y el trabajo. Solo si tiene el objeto. */
 function xpTalent(k, base) {
   const x = T()[k]; if (!x || !owns(k)) return 0;
-  x.lv = Math.min(99, x.lv + base * Math.pow(1 - x.lv / 100, 1.6)); x.mx = Math.max(x.mx, x.lv); x.idle = 0;
+  x.lv = Math.min(99, x.lv + base * tk() * Math.pow(1 - x.lv / 100, 1.6)); x.mx = Math.max(x.mx, x.lv); x.idle = 0;
   return x.lv;
 }
 L.studio = { skillFile, save, session, xp, xpTalent, extraLv, EXTRA, showBar, ITEMS, TAL, KEYS, fix, blank, tick, stress, stop, working, petPos, drawBack, drawItems, drawFx, hit, open, openStatus, market, play, lvOf, nActive, maxMin, priceOf };
