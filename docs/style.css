@@ -524,3 +524,16 @@ body.pe .icons button.sel{outline-color:#ff9a2e}
 body.pe .msg,body.pe .chip,body.pe .hint,body.pe .skillbar,body.pe .roompick,body.pe .rp,body.pe .bus{color:#1d2a12;border-color:#1d2a12}
 body.pe .skillbar .sk-f{background:#1d2a12}
 body.pe .skillbar .sk-t{border-color:#1d2a12}
+
+/* carrusel de comida */
+.fc-row { display: flex; align-items: center; gap: 4px; }
+.fc-stage { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 98px; background: var(--lcd-2); border: 2px solid var(--ink); border-radius: 10px; touch-action: pan-y; user-select: none; }
+.fc-img { width: 90px; height: 90px; image-rendering: pixelated; object-fit: contain; pointer-events: none; }
+.fc-emo { font-size: 58px; line-height: 1; }
+.fc-arrow { width: 38px; min-height: 56px; border: 2px solid var(--ink); border-radius: 8px; background: var(--lcd-2); color: var(--ink); font-size: 16px; font-weight: 900; cursor: pointer; }
+.fc-arrow:active { transform: scale(.94); }
+.fc-name { text-align: center; font-weight: 800; font-size: 13px; }
+.fc-sub, .fc-count { text-align: center; font-size: 11px; opacity: .75; }
+.fc-stats { text-align: center; font-size: 11px; font-weight: 700; }
+.fc-pop .fc-img, .fc-pop .fc-emo { animation: fcpop .18s ease-out; }
+@keyframes fcpop { from { transform: scale(.82); opacity: .4; } to { transform: scale(1); opacity: 1; } }

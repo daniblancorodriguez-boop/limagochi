@@ -192,7 +192,7 @@ function finishCook(quiet) {
 /** Convierte un plato cocinado en un «alimento» que game.js sabe comer. */
 function plateFood(p, i) {
   const r = recipe(p.r), m = p.m, up = v => (v > 0 ? Math.round(v * m) : v);
-  return { id: 'plate', plate: i, icon: r.icon, name: `${r.name} ${'⭐'.repeat(p.st)}`, grp: 'dish', cat: r.cat, hunger: up(r.hunger), happy: up(r.happy), energy: r.energy, weight: r.weight, disc: r.disc, diet: r.diet, sweet: r.sweet || 0 };
+  return { id: 'plate', rid: r.id, plate: i, icon: r.icon, name: `${r.name} ${'⭐'.repeat(p.st)}`, grp: 'dish', cat: r.cat, hunger: up(r.hunger), happy: up(r.happy), energy: r.energy, weight: r.weight, disc: r.disc, diet: r.diet, sweet: r.sweet || 0 };
 }
 function eatPlate(i) { const k = K(); k.plates.splice(i, 1); }
 
@@ -294,11 +294,12 @@ function openBook() {
   a.openPanel(nodes, { full: true });
 }
 function openPlates() {
-  const a = A(), k = K(), nodes = [a.p('🍽️ Platos cocinados')];
-  if (!k.plates.length) nodes.push(a.p('Aún no hay platos. Cocina en el fogón o el horno.'));
-  k.plates.forEach((p, i) => { const f = plateFood(p, i); nodes.push(a.btn(`${f.name} ${ico(p.age / plateLife())}`, () => a.feed(f))); });
-  nodes.push(a.btn('Atrás', owns('stove') || owns('oven') ? openStove : a.closePanel, 'ghost'));
-  a.openPanel(nodes, { full: true });
+  const a = A(), k = K();
+  L.food.show({
+    title: '🍽️ Platos cocinados',
+    items: k.plates.map((p, i) => ({ f: plateFood(p, i), sub: ico(p.age / plateLife()) })),
+    back: owns('stove') || owns('oven') ? openStove : a.closePanel
+  });
 }
 /** Menú de la nevera básica: igual que el de siempre (Sanas · Rápida · Snacks), pero con pocos alimentos. */
 const CATS = { healthy: '🥗 Sanas', fast: '🍔 Comida rápida', snack: '🍬 Snacks' };
@@ -313,21 +314,21 @@ function basicMenu() {
   a.openPanel(nodes, { full: true });
 }
 function basicList(cat) {
-  const a = A(), k = K(), fo = id => FOODS().find(f => f.id === id), ev = L.world.event();
+  const k = K(), fo = id => FOODS().find(f => f.id === id), ev = L.world.event();
   const title = { healthy: 'Sanas · dan energía y disciplina', fast: 'Rápida · anima, pero ensucia y engorda', snack: 'Snacks · animan, pero engordan' }[cat];
-  const nodes = [a.p(title)];
-  if (cat === 'healthy') nodes.push(a.btn(`${fo('rice').icon} ${fo('rice').name} · siempre`, () => a.feed(fo('rice'))));
-  if (ev) L.world.EVENT_FOODS.filter(f => f.event === ev.id && f.cat === (cat === 'snack' ? 'snack' : 'meal') && cat !== 'fast').forEach(f => nodes.push(a.btn(`${ev.icon} ${f.name} (temporada)`, () => a.feed(f))));
-  Object.keys(BASIC).map(fo).filter(f => f.grp === cat).forEach(f =>
-    nodes.push(a.btn(`${f.icon} ${f.name} ×${k.basic[f.id] || 0}`, () => a.feed(Object.assign({}, f, { fromBasic: true })), '', !(k.basic[f.id] > 0))));
-  nodes.push(a.btn('Atrás', basicMenu, 'ghost'));
-  a.openPanel(nodes, { full: true });
+  const items = [];
+  if (cat === 'healthy') items.push({ f: fo('rice'), sub: 'siempre disponible' });
+  if (ev) L.world.EVENT_FOODS.filter(f => f.event === ev.id && f.cat === (cat === 'snack' ? 'snack' : 'meal') && cat !== 'fast').forEach(f => items.push({ f, icon: ev.icon, sub: 'de temporada' }));
+  Object.keys(BASIC).map(fo).filter(f => f.grp === cat && (k.basic[f.id] > 0)).forEach(f => items.push({ f: Object.assign({}, f, { fromBasic: true }), sub: `×${k.basic[f.id]}` }));
+  L.food.show({ title, items, back: basicMenu });
 }
 function basicBasket() {
-  const a = A(), s = S(), nodes = [a.p('🧺 Cesta · sin nevera mejorada se estropea en 1 día')];
-  FOODS().filter(f => (f.stock || f.gourmet) && (s.inv[f.id] || 0) > 0).forEach(f => nodes.push(a.btn(`${f.icon} ${f.name} ×${s.inv[f.id]} ${fresh(f.id)}`, () => a.feed(f))));
-  nodes.push(a.btn('Atrás', basicMenu, 'ghost'));
-  a.openPanel(nodes, { full: true });
+  const s = S();
+  L.food.show({
+    title: '🧺 Cesta · sin nevera mejorada se estropea en 1 día',
+    items: FOODS().filter(f => (f.stock || f.gourmet) && (s.inv[f.id] || 0) > 0).map(f => ({ f, sub: `×${s.inv[f.id]} ${fresh(f.id)}` })),
+    back: basicMenu
+  });
 }
 
 function open(id) {

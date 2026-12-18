@@ -345,6 +345,13 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.99.0 · Comida en carrusel (fase 1)
+
+- Al abrir la nevera, tras elegir la categoría (Sanas, Comida rápida, Snacks, Gourmet, Bebidas, Platos cocinados) se ve **una imagen grande por alimento** con ◀ ▶ (también deslizando el dedo o con las flechas del teclado), sus efectos y el botón 🍴 Comer.
+- 43 dibujos pixel art en `docs/food/` (19 comidas y las 24 recetas del recetario). Lo que aún no tiene dibujo (bebidas, platos de temporada) enseña su emoji grande.
+- Nuevo `docs/food.js` (`L.food.show`), usado por la nevera mejorada, la nevera básica, la cesta y los platos cocinados.
+- Preparado para la fase 2 (escena de comer): ya hay 28 secuencias de 4 etapas procesadas fuera del repositorio.
+
 ## v3.98.1 · Lima Macarra más difícil
 
 - De niño a adolescente: Lima Macarra ahora necesita 4 o más errores de cuidado (antes 3); con 0–3 sale Lima Joven (o la forma por rasgos).

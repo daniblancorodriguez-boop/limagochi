@@ -669,12 +669,14 @@ function feedList(cat) {
   const title = { healthy: 'Sanas · dan energía y disciplina', fast: 'Rápida · anima, pero ensucia y engorda', snack: 'Snacks · animan, pero engordan', gourmet: 'Gourmet', drink: 'Bebidas · energía y felicidad al instante' }[cat];
   const ev = L.world.event();
   const seasonal = ev && (cat === 'healthy' || cat === 'snack') ? L.world.EVENT_FOODS.filter(f => f.event === ev.id && f.cat === (cat === 'snack' ? 'snack' : 'meal')) : [];
-  openPanel([
-    p(title),
-    ...seasonal.map(f => btn(`${ev.icon} ${f.name} (temporada)`, () => feed(f))),
-    ...list.map(f => btn(`${f.icon} ${f.name}${f.gourmet || f.stock ? ' ×' + state.inv[f.id] + ' ' + L.kitchen.fresh(f.id) : ''}`, () => feed(f))),
-    btn('Atrás', openFridge, 'ghost')
-  ], { full: true });
+  L.food.show({
+    title,
+    items: [
+      ...seasonal.map(f => ({ f, icon: ev.icon, sub: 'de temporada' })),
+      ...list.map(f => ({ f, sub: f.gourmet || f.stock ? `×${state.inv[f.id]} ${L.kitchen.fresh(f.id)}` : '' }))
+    ],
+    back: openFridge
+  });
 }
 
 function feed(f) {

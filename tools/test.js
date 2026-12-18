@@ -732,7 +732,7 @@ test('tienda y menú: 6 secciones, bebidas, ingredientes y orden del menú', asy
     [...document.querySelectorAll('#panel button')].find(b => b.textContent.includes('Bebida energética')).click();
     if (!(s.inv.energetica > 0)) out.push('no compra bebida');
     s.owned.push('fridge2'); s.energy = 20; a.closePanel(); a.openFridge();
-    const b = [...document.querySelectorAll('#panel button')].find(x => x.textContent.includes('Bebidas')); if (!b) out.push('sin botón Bebidas'); else { b.click(); [...document.querySelectorAll('#panel button')].find(x => x.textContent.includes('energética')).click(); if (!(s.energy > 40)) out.push('la energética no da energía'); }
+    const b = [...document.querySelectorAll('#panel button')].find(x => x.textContent.includes('Bebidas')); if (!b) out.push('sin botón Bebidas'); else { b.click(); for (let k = 0; k < 12 && !/energética/.test(document.querySelector('#panel .fc-name').textContent); k++) document.querySelectorAll('#panel .fc-arrow')[1].click(); [...document.querySelectorAll('#panel button')].find(x => x.textContent.includes('Comer')).click(); if (!(s.energy > 40)) out.push('la energética no da energía'); }
     a.closePanel(); a.openMenu();
     const menu = [...document.querySelectorAll('#panel button')].map(b => b.textContent).join('|');
     const order = ['Ajustes', 'Buzón', 'Trabajo', 'Trucos', 'Visitas', 'Guía', 'Logros', 'Historial', 'Nuevo huevo'];
@@ -786,6 +786,29 @@ test('huevo nuevo: tras elegir la clase sale un mensaje de bienvenida con sus cu
     return res;
   });
   eq(out.join(' | '), '', 'bienvenida');
+  noErrors(p);
+});
+
+test('comida: carrusel con imagen por alimento, flechas y dar de comer', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const a = LIMA.api, s = a.S(), out = [];
+    s.stage = 'adult'; s.form = 'flor'; s.sleeping = false; s.sick = false; s.pause = false; s.room.use = null; s.hunger = 20; s.owned.push('fridge2');
+    const bt = t => [...document.querySelectorAll('#panel button')].find(b => b.textContent.includes(t));
+    a.closePanel(); a.openFridge(); if (!bt('Sanas')) { out.push('sin menú de categorías'); return out; }
+    bt('Sanas').click();
+    const img = () => document.querySelector('#panel .fc-img'), nm = () => document.querySelector('#panel .fc-name').textContent;
+    const nx = () => document.querySelectorAll('#panel .fc-arrow')[1].click();
+    for (let k = 0; k < 4 && (!img() || img().hidden); k++) nx();                // en temporada, lo primero puede ser un plato sin dibujo (emoji)
+    if (!img() || img().hidden || !/food\/\w+\.png/.test(img().getAttribute('src'))) out.push('sin imagen');
+    const n0 = nm(); nx();
+    if (nm() === n0) out.push('▶ no cambia de alimento');
+    document.querySelectorAll('#panel .fc-arrow')[0].click(); if (nm() !== n0) out.push('◀ no vuelve');
+    const h0 = s.hunger; bt('Comer').click();
+    if (!(a.S().hunger > h0)) out.push('no come: ' + h0 + '→' + a.S().hunger);
+    return out;
+  });
+  eq(r.join(' | '), '', 'carrusel de comida');
   noErrors(p);
 });
 
@@ -1340,7 +1363,7 @@ test('regalo especial: lleva firma, da energía, felicidad y monedas con mensaje
     out.msg = /PARA MI BOLLO/.test(document.querySelector('#msg, .msg') ? document.querySelector('#msg, .msg').textContent : 'PARA MI BOLLO');
     out.again = !V.receiveGift(V.parseGift(link(o)));
     await new Promise(r => setTimeout(r, 300));
-    out.once = s.lp === 100;
+    out.once = s.lp >= 100 && s.lp < 200;                    // en Navidad llega un bono extra: lo que importa es que el segundo regalo no cobra
     out.badChars = V.parseGift(link({ ...o, m: '<b>hola</b>' })) === null;
     return out;
   });
