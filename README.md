@@ -345,6 +345,11 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.97.1 · Piano y cuadros
+
+- El panel del piano/caballete/escritorio ya no se corta por arriba (con sesión guardada el botón «Continuar sesión» quedaba fuera de la pantalla): ahora ocupa toda la pantalla y se puede desplazar.
+- Los cuadros de la pared se dibujan siempre con estado de pintura limpio (opacidad y mezcla) y, si el lienzo fallara, con un dibujo sencillo en vez de dejar el marco vacío.
+
 ## v3.97.0 · Bienvenida al elegir clase
 
 - Al elegir la clase de un huevo nuevo sale un mensaje de bienvenida («¡Enhorabuena! Has adquirido una gran responsabilidad…») con cómo es esa clase (ritmo, qué la hace evolucionar) y los cuidados básicos de todos los Limagochi. Nuevo archivo `docs/welcome.js`.

@@ -305,7 +305,7 @@ function openTalent(k) {
   if (k === 'music') nodes.push(a.btn('🔊 Escuchar cómo toca', () => { if (a.sound.enabled() && L.skillsnd) { preview = Date.now() + 9000; L.skillsnd.play(pianoFile(lvOf('music')), 0.55); } else a.setMsg('🔇 Activa el sonido para escucharlo', 2500); a.setMsg(`🎵 Toca con nivel ${Math.floor(lvOf('music'))}`, 3000); }));
   if (k === 'writing') nodes.push(a.p(`Libro en curso: ${t.book.length}/${CHAPTERS} capítulos`));
   nodes.push(a.btn('🧾 Obras y mercado', market), a.btn('Cerrar', a.closePanel, 'ghost'));
-  a.openPanel(nodes);
+  a.openPanel(nodes, { full: true });
 }
 
 function market(back) {
@@ -361,8 +361,14 @@ function drawBack() {
 /** ¿Se dibujan los cuadros nuevos (48×36)? Solo con los gráficos HD: en los clásicos no hay resolución para tanto detalle. */
 const hdArt = () => !!(L.paintings && A().hdOn && A().hdOn());
 function art(seed, q, x, y, w, h, rows) {                                    // pinta el cuadro en coordenadas lógicas; rows (0-1): solo la parte de arriba
-  const cx = A().ctx, c = L.paintings.canvas(seed, q), sh = Math.max(1, Math.round(c.height * (rows == null ? 1 : rows)));
-  cx.imageSmoothingEnabled = false; cx.drawImage(c, 0, 0, c.width, sh, x, y, w, h * sh / c.height);
+  const cx = A().ctx, sd = Number.isFinite(+seed) ? +seed : 0, qq = Number.isFinite(+q) ? +q : 1;
+  try {
+    const c = L.paintings.canvas(sd, qq), sh = Math.max(1, Math.round(c.height * (rows == null ? 1 : rows)));
+    cx.save(); cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over'; cx.imageSmoothingEnabled = false;
+    cx.drawImage(c, 0, 0, c.width, sh, x, y, w, h * sh / c.height); cx.restore();
+  } catch (e) {                                                                // si el lienzo falla, nunca se queda el marco vacío: dibujo sencillo
+    cx.save(); cx.globalAlpha = 1; paintArt((px, py, ww, hh, col) => cx.fillRect && (cx.fillStyle = A().tint(col), cx.fillRect(x + px * w / 16, y + py * h / 12, ww * w / 16, hh * h / 12)), sd, qq); cx.restore();
+  }
 }
 /** Marco: madera, dorado (calidad alta) u ornamentado con joyas (obra maestra). */
 function frame(fx, q) {
