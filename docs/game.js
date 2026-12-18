@@ -2236,17 +2236,39 @@ function sellables() {
   return out;
 }
 function earn(n) { state.lp += n; L.progress.stat('lpEarned', n); L.progress.stat('soldLp', n); Sound.play('coin'); L.progress.check(); }
-function openSell(back) {
-  const s = state, list = sellables(), plates = s.kitchen.plates, nodes = [p('🪙 Vender · la cosecha da 2 unidades por semilla')];
-  const FO = id => FOODS.find(f => f.id === id) || { icon: '', name: id };
+const sellQ = {};   // cantidad elegida por producto (se recuerda al volver)
+/** Mercado: el mismo carrusel que la nevera. Al vender se queda en la misma posición. */
+function openSell(back, start = 0) {
+  const s = state, list = sellables(), plates = s.kitchen.plates;
+  const FO = id => FOODS.find(f => f.id === id) || { icon: '🧺', name: id };
+  const again = i => { Store.save(); render(); openSell(back, i); };
+  const items = [];
   list.forEach(x => {
-    nodes.push(btn(`${FO(x.id).icon} ${FO(x.id).name} ×${x.n} · vender 1 por ${x.price}🪙`, () => { s.inv[x.id]--; L.kitchen.sync(); earn(x.price); setMsg(`🪙 Vendido por ${x.price}`, 2200); Store.save(); render(); openSell(back); }));
-    if (x.n > 1) nodes.push(btn(`   vender los ${x.n} por ${x.price * x.n}🪙`, () => { s.inv[x.id] = 0; L.kitchen.sync(); earn(x.price * x.n); setMsg(`🪙 Vendido por ${x.price * x.n}`, 2200); Store.save(); render(); openSell(back); }, 'ghost'));
+    const fo = FO(x.id), idx = items.length;
+    items.push({
+      line: '', f: fo, icon: fo.icon, label: `${fo.name} ×${x.n}`, sub: `${x.price}🪙 c/u`,
+      actions: (it, repaint) => {
+        const q = sellQ[x.id] = Math.max(1, Math.min(x.n, sellQ[x.id] || 1));
+        const set = v => { sellQ[x.id] = Math.max(1, Math.min(x.n, v)); repaint(); };
+        const qty = document.createElement('div'); qty.className = 'fc-qty'; qty.textContent = q;
+        const sell = n => () => { s.inv[x.id] -= n; L.kitchen.sync(); earn(x.price * n); setMsg(`🪙 Vendido por ${x.price * n}`, 2200); again(idx); };
+        const r1 = row(btn('−', () => set(q - 1), 'sm', q <= 1), qty, btn('+', () => set(q + 1), 'sm', q >= x.n), btn('Atrás', typeof back === 'function' ? back : closePanel, 'ghost'));
+        r1.lastChild.style.flex = '1';
+        const r2 = row(btn(`Vender ${q} · ${x.price * q}🪙`, sell(q)), ...(x.n > 1 ? [btn(`Todos · ${x.price * x.n}🪙`, sell(x.n))] : []));
+        return [r1, r2];
+      }
+    });
   });
-  plates.forEach((pl, i) => { const r = L.kitchen.RECIPES.find(x => x.id === pl.r), pr = platePrice(pl); if (r) nodes.push(btn(`${r.icon} ${r.name} ${'⭐'.repeat(pl.st)} · vender por ${pr}🪙`, () => { L.kitchen.eatPlate(i); earn(pr); setMsg(`🪙 Vendido por ${pr}`, 2200); Store.save(); render(); openSell(back); })); });
-  if (!list.length && !plates.length) nodes.push(p('No hay nada que vender: cosecha en el huerto o cocina un plato.'));
-  nodes.push(btn('Atrás', typeof back === 'function' ? back : closePanel, 'ghost'));
-  openPanel(nodes, { full: true });
+  plates.forEach((pl, i) => {
+    const r = L.kitchen.RECIPES.find(x => x.id === pl.r), pr = platePrice(pl); if (!r) return;
+    const idx = items.length;
+    items.push({
+      line: '', f: L.kitchen.plateFood(pl, i), icon: r.icon, label: `${r.name} ${'⭐'.repeat(pl.st)}`, sub: `${pr}🪙`,
+      actions: () => [row(btn(`Vender por ${pr}🪙`, () => { L.kitchen.eatPlate(i); earn(pr); setMsg(`🪙 Vendido por ${pr}`, 2200); again(idx); }), btn('Atrás', typeof back === 'function' ? back : closePanel, 'ghost'))]
+    });
+  });
+  if (!items.length) { openPanel([p('🪙 Vender'), p('No hay nada que vender: cosecha en el huerto o cocina un plato.'), btn('Atrás', typeof back === 'function' ? back : closePanel, 'ghost')], { full: true }); return; }
+  L.food.show({ title: '🪙 Mercado · vender', items, back: typeof back === 'function' ? back : closePanel, start, compact: true });
 }
 
 /* ---- menús del huerto y el manzano ---- */

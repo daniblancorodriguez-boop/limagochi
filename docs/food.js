@@ -9,7 +9,7 @@
   const num = (v, ic) => (v ? `${ic} ${v > 0 ? '+' : '−'}${Math.abs(Math.round(v * 10) / 10)}` : '');
   const stats = f => [num(f.hunger, '🍽️'), num(f.happy, '😊'), num(f.energy, '⚡'), num(f.disc, '🎓'), num(f.weight, '⚖️')].filter(Boolean).join('  ');
 
-  function show({ title, items, back, start = 0 }) {
+  function show({ title, items, back, start = 0, compact = false }) {
     const a = L.api;
     if (!items.length) { a.openPanel([a.p(title), a.p('Aquí no hay nada ahora mismo.'), a.btn('Atrás', back, 'ghost')], { full: true }); return; }
     let i = Math.max(0, Math.min(items.length - 1, start));
@@ -21,12 +21,16 @@
     const name = el('div', 'fc-name'), st = el('div', 'fc-stats'), sub = el('span'), cnt = el('span');
     stage.append(img, emo);
     const mid = el('div', 'fc-row'); mid.append(prev, stage, next);
-    const eat = a.btn('🍴 Comer', () => a.feed(items[i].f)), bk = a.btn('Atrás', back, 'ghost'), acts = el('div', 'row'); acts.append(eat, bk);
+    const eat = a.btn('🍴 Comer', () => a.feed(items[i].f)), bk = a.btn('Atrás', back, 'ghost'), acts = el('div', 'fc-acts');
+    const defRow = el('div', 'row'); defRow.append(eat, bk);
+    if (compact) mid.classList.add('fc-compact');
     function paint() {
       const it = items[i], f = it.f, s = src(f);
       if (s) { img.hidden = false; emo.hidden = true; img.src = s; } else { img.hidden = true; emo.hidden = false; emo.textContent = it.icon || f.icon || '🍽️'; }
       name.textContent = (it.label || f.name) + (it.sub ? ' · ' + it.sub : '') + (items.length > 1 ? `  (${i + 1}/${items.length})` : '');
-      st.textContent = stats(f);
+      st.textContent = it.line != null ? it.line : stats(f);
+      st.hidden = !st.textContent;
+      acts.replaceChildren(...(it.actions ? it.actions(it, paint) : [defRow]));
       prev.hidden = next.hidden = items.length < 2;
       [i - 1, i + 1].forEach(k => { const o = items[(k + items.length) % items.length], u = o && src(o.f); if (u) new Image().src = u; });
     }

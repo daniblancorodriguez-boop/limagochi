@@ -537,3 +537,11 @@ body.pe .skillbar .sk-t{border-color:#1d2a12}
 .fc-stats { text-align: center; font-size: 11px; font-weight: 700; }
 .fc-pop .fc-img, .fc-pop .fc-emo { animation: fcpop .18s ease-out; }
 @keyframes fcpop { from { transform: scale(.82); opacity: .4; } to { transform: scale(1); opacity: 1; } }
+
+.fc-acts { display: flex; flex-direction: column; gap: 5px; }
+.fc-compact .fc-stage { min-height: 74px; }
+.fc-compact .fc-img { width: 62px; height: 62px; }
+.fc-compact .fc-emo { font-size: 44px; }
+.fc-compact .fc-arrow { min-height: 46px; }
+.fc-qty { flex: 0 0 52px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 15px; }
+.fc-acts .pbtn.sm { flex: 0 0 38px; padding: 4px 0; }

@@ -789,6 +789,31 @@ test('huevo nuevo: tras elegir la clase sale un mensaje de bienvenida con sus cu
   noErrors(p);
 });
 
+test('mercado: carrusel, cantidad con + y −, vender todos y la posición se queda fija', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const a = LIMA.api, s = a.S(), out = [];
+    s.stage = 'adult'; s.form = 'flor'; s.sleeping = false; s.lp = 0;
+    s.inv.fresa = 6; s.inv.manzana = 5; s.inv.zanahoria = 4;
+    a.closePanel(); a.openSell(a.closePanel);
+    const nm = () => document.querySelector('#panel .fc-name').textContent, bt = t => [...document.querySelectorAll('#panel button')].find(b => b.textContent.includes(t));
+    const nx = () => document.querySelectorAll('#panel .fc-arrow')[1].click();
+    nx(); const n1 = nm();                                           // segundo producto
+    const n0 = s.inv.fresa + s.inv.manzana + s.inv.zanahoria;
+    bt('+').click(); bt('+').click();                                 // cantidad 3
+    if (!/Vender 3/.test(document.querySelector('#panel').textContent)) out.push('cantidad 3: ' + document.querySelector('#panel').textContent.slice(0, 120));
+    const l0 = s.lp; bt('Vender 3').click();
+    if (!(s.lp > l0)) out.push('no vende');
+    if ((s.inv.fresa + s.inv.manzana + s.inv.zanahoria) !== n0 - 3) out.push('quitó otra cantidad');
+    if (nm().split(' ×')[0] !== n1.split(' ×')[0]) out.push('la lista saltó: ' + n1 + ' → ' + nm());
+    bt('Todos').click();
+    if ((s.inv.fresa + s.inv.manzana + s.inv.zanahoria) !== 0 && !(s.inv.fresa === 0 || s.inv.manzana === 0 || s.inv.zanahoria === 0)) out.push('todos no vacía');
+    return out;
+  });
+  eq(r.join(' | '), '', 'mercado en carrusel');
+  noErrors(p);
+});
+
 test('comida: carrusel con imagen por alimento, flechas y dar de comer', async () => {
   const p = await fresh();
   const r = await p.evaluate(() => {
@@ -1281,7 +1306,7 @@ test('huerto: cosecha doble, cultivos raros por nivel, venta, flor lunar nocturn
     a.sim(120, T.at(11)); out.day = s.garden.plot[0].m === 0 && s.garden.plot[1].m > 100;
     s.garden.plot[0].wet = 480; a.sim(120, T.at(1)); out.night = s.garden.plot[0].m > 100;
     // vender
-    s.sleeping = false; s.inv.zanahoria = 0; s.inv.seta = 2; LIMA.kitchen.sync(); const lp = s.lp; a.openSell(); click('vender los 2'); out.sold = s.lp === lp + 14 && !s.inv.seta; a.closePanel();
+    s.sleeping = false; s.inv.zanahoria = 0; s.inv.seta = 2; LIMA.kitchen.sync(); const lp = s.lp; a.openSell(); click('Todos'); out.sold = s.lp === lp + 14 && !s.inv.seta; a.closePanel();
     // plato casero: da «bien alimentado» y el hambre baja más despacio
     s.kitchen.plates.push({ r: 'r_seta', m: 1, age: 0, st: 2 }); s.hunger = 40; s.sick = false;
     a.feed(LIMA.kitchen.plateFood(s.kitchen.plates[0], 0)); out.buff = s.wellFed === 240;

@@ -345,6 +345,13 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.99.1 · Mercado en carrusel
+
+- Vender usa el mismo carrusel que la nevera (◀ ▶, también deslizando): cada producto con su dibujo (o su emoji) y su precio.
+- **La posición se queda fija** al vender: ya no vuelve al principio de la lista.
+- Cantidad con **−** y **+** y botón **Vender N**; **Todos** vende el resto de golpe. Los platos cocinados se venden de uno en uno con su dibujo.
+- El test «regalo especial» ya no falla en Navidad (el bono navideño suma monedas extra).
+
 ## v3.99.0 · Comida en carrusel (fase 1)
 
 - Al abrir la nevera, tras elegir la categoría (Sanas, Comida rápida, Snacks, Gourmet, Bebidas, Platos cocinados) se ve **una imagen grande por alimento** con ◀ ▶ (también deslizando el dedo o con las flechas del teclado), sus efectos y el botón 🍴 Comer.
