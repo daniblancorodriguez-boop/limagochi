@@ -43,7 +43,7 @@ function teenScores(s) {
   return { teen_estudiosa: lessons / TEEN_NEED.teen_estudiosa, teen_juguetona: t.play / TEEN_NEED.teen_juguetona, teen_mimosa: t.hug / TEEN_NEED.teen_mimosa, teen_dormilona: t.sleep / TEEN_NEED.teen_dormilona };
 }
 function teenForm(s) {
-  if (s.mistakes > 2) return 'teen_naughty';
+  if (s.mistakes > 3) return 'teen_naughty';
   const sc = teenScores(s), best = ['teen_estudiosa', 'teen_dormilona', 'teen_juguetona', 'teen_mimosa'].find(k => sc[k] >= 1);   // sin tope de proporción: gana el rasgo más raro que alcance su umbral
   return best || 'teen_good';
 }

@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.98.1 · Lima Macarra más difícil
+
+- De niño a adolescente: Lima Macarra ahora necesita 4 o más errores de cuidado (antes 3); con 0–3 sale Lima Joven (o la forma por rasgos).
+
 ## v3.98.0 · Lima Ruta y cosquillas
 
 - **Lima Ruta** (Jugar → 🔫, debajo de Penaltis; `docs/ruta/`): tu Limagochi con casco azul dispara solo por una carretera; arrastra el dedo (o ← →) para moverte. Los enemigos son Limagochis de otras clases y cada oleada trae más y más duros. Solo los barriles dan monedas (y mejoras de arma, escudo o bomba). Con 10 monedas aparece el jefe final; al vencerlo o morir acaba la partida. Barriles y rivales quitan vida si te alcanzan.

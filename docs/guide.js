@@ -143,7 +143,7 @@ const TOPICS = [
     H('Qué forma tendrá'),
     LI('🥋 Lima Sumo: si llega a adulto con 60 g o más (obesidad extrema), se hace Lima Sumo (con dieta de dulces, Lima Glotona). Le da pereza moverse: rechaza el deporte, la pelota y los juegos de correr o esquivar hasta que adelgace.'),
     LI('De bebé a niño: con 0–1 errores sale Niño bueno; con más, Niño travieso.'),
-    LI('De niño a adolescente: con 0–2 errores sale Lima Joven; con más, Lima Macarra.'),
+    LI('De niño a adolescente: con 0–3 errores sale Lima Joven; con 4 o más, Lima Macarra.'),
     LI('De adolescente a adulto cuenta su dieta dominante (verduras, carne o dulces) y los errores cometidos de adolescente (día 3 al 6): 0–1 = forma excelente, 2–4 = normal, 5 o más = descuidada. Estudiosa, Mimosa y Dormilona descuentan 1 error.'),
     LI('⭐ Estrella: ≤1 error de adolescente, disciplina ≥80% y dieta variada. ¡La más difícil!'),
     LI('Formas por talento: si al hacerse adulto tiene pintura, escritura, música, cocina, deporte, jardinería o pesca a nivel 60 o más, será Lima Artista, Sabia, Bardo, Chef, Atleta, Jardinera o Pescadora (gana el talento más alto). Con 3 talentos a nivel 65 o más: Lima Maestra (secreta).'),
