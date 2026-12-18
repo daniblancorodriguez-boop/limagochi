@@ -345,6 +345,15 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.92.0 · Nueva clase: Fuego 🔥
+
+- **Fuego (intensa)**: las barras bajan ×1,5, las caquitas llegan antes (×1,3) y se enferma un poco más (×1,2), pero lo que sube (comer, jugar, mimos, dormir) rinde ×1,6. Pide más atención y premia jugar.
+- **32 formas propias, todas con HD** (20 expresiones animadas cada una): Chispa, Llama/Ascua, 4 adolescentes (Brasa viva, Antorcha, Hoguera, Ceniza) y 24 adultos (matriz dieta × actividad de 12, 7 de talento, Supernova, Fénix secreta, Hogar, Magma y Fondant).
+- Evoluciona por **actividad**: victorias en minijuegos (`rk.wins`), carreras de Lima Kart, visitas frecuentes y mimos.
+- Álbum propio, 2 logros (Primera llama, Volcán de limas) y guía actualizada.
+- Nuevo repartidor `L.cx` (en `docs/fuego.js`): el juego ya no habla con una clase concreta, sino con la del huevo; añadir clases es registrar un módulo.
+- Generadores: `tools/fuego/build.py` (→ `fuego_art.js`) y `tools/fuego/fuego_hd.py` (→ `hd/fuego_*.png` + `hd_fuego.js`).
+
 ## v3.91.0 · La clase Roca en HD 🪨
 
 - Las **32 formas de Roca** (huevo incluido) tienen hojas HD de 64 px con las **20 expresiones animadas** (8 fotogramas cada una), igual que las formas HD originales. Pesan unos 650 KB en total (paleta de 128 colores).

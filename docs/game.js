@@ -227,7 +227,7 @@ function normalize(d) {
   });
   ['hunger', 'happy', 'energy', 'discipline', 'dirt', 'taste'].forEach(k => { if (!Number.isFinite(s[k])) s[k] = k === 'dirt' ? 20 : 60; });   // repara valores rotos (NaN)
   if (!Number.isFinite(s.weight)) s.weight = 10;
-  if (s.cls !== 'rock') { s.cls = 'nature'; s.rk = null; } else s.rk = L.roca.fix(s.rk);
+  if (!L.cx.known(s.cls)) { s.cls = 'nature'; s.rk = null; } else s.rk = L.cx.fix(s);
   s.bg = 'none';                                                    // ya no hay fondos en la tienda
   const V1 = { bueno: 'child_good', travieso: 'child_naughty', normal: 'brote' };   // formas de la versión 1
   if (V1[s.form]) s.form = V1[s.form];
@@ -332,9 +332,9 @@ const formName = id => (META[id] && META[id].name) || '—';
 
 function spriteId() {
   const s = state;
-  const rk = s.cls === 'rock';
-  if (s.stage === 'egg') return rk ? 'r_egg' : 'egg';
-  if (s.stage === 'baby') return rk ? 'r_baby' : 'baby';
+  const pre = L.cx.pre(s);
+  if (s.stage === 'egg') return pre + 'egg';
+  if (s.stage === 'baby') return pre + 'baby';
   if (s.stage === 'dead') return null;
   if (s.stage === 'teen') return s.form || 'teen_good';
   return s.form || 'child_good';
@@ -368,7 +368,7 @@ function makeSick(reason) {
 }
 
 function adultForm() {
-  if (L.roca.isRock(state)) return L.roca.adultForm(state, CFG);
+  if (L.cx.has(state)) return L.cx.adultForm(state, CFG);
   const s = state, f = s.food, tot = f.veg + f.meat + f.candy;
   const share = k => (tot ? f[k] / tot : 0);
   const balanced = Math.max(share('veg'), share('meat'), share('candy')) <= 0.5;
@@ -386,7 +386,7 @@ function adultForm() {
 function toStage(st, text, from) {
   state.stage = st; state.stageMin = 0; state.callsN = 0; state.preSick = false;
   if (st === 'child') state.track = { play: 0, hug: 0, sleep: 0 };
-  if (st === 'teen') { state.mistakes0 = state.mistakes; if (L.roca.isRock(state)) L.roca.onTeen(state); }   // los errores del adulto se cuentan desde aquí
+  if (st === 'teen') { state.mistakes0 = state.mistakes; L.cx.onTeen(state); }   // los errores del adulto se cuentan desde aquí
   state.nextPoop = rand(poopRange()[0], poopRange()[1]); state.poopTimer = 0;
   state.weight = Math.max(state.weight, CFG.minWeight[st]);
   if (st !== 'egg') L.progress.record(spriteId());
@@ -401,10 +401,10 @@ function evolve() {
   const s = state, from = spriteId();
   if (s.stage === 'egg' && s.stageMin >= CFG.stageMin.egg) toStage('baby', '¡El huevo ha eclosionado!', from);
   else if (s.stage === 'baby' && s.stageMin >= CFG.stageMin.baby) {
-    s.form = L.roca.isRock(s) ? L.roca.childForm(s) : s.mistakes <= 1 ? 'child_good' : 'child_naughty';
+    s.form = L.cx.has(s) ? L.cx.childForm(s) : s.mistakes <= 1 ? 'child_good' : 'child_naughty';
     toStage('child', `¡Ha crecido! Ahora es ${formName(s.form)}`, from);
   } else if (s.stage === 'child' && s.stageMin >= CFG.stageMin.child) {
-    s.form = L.roca.isRock(s) ? L.roca.teenForm(s) : L.forms.teenForm(s);
+    s.form = L.cx.has(s) ? L.cx.teenForm(s) : L.forms.teenForm(s);
     toStage('teen', `¡Ya es adolescente! Ahora es ${formName(s.form)}`, from);
   } else if (s.stage === 'teen' && s.stageMin >= CFG.stageMin.teen) {
     s.form = adultForm();
@@ -473,9 +473,9 @@ function scribble() {
 }
 
 /** Avanza `dt` minutos de juego (dt ≤ 1). */
-function tick(dt) { L.roca.damp(state); tickBase(dt); L.roca.mark(state); }
+function tick(dt) { L.cx.damp(state); tickBase(dt); L.cx.mark(state); }
 function tickBase(dt) {
-  const s = state, R = L.roca.rates(state, CFG.rate);
+  const s = state, R = L.cx.rates(state, CFG.rate);
   if (s.stage === 'dead') return;
   s.ageMin += dt; s.stageMin += dt;
   if (s.stage === 'egg') { evolve(); return; }
@@ -522,7 +522,7 @@ function tickBase(dt) {
   if (!s.sleeping) s.weight = Math.max(minW(), s.weight - (CFG.weightLossH / 60) * dt);      // quema pasiva despierto (0,25 g/h)
 
   if (!s.sleeping && !rest) {
-    s.poopTimer += dt * L.roca.poopK(s);
+    s.poopTimer += dt * L.cx.poopK(s);
     if (s.poopTimer >= s.nextPoop) {
       s.poopTimer = 0; s.nextPoop = rand(poopRange()[0], poopRange()[1]);
       if (s.poops < 4) { s.poops++; if (!quiet) { setMsg('💩 ¡Ha hecho caca! Límpiala pronto o enfermará', 3500); Sound.play('alert'); } }    // un aviso por caca
@@ -532,7 +532,7 @@ function tickBase(dt) {
   if (rest) { /* durante el descanso no enferma por descuido ni se cuentan errores */ }
   else if (!s.sick) {
     const risk = CFG.sickRisk + s.poops * 0.0008 + (s.hunger < 10 ? 0.002 : 0) + (s.energy <= 0 ? 0.001 : 0) + (obese ? 0.0012 : 0) + (s.dirt > 85 ? 0.0006 : 0);
-    if (Math.random() < risk * dt * L.roca.sickK(s)) makeSick();
+    if (Math.random() < risk * dt * L.cx.sickK(s)) makeSick();
   } else {
     s.sickMin += dt;
     if (s.sickMin > CFG.sickMistakeMin && !s.sickMistake) { s.sickMistake = true; mistake(); }
@@ -958,7 +958,7 @@ function newEgg(mode = 'keep', cls = 'nature') {
   const keep = mode === 'zero' ? { meta: state.meta } : { lp: state.lp, owned: state.owned.slice(), bg: state.bg, skin: state.skin, hat: state.hat, meta: state.meta };
   state = newState();
   Object.assign(state, keep);
-  if (cls === 'rock') { state.cls = 'rock'; state.rk = L.roca.blank(); }
+  if (L.cx.known(cls)) { state.cls = cls; state.rk = L.cx.blank(cls); }
   state.lpAt = (state.meta.stats && state.meta.stats.lpEarned) || 0;
   if (state.owned.includes('apple')) state.garden.apple = { m: 0, wet: WET, fruits: 0, fm: 0 };      // el manzano comprado vuelve a empezar como brote
   Store.save(); setMsg('¡Un huevo nuevo!'); render();
@@ -1295,6 +1295,7 @@ function reward({ happy = 0, energy = 0, hunger = 0, weight = 0, lp = 0, game, w
   const ev = L.world.event();
   if (lp > 0 && ev) lp *= 2;                                             // en temporada los premios se duplican
   s.track.play++;
+  if (win && game && s.rk && Number.isFinite(s.rk.wins)) s.rk.wins++;          // clase Fuego: victorias en minijuegos
   const lost = !!game && !win && score <= 0;                              // derrota clara: no suma, resta felicidad (salvo si ya está muy bajo)
   if (lost) happy = s.happy < 25 ? 0 : -5; else if (game && !win) happy = Math.min(happy, 2);
   s.happy = clamp(s.happy + happy); s.energy = clamp(s.energy + energy); s.hunger = clamp(s.hunger + hunger);
@@ -1694,7 +1695,7 @@ function drawPet(now, frame, f) {
 
   if (s.stage === 'egg') {
     const wob = s.stageMin > CFG.stageMin.egg * 0.5 ? (frame ? 1 : -1) : 0;
-    const eh = !L.season.active(s) && hdSet(L.roca.isRock(s) ? 'r_egg' : 'egg'), cr = s.stageMin > CFG.stageMin.egg * 0.8;
+    const eh = !L.season.active(s) && hdSet(L.cx.pre(s) + 'egg'), cr = s.stageMin > CFG.stageMin.egg * 0.8;
     if (eh) drawHD(eh, cr ? 'crack' : 'idle', now, 12 + wob, 11);
     else drawSprite(set[cr ? 'crack' : 'idle'], 12 + wob, 11);
     return;
@@ -2875,7 +2876,7 @@ function init() {
     if (document.hidden) { hiddenAt = Date.now(); return; }
     relayout(); applyKart();
     const away = hiddenAt ? (Date.now() - hiddenAt) / 60000 : 0; hiddenAt = 0;
-    if (L.roca.isRock(state)) setTimeout(() => L.roca.visit(state, away), 1500);      // clase Roca: cuenta la visita cuando ya se ha puesto al día
+    if (L.cx.has(state)) setTimeout(() => L.cx.visit(state, away), 1500);      // clase Roca: cuenta la visita cuando ya se ha puesto al día
   });
   const saved = Store.load();
   if (saved) {
@@ -2892,7 +2893,7 @@ function init() {
     } else if (state.stage === 'dead') openStatus();
   }
   applyKart();
-  if (saved && L.roca.isRock(state)) L.roca.visit(state, awayAtLoad);
+  if (saved && L.cx.has(state)) L.cx.visit(state, awayAtLoad);
   lastTick = Date.now();
   lastKeys = new Set(attention().map(r => r.key));
   recordCurrent();

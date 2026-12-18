@@ -146,6 +146,38 @@ test('clase Roca: ritmo lento, constancia y 32 formas con todas sus expresiones'
   noErrors(p);
 });
 
+test('clase Fuego: ritmo intenso, actividad y 32 formas con todas sus expresiones', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const a = LIMA.api, R = LIMA.fuego, out = {};
+    const drop = cls => { a.newEgg('keep', cls); const s = a.S(); s.stage = 'child'; s.form = 'child_good'; s.stageMin = 0; s.hunger = 100; s.happy = 100; s.energy = 100; s.sleeping = false; s.mistakes = 0; a.sim(120, new Date().setHours(10, 0, 0, 0)); return 100 - a.S().hunger; };
+    const dn = drop('nature'), df = drop('fire');
+    out.rate = df > dn * 1.2; out.rateV = [dn, df];
+    a.newEgg('keep', 'fire'); let s = a.S();
+    out.cls = s.cls === 'fire' && s.rk && s.rk.wins === 0;
+    const teen = fn => { s = a.S(); s.stage = 'child'; s.form = 'f_llama'; s.stageMin = a.CFG.stageMin.child + 5; s.rk = R.blank(); s.track = { play: 0, hug: 0, sleep: 0 }; fn(s); a.sim(1, Date.now()); return s.form; };
+    out.teen = [teen(x => { x.rk.wins = 6; x.rk.kart = 9; }), teen(x => { x.rk.kart = 7; }), teen(x => { x.rk.d[0] = { n: 3, t: 1 }; x.rk.d[1] = { n: 4, t: 1 }; }), teen(() => {})].join();
+    const adult = (food, fn) => { s = a.S(); s.stage = 'teen'; s.form = 'f_brasa'; s.stageMin = a.CFG.stageMin.teen + 5; s.rk = R.blank(); s.track = { play: 0, hug: 0, sleep: 0 }; s.mistakes = 5; s.mistakes0 = 0; s.discipline = 20; s.weight = 20; s.hunger = s.happy = s.energy = 90; s.poops = 0; s.sick = false; s.sleeping = false; s.talent = LIMA.studio.blank(); s.food = food; fn(s); LIMA.cx.mark(s); a.sim(1, Date.now()); return s.form; };
+    const V = { veg: 9, meat: 1, candy: 1 }, M = { veg: 1, meat: 9, candy: 1 }, C = { veg: 1, meat: 1, candy: 9 }, E = { veg: 4, meat: 4, candy: 4 };
+    out.adults = [adult(E, x => { x.track.play = 30; }), adult(E, x => { x.track.play = 12; }), adult(E, () => {}), adult(V, x => { x.track.play = 30; }), adult(V, x => { x.rk.kart = 12; }), adult(M, () => {}), adult(M, x => { x.track.play = 40; }), adult(C, x => { x.track.play = 26; }), adult(C, x => { x.track.play = 14; }), adult(C, () => {})].join();
+    out.special = [adult(E, x => { x.rk.wins = 13; x.rk.kart = 11; x.mistakes = 0; x.discipline = 95; }), adult(V, x => { x.track.hug = 30; }), adult(V, x => { x.weight = 70; }), adult(C, x => { x.weight = 70; }), adult(V, x => { x.talent.painting.lv = 70; }), adult(V, x => { x.talent.painting.lv = x.talent.writing.lv = x.talent.music.lv = 70; })].join();
+    const ids = ['f_egg'].concat(R.IDS), FR = ['idle', 'happy', 'sad', 'sleep', 'eat', 'angry', 'sick', 'shock', 'bored', 'hungry'];
+    out.n = R.IDS.length; out.bad = [];
+    ids.forEach(id => { const set = LIMA.SPR[id]; if (!set) { out.bad.push(id); return; } (id === 'f_egg' ? ['idle', 'crack'] : FR).forEach(f => { const rows = set[f]; if (!rows || rows.length !== 24 || !rows.every(q => q.length === 24 && [...q].every(c => c === '.' || LIMA.PAL[c]))) out.bad.push(id + ':' + f); }); if (!LIMA.META[id]) out.bad.push(id + ':meta'); const h = LIMA.HD[id]; if (!h || Object.keys(h.faces).length < (id === 'f_egg' ? 2 : 20)) out.bad.push(id + ':hd'); });
+    out.json = JSON.parse(JSON.stringify(a.S())).cls;
+    return out;
+  });
+  ok(r.rate, 'Fuego: ritmo intenso ' + JSON.stringify(r.rateV));
+  ok(r.cls, 'Fuego: clase y métricas');
+  eq(r.teen, 'f_brasa,f_antorcha,f_hoguera,f_ceniza', 'adolescentes Fuego');
+  eq(r.adults, 'f_solar,f_dorada,f_tenue,f_zarza,f_rescoldo,f_carbon,f_dragon,f_bengala,f_malvavisco,f_crema', 'matriz dieta × actividad');
+  eq(r.special, 'f_fenix,f_hogar,f_magma,f_fondant,f_carbonilla,f_supernova', 'formas especiales');
+  eq(r.n, 31, 'formas Fuego sin el huevo');
+  eq(r.bad.join(','), '', 'dibujos/expresiones/HD de Fuego');
+  eq(r.json, 'fire', 'la clase se guarda');
+  noErrors(p);
+});
+
 test('archivos: todo lo que usa la página está en la lista sin conexión', async () => {
   const html = fs.readFileSync(path.join(DOCS, 'index.html'), 'utf8'), sw = fs.readFileSync(path.join(DOCS, 'sw.js'), 'utf8');
   const listed = [...sw.matchAll(/'([^']+\.(?:js|css|png|json|html))'/g)].map(m => m[1]);
@@ -1147,7 +1179,7 @@ test('caras nuevas y derrota: todas las formas tienen 5 caras extra y perder sin
   const p = await fresh();
   const r = await p.evaluate(() => {
     const a = LIMA.api, s = a.S(), out = {};
-    out.bad = Object.keys(LIMA.SPR).filter(i => i !== 'egg' && i !== 'r_egg').filter(i => LIMA.FACES_X.some(f => !LIMA.SPR[i][f] || LIMA.SPR[i][f].length !== 24 || LIMA.SPR[i][f].join('') === LIMA.SPR[i].idle.join(''))).join(',');
+    out.bad = Object.keys(LIMA.SPR).filter(i => i !== 'egg' && i !== 'r_egg' && i !== 'f_egg').filter(i => LIMA.FACES_X.some(f => !LIMA.SPR[i][f] || LIMA.SPR[i][f].length !== 24 || LIMA.SPR[i][f].join('') === LIMA.SPR[i].idle.join(''))).join(',');
     s.stage = 'adult'; s.meta.first.on = false; s.happy = 60;
     a.reward({ happy: 10, game: 'dodge', win: false, score: 0 }, 'x'); out.lose = s.happy;
     s.happy = 60; a.reward({ happy: 10, game: 'dodge', win: false, score: 2 }, 'x'); out.weak = s.happy;

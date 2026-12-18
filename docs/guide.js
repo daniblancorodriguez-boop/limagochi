@@ -161,6 +161,11 @@ const TOPICS = [
     LI('Evoluciona por constancia, no por cuidados intensivos: cuenta cuántos días tiene al menos 2 visitas separadas 3 horas o más.'),
     LI('Niño: Canto (0–1 errores) o Grava. Adolescente (día 3): Peña musgosa (aguanta 8 h fuera con las barras >40), Peña lisa (20 juegos, Kart incluido), Peña firme (visitas separadas 2 de los 3 días) o Peña rodada.'),
     LI('Adulto (día 6): cuentan solo los días 4–6. Obelisco (3 talentos ≥65), forma de talento (≥60), Diamante (secreta: constancia 3/3, ≤1 error, disciplina ≥80, dieta variada), Geoda (40 mimos y juegos), Peñasco/Turrón (≥60 g) o, si no, dieta × constancia: 12 formas (Granito, Gneis, Conglomerado, Musgo, Liquen, Mohosa, Hierro, Óxido, Escoria, Cuarzo, Ámbar, Terrón).'),
+    H('🔥 Fuego (intensa)'),
+    LI('Sus barras bajan ×1,5 y las caquitas llegan antes, pero lo que sube (comer, jugar, mimos, dormir) rinde ×1,6. Pide más atención y responde rápido.'),
+    LI('Evoluciona por actividad: minijuegos ganados, carreras de Lima Kart y visitas frecuentes.'),
+    LI('Niño: Llama (0–1 errores) o Ascua. Adolescente (día 3): Brasa viva (5 victorias), Antorcha (6 carreras de Kart), Hoguera (3 visitas al día separadas 1 h en 2 de los 3 días) o Ceniza.'),
+    LI('Adulto (día 6, cuentan los días 4–6): Supernova (3 talentos ≥65), forma de talento (≥60), Fénix (secreta: 12 victorias, 10 carreras, ≤1 error, disciplina ≥80), Hogar (25 mimos), Magma/Fondant (≥60 g) o, si no, dieta × actividad (25+ / 10+ / menos juegos): 12 formas.'),
     P('Cada clase tiene su propio álbum en 📖 Álbum.')
   ] },
   { icon: '🎓', title: 'Hablarle y enseñar', body: () => [
