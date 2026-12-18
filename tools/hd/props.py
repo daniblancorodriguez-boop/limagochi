@@ -31,8 +31,8 @@ def fridge(w,h,steel,opened):
         m,i=c.poly([(0,1),(5,4),(5,h-6),(0,h-3)],.8,.45); c.paint(m,i,R,ol)
         c.pts([(2,sy),(3,sy+1)],'#7f8c9a')
     return c
-def stove(w,h,fr,oven=True):
-    c=C(w,h); cook=fr>=0; fy=h-19
+def stove(w,h,fr,oven=True,ex=0):
+    c=C(w,h); cook=fr>=0; fy=h-19-ex
     m,i=c.rr(0,fy,w-1,h-1,2); c.paint(m,i,WHITE,'#3a4452')
     m,i=c.rr(2,fy+2,w-3,fy+5,1); c.paint(m,i,['#2a2f3a','#454e5c','#7f8c9a'],'#1d2330')
     for k in range(4):
@@ -102,16 +102,16 @@ def poop(frame):
     for k in range(2): c.pts([(7+k*9,0+frame%2),(8+k*9,1),(7+k*9,2-frame%2)],'#a8e08a')
     return c
 
-def oven_glow(w,h,f):
+def oven_glow(w,h,f,ex=0):
     """Horno + fogón juntos (cocina completa) con el horno encendido: cristal naranja que parpadea."""
-    c=stove(w,h,-1); fy=h-19
+    c=stove(w,h,-1,True,ex); fy=h-19-ex
     m,i=c.rr(6,fy+14,w-7,h-5,1); c.paint(m,i,['#c2410c','#ff8a2a','#ffd27a'] if f==0 else ['#a8360a','#ff7a1a','#ffc060'],None,dither=False)
     c.pts([(x,fy+13) for x in range(8,w-9)],'#8fb0d0')
     c.pts([(w//2-6+k*4,fy+17+(f+k)%2) for k in range(4)],'#fff3c0')
     return c
-def oven(w,h,f):
+def oven(w,h,f,ex=0):
     """Horno suelto (sin fogón): panel de mandos arriba, puerta con cristal oscuro; f>=0 = encendido."""
-    c=C(w,h); fy=h-19; hot=f>=0
+    c=C(w,h); fy=h-19-ex; hot=f>=0
     m,i=c.rr(0,fy-4,w-1,h-1,2); c.paint(m,i,STEEL,'#3a4452')
     m,i=c.rr(2,fy-2,w-3,fy+3,1); c.paint(m,i,['#2a2f3a','#454e5c','#7f8c9a'],'#1d2330')
     for k in range(4):
