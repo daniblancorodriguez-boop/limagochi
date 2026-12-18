@@ -883,7 +883,7 @@ function openNewEgg() {
 /** Elige la clase del huevo nuevo: cada una tiene su ritmo y sus evoluciones. */
 function pickClass(mode) {
   const nodes = [p('🥚 ¿De qué clase es el huevo?'), p('Cambia el ritmo de cuidados y las formas que puede tener. La pantalla y las comidas son iguales.')];
-  L.CLASSES.forEach(c => { nodes.push(btn(`${c.icon} ${c.name}`, () => newEgg(mode, c.id))); nodes.push(p(c.desc)); });
+  L.CLASSES.forEach(c => { nodes.push(btn(`${c.icon} ${c.name}`, () => { newEgg(mode, c.id); if (L.welcome) L.welcome.show(c.id, { p, btn, openPanel, closePanel }); })); nodes.push(p(c.desc)); });
   nodes.push(btn('Atrás', () => openNewEgg(), 'ghost'));
   openPanel(nodes, { full: true });
 }
@@ -2822,7 +2822,7 @@ function sim(min, fromTs) {
 }
 
 L.drawItem = drawItem;
-L.api = { SPECIAL, fx, quirk, raining, weather, forceWeather: v => { wxForce = v; }, lazy, lazyNo, petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
+L.api = { SPECIAL, openNewEgg, fx, quirk, raining, weather, forceWeather: v => { wxForce = v; }, lazy, lazyNo, petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
   ctx: g, drawProp, hdOn: () => hdOn, view: (x, y, w, h) => { sctx.drawImage(draw, 0, 0, 96, 72); return sctx.getImageData(x, y, w, h); }, W, H, colors: C, S: () => state, setMsg, fx, peek, hud, reward, render, canPlay,
   openPanel, closePanel, p, btn, row, line, clamp, rand, save: Store.save, sound: Sound, drawSprite: mgSprite, drawFormHD, petRows,
   tint, isQuiet: () => quiet, startVacation, showered, drawHeart, getSave: () => JSON.stringify(state), replaceState,

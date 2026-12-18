@@ -772,6 +772,23 @@ test('recetario: se descubre experimentando, las partidas viejas las conocen tod
   noErrors(p);
 });
 
+test('huevo nuevo: tras elegir la clase sale un mensaje de bienvenida con sus cuidados', async () => {
+  const p = await fresh();
+  const out = await p.evaluate(() => {
+    const res = [], click = t => { const b = [...document.querySelectorAll('#panel button')].find(x => x.textContent.includes(t)); if (!b) { res.push('no hay botón ' + t); return false; } b.click(); return true; };
+    const txt = () => document.getElementById('panel').textContent;
+    for (const [cls, name, key] of [['Naturaleza', 'Naturaleza', 'Naturaleza'], ['Roca', 'Roca', '×0,35'], ['Fuego', 'Fuego', '×1,5'], ['Luna', 'Luna', 'nocturnos'], ['Cosmos', 'Cosmos', 'curiosos']]) {
+      LIMA.api.closePanel(); LIMA.api.openNewEgg();
+      click('Conservar bienes'); click(name); const t = txt();
+      if (!/Enhorabuena/.test(t) || !t.includes(key) || !/Cuidados básicos/.test(t)) res.push('bienvenida de ' + cls + ': ' + t.slice(0, 80));
+      click('Entendido');
+    }
+    return res;
+  });
+  eq(out.join(' | '), '', 'bienvenida');
+  noErrors(p);
+});
+
 test('Lima Kart: sube la felicidad y aparecen las formas de las clases descubiertas', async () => {
   const p = await fresh();
   const r = await p.evaluate(() => {
