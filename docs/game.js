@@ -713,7 +713,8 @@ function feed(f) {
   L.first && L.first.did('feed');
   L.progress.stat('fed'); if (f.cat === 'snack' || f.cat === 'drink') L.progress.stat('snacks'); if (f.gourmet) L.progress.stat('gourmet');
   s.sweetLoad += f.sweet || 0;
-  fx('eat', 2600, { food: f }); Sound.play('eat'); showFatBar();
+  const art = hdOn && !!L.food.strip(f);                                            // con dibujo: escena de comer por etapas
+  fx('eat', art ? 5200 : 2600, { food: f, art }); Sound.play('eat'); showFatBar();
   if (old > 0.85 && !s.sick && Math.random() < 0.35) makeSick('🤢 La comida estaba pasada: se ha puesto malo');
   else if (s.sweetLoad >= 3 && !s.sick) makeSick('¡Caries! Demasiados dulces');
   else if (isObese()) setMsg('🚨 ¡Obeso! Índice peligroso: hazlo jugar', 5000);
@@ -1544,8 +1545,42 @@ function showFatBar() {
 }
 
 /** La comida vuela hacia la boca, se mastica a bocados y sale un corazón. p = progreso 0..1 */
+const STEAMY = new Set(['soup', 'lentils', 'r_soup', 'r_calab', 'r_curry', 'r_fondue', 'r_paella', 'paella', 'r_lasana', 'r_pim']);
+/** Escena de comer con dibujo: el plato cae al lado, se come en 4 etapas (la vajilla se queda) y se desvanece. */
+function drawEatScene(f, now, p, x, y, rows, im) {
+  const d = f.data, food = d.food, S = 15, top = topRow(rows), side = x + 24 + S - 2 <= W ? 1 : -1;
+  const px = side > 0 ? x + 21 : x - S + 3, pin = Math.min(1, p / 0.14), out = p > 0.88 ? 1 - (p - 0.88) / 0.12 : 1;
+  const k = p < 0.25 ? 0 : p < 0.45 ? 1 : p < 0.65 ? 2 : 3;
+  if (d.k !== k) { d.k = k; d.kt = now; if (k > 0) Sound.play('eat'); }
+  const since = now - (d.kt || 0), pop = k > 0 && since < 160 ? 1 + 0.1 * Math.sin(since / 160 * Math.PI) : 1;
+  const sz = S * pop, bx = px + (S - sz) / 2, by = y + 21 - sz - Math.pow(1 - pin, 2) * 14;
+  g.save();
+  g.globalAlpha = Math.max(0, Math.min(1, pin * 1.3)) * Math.max(0, out);
+  g.fillStyle = '#000'; g.globalAlpha *= 0.18; g.fillRect(px + 2, y + 20, S - 4, 1);                 // sombra
+  g.globalAlpha = Math.max(0, Math.min(1, pin * 1.3)) * Math.max(0, out);
+  g.drawImage(im, k * 64, 0, 64, 64, bx, by, sz, sz);
+  if (pin >= 1 && k < 2 && STEAMY.has(food.rid || food.id)) {                                        // vapor
+    g.fillStyle = '#fff';
+    for (let i = 0; i < 3; i++) {
+      const ph = ((now / 1000) + i / 3) % 1;
+      g.globalAlpha = (1 - ph) * (k ? 0.35 : 0.65) * out;
+      g.fillRect(Math.round(px + 4 + i * 3 + Math.sin(now / 260 + i * 2) * 1), Math.round(by + 2 - ph * 8), 1, 2);
+    }
+  }
+  if (k > 0 && since < 650) {                                                                         // migas
+    const t = since / 650; g.fillStyle = '#e9c46a';
+    for (let i = 0; i < 7; i++) {
+      const a = -0.9 - i * 0.45, v = 6 + (i % 3) * 3;
+      g.globalAlpha = (1 - t) * out;
+      g.fillRect(Math.round(px + S / 2 + Math.cos(a) * v * t * (i % 2 ? 1 : -1)), Math.round(by + S * 0.45 + Math.sin(a) * v * t + 14 * t * t), 1, 1);
+    }
+  }
+  g.restore();
+  if (p > 0.88) drawHeart(x + 18, y + top - 4 - Math.round((p - 0.88) * 30));
+}
 function drawEating(f, now, p, x, y, rows) {
   const food = f.data && f.data.food; if (!food) return;
+  if (f.data.art) { const im = L.food.strip(food); if (im) { drawEatScene(f, now, p, x, y, rows, im); return; } }
   const ic = FOOD_ICON[food.drink ? (food.energy ? 'canE' : 'canH') : food.gourmet ? 'gourmet' : food.diet] || FOOD_ICON.veg;
   const top = topRow(rows), mx = x + 12, my = y + top + Math.round((22 - top) * 0.55);
   if (p < 0.3) {
@@ -1773,6 +1808,7 @@ function drawPet(now, frame, f) {
   if (t === 'happy') y -= (Math.floor(now / 150) % 2) * 3;
   if (t === 'refuse') x += frame ? 2 : -2;
   if (t === 't_jump') y -= Math.round(Math.abs(Math.sin(p * Math.PI * 3)) * 9);
+  if (t === 'eat' && f.data && f.data.art && p > 0.25 && p < 0.88) y += Math.floor(now / 170) % 2;       // mastica: sube y baja
   if (t === 'q_tickle') { x += Math.round(Math.sin(now / 45)); y -= Math.round(Math.abs(Math.sin(p * Math.PI * 7)) * 1.5); }
   if (t === 't_spin') { flip = Math.floor(now / 110) % 2 === 1; y -= Math.round(Math.abs(Math.sin(p * Math.PI * 2)) * 3); }
   if (t === 't_dance') { x += Math.round(Math.sin(now / 130) * 5); y -= (Math.floor(now / 130) % 2) * 2; flip = Math.floor(now / 260) % 2 === 1; }

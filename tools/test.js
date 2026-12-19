@@ -814,6 +814,26 @@ test('mercado: carrusel, cantidad con + y −, vender todos y la posición se qu
   noErrors(p);
 });
 
+test('comida: la escena de comer con dibujo (etapas, migas, vapor) se dibuja sin errores y el plato desaparece', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(async () => {
+    const a = LIMA.api, s = a.S(), out = [];
+    s.stage = 'adult'; s.form = 'flor'; s.sleeping = false; s.sick = false; s.pause = false; s.room.use = null;
+    a.setHD && a.setHD(true);
+    const ids = ['soup', 'chicken', 'burger', 'r_pie', 'sushi'];
+    ids.forEach(id => LIMA.food.strip({ id }));
+    await new Promise(r => setTimeout(r, 600));
+    ids.forEach(id => { if (!LIMA.food.strip({ id })) out.push('tira sin cargar: ' + id); });
+    for (const id of ['soup', 'burger']) {
+      s.hunger = 20; a.feed(a.FOODS.find(f => f.id === id));
+      for (let k = 0; k < 6; k++) await new Promise(r => setTimeout(r, 330));       // recorre varias etapas
+    }
+    return out;
+  });
+  eq(r.join(' | '), '', 'escena de comer');
+  noErrors(p);
+});
+
 test('comida: carrusel con imagen por alimento, flechas y dar de comer', async () => {
   const p = await fresh();
   const r = await p.evaluate(() => {

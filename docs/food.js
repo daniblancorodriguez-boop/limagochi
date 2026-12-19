@@ -6,6 +6,13 @@
     'r_salad','r_soup','r_compot','r_fish','r_pie','r_honey','r_straw','r_paella','r_seta','r_uva','r_pim','r_pipas','r_calab','r_chef','r_huevos','r_tortita','r_bizc','r_pizza','r_fondue','r_fchoc','r_choc','r_fishsp','r_curry','r_lasana']);
   /** Ruta de la imagen de un alimento (o null si aún no tiene dibujo: se enseña su emoji). */
   const src = f => { const id = f.rid || f.id; return HAS.has(id) ? `food/${id}.png` : null; };
+  /** Tira de 4 etapas (lleno · 2/3 · 1/3 · casi vacío) de un alimento, ya cargada; null si no hay o aún no ha cargado. */
+  const SC = {};
+  const strip = f => {
+    const id = f.rid || f.id; if (!HAS.has(id)) return null;
+    let e = SC[id]; if (!e) { e = SC[id] = { im: new Image(), ok: false }; e.im.onload = () => { e.ok = true; }; e.im.src = `food/s_${id}.png`; }
+    return e.ok ? e.im : null;
+  };
   const num = (v, ic) => (v ? `${ic} ${v > 0 ? '+' : '−'}${Math.abs(Math.round(v * 10) / 10)}` : '');
   const stats = f => [num(f.hunger, '🍽️'), num(f.happy, '😊'), num(f.energy, '⚡'), num(f.disc, '🎓'), num(f.weight, '⚖️')].filter(Boolean).join('  ');
 
@@ -26,6 +33,7 @@
     if (compact) mid.classList.add('fc-compact');
     function paint() {
       const it = items[i], f = it.f, s = src(f);
+      strip(f);                                                                  // precarga la escena de comer
       if (s) { img.hidden = false; emo.hidden = true; img.src = s; } else { img.hidden = true; emo.hidden = false; emo.textContent = it.icon || f.icon || '🍽️'; }
       name.textContent = (it.label || f.name) + (it.sub ? ' · ' + it.sub : '') + (items.length > 1 ? `  (${i + 1}/${items.length})` : '');
       st.textContent = it.line != null ? it.line : stats(f);
@@ -45,5 +53,6 @@
     paint();
     a.openPanel([a.p(title), mid, name, st, acts], { full: true });
   }
-  L.food = { show, src, stats };
+  L.food = { show, src, stats, strip };
+  setTimeout(() => HAS.forEach(id => strip({ id })), 2500);     // precarga las escenas de comer (pesan poco y salen de la caché)
 })();

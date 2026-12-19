@@ -345,6 +345,13 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.100.0 · Escena de comer (fase 2)
+
+- Al dar de comer (con gráficos HD) el plato **cae junto a Limagochi** y se come en **4 etapas** (lleno, 2/3, 1/3, casi vacío) con un saltito y migas en cada bocado. La **vajilla se queda** (cuenco, vaso, bandeja) y también los huesos, espinas, conchas y palillos; al final todo se desvanece y sale el corazón.
+- Limagochi **mastica** (sube y baja) y suena un ñam en cada bocado. Las sopas, cremas, curry, fondue, paella, lasaña y pimientos sueltan **vapor** (por código) al principio.
+- 43 tiras de 4 etapas `docs/food/s_<id>.png` (28 de Gemini, 3 de la hoja de bocados y 12 con bocados por código). Se precargan solas.
+- Sin dibujo (bebidas, platos de temporada) o sin HD: el efecto de siempre.
+
 ## v3.99.2 · Cosquillas manteniendo el dedo
 
 - Las cosquillas ahora piden **mantener el dedo 2 segundos** sobre el Limagochi; un toque corto ya no las activa (evita pulsaciones accidentales) y sigue abriendo el mueble de debajo si lo hay.
