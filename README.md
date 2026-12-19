@@ -345,6 +345,14 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.101.0 · Lima Ruta renovado
+- **Vista girada y con profundidad**: la carretera se curva hacia la izquierda en el horizonte, con montañas lejanas, bruma y viñeta; sombras que caen hacia la derecha en barriles, Limagochis, monedas, rocas, cactus y postes.
+- **Suelo copiado de Lima Kart**: arena en damero (`#e9d08e`/`#dfc47e`), asfalto gris con rodadas, bordillo rojo y blanco y rayas discontinuas, todo en perspectiva y moviéndose a la velocidad de los objetos. Valla lateral con postes y sombra. Rocas y cactus de decorado.
+- **Barriles nuevos**: forma abombada con aros de acero y tablones; **se ponen rojos con cada disparo** (y un poco más rojos cuanto más dañados). Insignia circular con icono vectorial flotando encima.
+- **Disparos y explosiones**: balas trazadoras naranjas (azules las perforantes), destello en la boca, anillo de impacto con chispas en cada golpe y explosiones con anillo, humo y chispas al romper barriles o derrotar Limagochis.
+- **Interfaz moderna**: paneles de cristal, corazones, monedas, escudo, pistola y bomba dibujados como vectores (se acabaron los emojis), botón de cerrar redondo, tarjeta de fin de partida con botones con relieve.
+- Lienzo a doble resolución (más nítido en móvil) y el dedo ahora se sitúa justo debajo del Limagochi pese al giro de la vista.
+
 ## v3.100.0 · Escena de comer (fase 2)
 
 - Al dar de comer (con gráficos HD) el plato **cae junto a Limagochi** y se come en **4 etapas** (lleno, 2/3, 1/3, casi vacío) con un saltito y migas en cada bocado. La **vajilla se queda** (cuenco, vaso, bandeja) y también los huesos, espinas, conchas y palillos; al final todo se desvanece y sale el corazón.
