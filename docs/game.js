@@ -1377,10 +1377,14 @@ function drawSprite(rows, x, y, o = {}) {
 /* ---- sprites HD (opcional, Ajustes → Gráficos HD): una hoja PNG por forma con una fila por expresión (hd.js / tools/build_hd.py) ---- */
 const HDIMG = {};
 function hdSet(id) {
-  const m = hdOn && L.HD && L.HD[id]; if (!m) return null;
-  const im = HDIMG[id] || (HDIMG[id] = Object.assign(new Image(), { src: m.sheet }));
+  let m = hdOn && L.HD && L.HD[id]; if (!m) return null;
+  const kw = L.HDK && L.HDK[id] && L.settings.get('kawaii') !== false;                  // estilo kawaii: hoja más fina (cell/64 = res)
+  const key = kw ? id + '#k' : id;
+  if (kw) m = HDKM[id] || (HDKM[id] = Object.assign({}, m, L.HDK[id], { res: L.HDK[id].cell / 64 }));
+  const im = HDIMG[key] || (HDIMG[key] = Object.assign(new Image(), { src: m.sheet }));
   return im.complete && im.naturalWidth ? { m, im } : null;
 }
+const HDKM = {};
 /* caja del cuerpo HD (píxeles opacos del fotograma «idle», en píxeles del dibujo); se calcula una vez por forma */
 function hdBox(h) {
   if (h.bb) return h.bb;
@@ -1389,18 +1393,19 @@ function hdBox(h) {
   q.drawImage(h.im, 0, 0, h.m.cell, h.m.cell, 0, 0, h.m.cell, h.m.cell);
   const d = q.getImageData(0, 0, h.m.cell, h.m.cell).data; let l = 99, r = 0, t = 99, b = 0;
   for (let j = 0; j < h.m.cell; j++) for (let i = 0; i < h.m.cell; i++) if (d[(j * h.m.cell + i) * 4 + 3] > 40) { l = Math.min(l, i); r = Math.max(r, i); t = Math.min(t, j); b = Math.max(b, j); }
-  return (h.bb = { l, r, t, b });
+  const rs = h.m.res || 1;
+  return (h.bb = { l: l / rs, r: r / rs, t: t / rs, b: b / rs });
 }
 /* disfraz de temporada en HD: ropa recortada con la silueta del cuerpo + gorro y barba/alas/gafas, sea cual sea la forma */
 let costumeCv = null;
 function costumeHD(h, face, now, x, y, flip, ev, back) {
-  const m = h.m, f = m.faces[face] || m.faces.idle, c = m.cell, k = 2 / SC, bb = hdBox(h), i = Math.floor(now / 140) % f[1];
+  const m = h.m, f = m.faces[face] || m.faces.idle, c = m.cell, rs = m.res || 1, k = 2 / SC, bb = hdBox(h), i = Math.floor(now / 140) % f[1];
   const dx = m.at[0] - m.anchor[0] * k, dy = m.at[1] - m.anchor[1] * k, mid = (bb.l + bb.r) / 2, cx = x + dx + mid * k, w = (bb.r - bb.l) * k, ty = y + dy + bb.t * k, bt = y + dy + bb.b * k, H = bt - ty;
   const flipX = X => flip ? 2 * (x + 12) - X : X;
-  if (!costumeCv) { costumeCv = document.createElement('canvas'); costumeCv.width = costumeCv.height = c; }
+  if (!costumeCv) costumeCv = document.createElement('canvas'); if (costumeCv.width !== c) costumeCv.width = costumeCv.height = c;
   const q = costumeCv.getContext('2d'); q.clearRect(0, 0, c, c); q.globalCompositeOperation = 'source-over';
-  q.drawImage(h.im, i * c, f[0] * c, c, c, 0, 0, c, c);
-  q.globalCompositeOperation = 'source-atop';
+  q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(h.im, i * c, f[0] * c, c, c, 0, 0, c, c);
+  q.globalCompositeOperation = 'source-atop'; q.setTransform(rs, 0, 0, rs, 0, 0);
   const yy = a => a * 1;                                                                   // trabajamos en píxeles del dibujo
   const T = bb.t, B = bb.b, L0 = bb.l, R0 = bb.r, hh = B - T;
   const rect = (x0, y0, w0, h0, col) => { q.fillStyle = col; q.fillRect(x0, y0, w0, h0); };
@@ -1417,7 +1422,7 @@ function costumeHD(h, face, now, x, y, flip, ev, back) {
     for (let n = 0; n < 12; n++) rect(L0 - 1, T + hh * 0.72 + n * hh * 0.05, R0 - L0 + 2, hh * 0.05, n % 2 ? '#ffffff' : '#e0523f');
   }
   const draw = (img, sx, sy, sw, sh, X, Y, Wd, Hd) => { g.save(); if (flip) { g.translate(2 * (x + 12), 0); g.scale(-1, 1); } g.drawImage(img, sx, sy, sw, sh, X, Y, Wd, Hd); g.restore(); };
-  draw(costumeCv, 0, 0, c, c, x + dx, y + dy, c * k, c * k);
+  draw(costumeCv, 0, 0, c, c, x + dx, y + dy, c * k / rs, c * k / rs);
   // complementos dibujados encima (se espejan con flip)
   const fx = flip ? -1 : 1;
   if (ev === 'navidad') {                                                                  // barba (de espaldas no se ve)
@@ -1441,13 +1446,13 @@ function costumeHD(h, face, now, x, y, flip, ev, back) {
   L.world.headHD(g, ev, flipX(cx), ty + 0.9, w, flip);
 }
 function drawHD(h, face, now, x, y, o = {}) {
-  const m = h.m, f = m.faces[face] || m.faces.idle, c = m.cell, k = 2 / SC;               // 1 píxel del dibujo = 2 píxeles del búfer
+  const m = h.m, f = m.faces[face] || m.faces.idle, c = m.cell, k = 2 / SC, rs = m.res || 1;   // 1 píxel del dibujo = 2 píxeles del búfer
   const i = Math.floor(now / 140) % f[1];
   const dx = m.at[0] - m.anchor[0] * k, dy = m.at[1] - m.anchor[1] * k;                  // alinea el cuerpo con el hueco del sprite clásico
   const gg = o.ctx || g;
   gg.save();
   if (o.flip) { gg.translate(2 * (x + 12), 0); gg.scale(-1, 1); }
-  gg.drawImage(h.im, i * c, f[0] * c, c, c, x + dx, y + dy, c * k, c * k);
+  gg.drawImage(h.im, i * c, f[0] * c, c, c, x + dx, y + dy, c * k / rs, c * k / rs);
   gg.restore();
 }
 

@@ -216,6 +216,7 @@ function openSettings(back) {
     a.btn(`▦ Rejilla de píxeles: ${onoff(L.grid && L.grid.on())}`, () => { L.grid && L.grid.toggle(); openSettings(back); }),
     a.btn(`🔲 Píxel fino: ${onoff(L.settings.get('fine'))}`, () => { L.settings.set('fine', !L.settings.get('fine')); a.setFine(L.settings.get('fine')); openSettings(back); }),
     a.btn(`🕹️ Pixel art (estilo clásico): ${onoff(!L.settings.get('hd'))}`, () => { L.settings.set('hd', !L.settings.get('hd')); a.setHD(L.settings.get('hd')); openSettings(back); }),
+    a.btn(`🌸 Estilo kawaii (Naturaleza): ${onoff(L.settings.get('kawaii'))}`, () => { L.settings.set('kawaii', !L.settings.get('kawaii')); a.render(); openSettings(back); }),
     a.p('Por defecto el juego se ve en HD (más detalle y animaciones). Activa el pixel art para ver el dibujo clásico de siempre.'),
     a.btn(`😴 Descanso del dueño: ${onoff(L.settings.get('rest'))}`, () => { L.settings.set('rest', !L.settings.get('rest')); L.school.fixSlot(); a.render(); openSettings(back); }),
     ...(L.settings.get('rest') ? [a.row(

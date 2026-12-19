@@ -345,6 +345,13 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.102.0 · Estilo kawaii para la clase Naturaleza
+
+- Las 16 formas de Naturaleza (Limita, baby, child_naughty, teen_good, teen_naughty, brote, estrella, flor, glotona, gominola, grunona, guerrera, marchita, piruleta, rebelde y huevo) tienen una segunda hoja HD en estilo kawaii (`docs/hd/k_*.png`, celdas de 96 px; la Limita, de 128 px) con las mismas 20 animaciones.
+- Nuevo `docs/hd_kawaii.js` (`LIMA.HDK`) y factor de resolución `res` en el dibujo HD (también en disfraces y sombreros).
+- Ajustes → **🌸 Estilo kawaii (Naturaleza)** SÍ/NO (activado por defecto). Desactivarlo devuelve el HD clásico; el resto de clases no cambia.
+- Prueba nueva: tamaño de cada hoja, que se dibuja distinto del clásico y que se puede desactivar.
+
 ## v3.101.1 · Lima Ruta: la felicidad ya no tiene tope diario
 - Las monedas (doradas o azules), el bonus de las 10 y el jefe suman siempre felicidad; solo el dinero conserva su límite de 30 al día.
 

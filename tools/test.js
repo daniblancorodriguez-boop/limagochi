@@ -47,7 +47,7 @@ async function open() {
   page.on('dialog', d => d.accept());
   await page.goto(URL);
   await page.waitForFunction(() => window.LIMA && LIMA.api && LIMA.api.S());
-  await page.evaluate(() => { LIMA.api.closePanel(); LIMA.settings.set('hd', false); LIMA.api.setHD(false); });     // las pruebas leen píxeles clásicos; HD se prueba aparte
+  await page.evaluate(() => { LIMA.api.closePanel(); LIMA.settings.set('hd', false); LIMA.settings.set('kawaii', false); LIMA.api.setHD(false); });     // las pruebas leen píxeles clásicos; HD se prueba aparte
   return page;
 }
 const noErrors = page => ok(page.errs.length === 0, 'errores de JavaScript: ' + page.errs.join(' | '));
@@ -1153,6 +1153,32 @@ test('HD: Limita se dibuja con sprites de alta definición, el resto sigue igual
   eq(r.w1, 288, 'pantalla HD de 288 px'); eq(r.w0, r.w2, 'al desactivar HD vuelve el modo anterior');
   eq(r.items.join(','), '', 'objetos HD con otro tamaño que el clásico');
   ok(r.other > 10, 'las otras formas también se dibujan en HD: ' + r.other); eq(r.forms, 'egg', 'las 16 formas tienen HD con vista de espaldas y amor (el huevo solo reposo): ' + r.forms); eq(r.back, 0, 'al desactivar vuelve al sprite clásico');
+  noErrors(p);
+});
+
+test('HD kawaii: las formas de Naturaleza tienen hoja kawaii (tamaño correcto), se ven distintas al clásico y se puede desactivar', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(async () => {
+    const a = LIMA.api, s = a.S(); LIMA.settings.set('cycle', false);
+    s.stage = 'child'; s.form = 'child_naughty'; s.sleeping = false; s.meta.first.on = false; s.room.where = 'salon'; s.sick = false; s.dirt = 0; s.hunger = 70; s.happy = 70; a.closePanel();
+    const out = { bad: [], n: Object.keys(LIMA.HDK).length };
+    for (const id of Object.keys(LIMA.HDK)) {
+      const k = LIMA.HDK[id], h = LIMA.HD[id]; if (!h) { out.bad.push(id + ':sinHD'); continue; }
+      const im = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = k.sheet; });
+      const rows = id === 'egg' ? 2 : 20;
+      if (!im || im.naturalWidth !== k.cell * 8 || im.naturalHeight !== k.cell * rows) out.bad.push(id + ':' + (im ? im.naturalWidth + 'x' + im.naturalHeight : 'carga'));
+    }
+    const snap = async () => { await new Promise(res => setTimeout(res, 500)); a.render(); return document.getElementById('lcd').toDataURL(); };
+    LIMA.settings.set('hd', true); a.setHD(true);
+    LIMA.settings.set('kawaii', false); const classic = await snap();
+    LIMA.settings.set('kawaii', true); const kaw = await snap();
+    out.differ = classic !== kaw;
+    LIMA.settings.set('kawaii', false); out.classicAgain = (await snap()).length > 1000;
+    return out;
+  });
+  eq(r.bad.join(','), '', 'hojas kawaii con el tamaño de su celda: ' + r.bad.join());
+  eq(r.n, 16, '16 formas con estilo kawaii');
+  ok(r.differ, 'el estilo kawaii se dibuja distinto al clásico'); ok(r.classicAgain, 'al desactivarlo vuelve el estilo clásico');
   noErrors(p);
 });
 
