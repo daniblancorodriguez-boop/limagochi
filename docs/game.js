@@ -1908,6 +1908,7 @@ function drawPet(now, frame, f) { let kwHands = false;
     const hd2 = hdSet(id), hy = (hd2 ? y + 7 + hd2.m.top / 3 : y + topRow(rows) + 1) - 4;
     R1(x + 6, hy + 2, 12, 4, '#ffffff'); R1(x + 5, hy + 1, 5, 3, '#ffffff'); R1(x + 14, hy + 1, 5, 3, '#ffffff'); R1(x + 8, hy - 1, 8, 3, '#ffffff'); R1(x + 6, hy + 5, 12, 1, '#c9d3dc'); R1(x + 9, hy, 1, 2, '#e8eef3'); R1(x + 14, hy, 1, 2, '#e8eef3');
   }
+  if (tickleAt && !t) { const k = Math.min(1, (Date.now() - tickleAt) / (window.__tickleHold != null ? window.__tickleHold : TICKLE_HOLD)); for (let i = 0; i < 4; i++) if (k > i / 4) drawHeart(x + 2 + i * 6, y + topRow(rows) - 5 - (i % 2)); }   // corazones que aparecen mientras mantienes el dedo
   if (t === 't_sing') {
     drawNote(x + 24 + Math.round(Math.sin(now / 200) * 2), Math.round(y + 8 - p * 12));
     drawNote(x - 5 + Math.round(Math.cos(now / 220) * 2), Math.round(y + 12 - ((p * 12 + 5) % 12)));
@@ -2781,11 +2782,11 @@ function setToolIcons() {
 
 /** Cosquillas: tocar al Limagochi lo hace reír y sube un poco la felicidad. Máx. 3 cada 30 min; luego «se aburre» hasta que pase el tiempo. */
 const TICKLE_MAX = 3, TICKLE_WIN = 30 * 60000;
-let tickleHeld = false;
+let tickleHeld = false, tickleAt = 0;     // tickleAt: instante en que empezó a mantenerse el dedo (para la barrita de progreso)
 const TICKLE_HOLD = 2000;   // ms con el dedo encima
-function tickle(x, y) {
+function tickle(x, y, m = 0) {
   const s = state, b = L.api.petBox();
-  if (x < b.x + 3 || x > b.x + b.w - 3 || y < b.y + 3 || y > b.y + b.h - 1) return false;                 // fuera del cuerpo
+  if (x < b.x + 3 - m || x > b.x + b.w - 3 + m || y < b.y + 3 - m || y > b.y + b.h - 1 + m) return false;        // fuera del cuerpo (con margen: el bicho se mueve mientras mantienes el dedo)
   if (s.stage === 'egg' || s.stage === 'dead' || s.pause || s.sleeping || s.room.use || L.school.isAway()) return false;
   if (s.sick) { setMsg('Está malito: nada de cosquillas ahora 🤒'); return true; }
   let k = { n: 0, t0: 0 }; try { k = JSON.parse(localStorage.getItem('limagochi.tickle') || 'null') || k; } catch { /* */ }
@@ -2797,6 +2798,7 @@ function tickle(x, y) {
   setMsg(['¡Jajaja! ¡Cosquillas! 😆', '¡Ji ji ji, para, para! 🤭', '¡Aaah, me haces cosquillas! 😂'][k.n - 1] + ` (+3 💛 ${k.n}/${TICKLE_MAX})`, 3500); Store.save();
   return true;
 }
+const tickle_over = (x, y) => { const b = L.api.petBox(); return x > b.x - 6 && x < b.x + b.w + 6 && y > b.y - 6 && y < b.y + b.h + 6; };   // ¿el dedo está sobre el bicho?
 function bindUI() {
   document.addEventListener('pointerdown', () => Sound.unlock(), { once: true });
   document.addEventListener('pointerdown', () => setTimeout(radioSync, 0));
@@ -2818,15 +2820,16 @@ function bindUI() {
   });
   /* Cosquillas: hay que MANTENER el dedo sobre el Limagochi 2 s (así no salen por un toque accidental). */
   let tickleTimer = 0, tickleXY = null;
-  const tickleStop = () => { clearTimeout(tickleTimer); tickleTimer = 0; tickleXY = null; };
+  const tickleStop = () => { clearTimeout(tickleTimer); tickleTimer = 0; tickleXY = null; tickleAt = 0; };
   canvas.addEventListener('pointerdown', e => {
     tickleHeld = false; tickleStop();
     if (L.mini.active() || guess.active || !panel.hidden) return;
-    const [fx, fy] = pt(e); tickleXY = [e.clientX, e.clientY];
-    tickleTimer = setTimeout(() => { tickleTimer = 0; if (tickle(fx * W, fy * H)) tickleHeld = true; }, window.__tickleHold != null ? window.__tickleHold : TICKLE_HOLD);
+    const [fx, fy] = pt(e); tickleXY = [e.clientX, e.clientY]; if (tickle_over(fx * W, fy * H)) tickleAt = Date.now();
+    tickleTimer = setTimeout(() => { tickleTimer = 0; tickleAt = 0; if (tickle(fx * W, fy * H, 9)) tickleHeld = true; }, window.__tickleHold != null ? window.__tickleHold : TICKLE_HOLD);
   });
   canvas.addEventListener('pointermove', e => { if (tickleXY && Math.hypot(e.clientX - tickleXY[0], e.clientY - tickleXY[1]) > 14) tickleStop(); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => canvas.addEventListener(t, tickleStop));
+  canvas.addEventListener('contextmenu', e => e.preventDefault());                    // la pulsación larga en el móvil no debe abrir el menú del navegador (cancelaba las cosquillas)
   canvas.addEventListener('pointerdown', e => {
     if (!L.mini.active()) return;
     e.preventDefault();

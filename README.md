@@ -345,6 +345,11 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.105.2 · Cosquillas más fiables
+
+- Las cosquillas fallaban porque el Limagochi se mueve mientras mantienes el dedo 2 s y al cumplirse el tiempo ya no estaba bajo el dedo: ahora se comprueba con margen. También se evita el menú de pulsación larga del navegador en el móvil, que cancelaba el gesto.
+- Mientras mantienes el dedo aparecen corazoncitos sobre el Limagochi (4 = listo) para saber que está funcionando.
+
 ## v3.105.1 · Kawaii en Lima Kart y Lima Ruta, felicidad del Kart sin tope
 
 - Las formas kawaii (por código, por defecto) también se ven en **Lima Kart** (pilotos de la parrilla, el coche, la grada, las tablas) y en **Lima Ruta** (tu Limagochi, enemigos y jefe). Respetan los ajustes «Estilo kawaii» y «Pixelado kawaii». Helper compartido `KAWAII.sheet64()` en `kawaii_cls.js`.
