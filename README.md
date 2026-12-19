@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.102.1 · Kawaii más nítido
+
+- Las hojas kawaii pasan a celdas de 192 px (antes 96/128) con reescalado Lanczos, algo de nitidez y contorno más oscuro en el borde, para que no se vean borrosas al dibujarse a 1:1. Paleta de 256 colores para que pesen ~19 MB en total.
+
 ## v3.102.0 · Estilo kawaii para la clase Naturaleza
 
 - Las 16 formas de Naturaleza (Limita, baby, child_naughty, teen_good, teen_naughty, brote, estrella, flor, glotona, gominola, grunona, guerrera, marchita, piruleta, rebelde y huevo) tienen una segunda hoja HD en estilo kawaii (`docs/hd/k_*.png`, celdas de 96 px; la Limita, de 128 px) con las mismas 20 animaciones.
