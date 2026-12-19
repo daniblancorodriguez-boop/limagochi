@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.103.0 · Lima macarra kawaii dibujada por código
+
+- Nuevo `docs/kawaii.js`: renderizador por código (cuerpo con degradado y brillo, pies pequeños fijos con línea oscura por debajo, bracitos que nacen en la curva baja del cuerpo y giran desde ahí, 20 expresiones animadas, tupé de hojas). Se prerrenderiza a una hoja en memoria con el mismo formato que los PNG, así que sombreros, disfraces y minijuegos funcionan igual.
+- La forma `child_naughty` (Lima macarra) usa este renderizador cuando el estilo kawaii está activo (si no, el PNG de Gemini o el HD clásico).
+- Ajustes → **🔳 Pixelado kawaii** SÍ/NO (activado: pixelado ligero con borde duro y paleta reducida).
+
 ## v3.102.1 · Kawaii más nítido
 
 - Las hojas kawaii pasan a celdas de 192 px (antes 96/128) con reescalado Lanczos, algo de nitidez y contorno más oscuro en el borde, para que no se vean borrosas al dibujarse a 1:1. Paleta de 256 colores para que pesen ~19 MB en total.

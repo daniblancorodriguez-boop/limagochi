@@ -1376,9 +1376,25 @@ function drawSprite(rows, x, y, o = {}) {
 
 /* ---- sprites HD (opcional, Ajustes → Gráficos HD): una hoja PNG por forma con una fila por expresión (hd.js / tools/build_hd.py) ---- */
 const HDIMG = {};
+/* formas kawaii dibujadas por código (kawaii.js): se prerrenderizan a una hoja en memoria con el mismo formato que los PNG (8 columnas × 20 filas) */
+const KAWAII_CODE = { child_naughty: true };
+const KSHEET = {};
+function kawaiiSheet(id, px) {
+  const key = id + (px ? '#p' : '#s'); if (KSHEET[key]) return KSHEET[key];
+  const C = 192, cv = document.createElement('canvas'); cv.width = 8 * C; cv.height = 20 * C; const q = cv.getContext('2d');
+  q.imageSmoothingEnabled = false;
+  window.KAWAII.FACES.forEach((face, r) => { for (let f = 0; f < 8; f++) { q.save(); q.translate(f * C + C / 2, r * C + 58 * 3); q.scale(3, 3); if (px) window.KAWAII.drawPixel(q, { face, f }, 1.4); else window.KAWAII.draw(q, { face, f }); q.restore(); } });
+  cv.complete = true; cv.naturalWidth = cv.width; return (KSHEET[key] = cv);
+}
 function hdSet(id) {
   let m = hdOn && L.HD && L.HD[id]; if (!m) return null;
-  const kw = L.HDK && L.HDK[id] && L.settings.get('kawaii') !== false;                  // estilo kawaii: hoja más fina (cell/64 = res)
+  const kwOn = L.settings.get('kawaii') !== false;
+  if (kwOn && KAWAII_CODE[id] && window.KAWAII) {                                         // kawaii por código
+    const px = L.settings.get('kawaiiPx') !== false, key = id + (px ? '#cp' : '#cs');
+    m = HDKM[key] || (HDKM[key] = Object.assign({}, m, { cell: 192, res: 3 }));
+    return { m, im: kawaiiSheet(id, px) };
+  }
+  const kw = L.HDK && L.HDK[id] && kwOn;                                                   // estilo kawaii en PNG: hoja más fina (cell/64 = res)
   const key = kw ? id + '#k' : id;
   if (kw) m = HDKM[id] || (HDKM[id] = Object.assign({}, m, L.HDK[id], { res: L.HDK[id].cell / 64 }));
   const im = HDIMG[key] || (HDIMG[key] = Object.assign(new Image(), { src: m.sheet }));
