@@ -345,6 +345,9 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.101.1 · Lima Ruta: la felicidad ya no tiene tope diario
+- Las monedas (doradas o azules), el bonus de las 10 y el jefe suman siempre felicidad; solo el dinero conserva su límite de 30 al día.
+
 ## v3.101.0 · Lima Ruta renovado
 - **Vista girada y con profundidad**: la carretera se curva hacia la izquierda en el horizonte, con montañas lejanas, bruma y viñeta; sombras que caen hacia la derecha en barriles, Limagochis, monedas, rocas, cactus y postes.
 - **Suelo copiado de Lima Kart**: arena en damero (`#e9d08e`/`#dfc47e`), asfalto gris con rodadas, bordillo rojo y blanco y rayas discontinuas, todo en perspectiva y moviéndose a la velocidad de los objetos. Valla lateral con postes y sombra. Rocas y cactus de decorado.

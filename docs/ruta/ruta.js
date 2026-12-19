@@ -3,14 +3,14 @@
    · Tu Limagochi (con casco azul) dispara solo; muévete arrastrando el dedo (o con ← →).
    · Los barriles llevan monedas, mejoras de arma, escudo o bomba. Con 10 monedas aparece el JEFE FINAL: al vencerlo (o morir) acaba la partida.
    · Monedas: máximo 30 de verdad al día (las que suman al juego principal); pasado el límite salen AZULES (virtuales: solo cuentan para llegar a 10).
-   · Felicidad: +1 por moneda y un bonus grande al juntar las 10 (tope diario). Se entrega al juego principal por localStorage ('limaruta.pending').
+   · Felicidad: +1 por moneda y un bonus grande al juntar las 10 (sin tope diario: solo el dinero está limitado). Se entrega al juego principal por localStorage ('limaruta.pending').
    ========================================================================== */
 (() => {
 'use strict';
 const cv = document.getElementById('c'), g = cv.getContext('2d'), W = 360, H = 640, HOR = 130, PY = H - 110;
 const DPR = Math.min(3, Math.max(2, window.devicePixelRatio || 2)); cv.width = W * DPR; cv.height = H * DPR; g.setTransform(DPR, 0, 0, DPR, 0, 0);   // lienzo nítido (2×)
 const CURVE = -34;                                           // la vista está girada: el fondo de la carretera se desplaza a la izquierda
-const MAXG = 10, MAXD = 30, HAPPY_COIN = 1, HAPPY_BONUS = 20, HAPPY_DAY = 60;
+const MAXG = 10, MAXD = 30, HAPPY_COIN = 1, HAPPY_BONUS = 20;
 const px = z => Math.pow(Math.max(0, 1 - z), 1.6), sy = z => HOR + (PY + 60 - HOR) * px(z), sc = z => 0.3 + 1.25 * px(z), cxz = z => W / 2 + CURVE * (1 - px(z)), lane = z => 150 * (0.35 + 0.65 * px(z)), sx = (x, z) => cxz(z) + x * lane(z);
 const rnd = (a, b) => a + Math.random() * (b - a);
 const ls = { get(k, d) { try { const v = localStorage.getItem('limaruta.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem('limaruta.' + k, JSON.stringify(v)); } catch { /* */ } } };
@@ -18,7 +18,7 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.ge
 let daily = ls.get('daily', null); if (!daily || daily.d !== today()) { daily = { d: today(), gold: 0, h: 0 }; ls.set('daily', daily); }
 /** Entrega al juego principal (se aplica al volver): monedas, felicidad, cansancio y partidas. */
 function give(o) { const p = ls.get('pending', { c: 0, h: 0, e: 0, n: 0 }); ls.set('pending', { c: p.c + (o.c || 0), h: p.h + (o.h || 0), e: p.e + (o.e || 0), n: p.n + (o.n || 0) }); }
-const happy = n => { const k = Math.max(0, Math.min(n, HAPPY_DAY - daily.h)); daily.h += k; ls.set('daily', daily); give({ h: k }); return k; };
+const happy = n => { const k = Math.max(0, n); daily.h += k; ls.set('daily', daily); give({ h: k }); return k; };
 
 /* sprites HD: hojas de 8 fotogramas de 64 px (fila 0 de frente, fila 12 de espaldas) */
 const SH = {}; const sheet = name => { if (!SH[name]) { const im = new Image(); im.src = '../hd/' + name + '.png'; SH[name] = im; } return SH[name]; };

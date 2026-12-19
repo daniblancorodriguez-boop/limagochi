@@ -241,7 +241,7 @@ function applyKart() {
   try { localStorage.removeItem('limakart.pending'); } catch { /* */ }
   state.happy = clamp(state.happy + p.h); state.energy = clamp(state.energy - p.e);
   if (state.rk) state.rk.kart += p.n;                        // clase Roca: las carreras cuentan como juegos
-  setMsg(`🏎️ ${p.n} carrera${p.n > 1 ? 's' : ''} de Lima Kart: ${p.h > 0 ? '+' + p.h + ' felicidad' : 'hoy ya no da más felicidad'}`, 5000); Store.save();
+  setMsg(`🏎️ ${p.n} carrera${p.n > 1 ? 's' : ''} de Lima Kart: ${p.h > 0 ? '+' + p.h + ' felicidad' : 'sin monedas, sin felicidad'}`, 5000); Store.save();
 }
 /** Efecto de Lima Ruta: monedas reales (máx. 30 al día, controlado allí), felicidad y cansancio. */
 function applyRuta() {
@@ -250,7 +250,7 @@ function applyRuta() {
   try { localStorage.removeItem('limaruta.pending'); } catch { /* */ }
   state.happy = clamp(state.happy + (p.h || 0)); state.energy = clamp(state.energy - (p.e || 0));
   if (p.c > 0) earn(p.c);
-  setMsg(`🔫 Lima Ruta: ${p.c > 0 ? '+' + p.c + ' 🪙 · ' : ''}${p.h > 0 ? '+' + p.h + ' felicidad' : 'hoy ya no da más felicidad'}`, 5000); Store.save();
+  setMsg(`🔫 Lima Ruta: ${p.c > 0 ? '+' + p.c + ' 🪙 · ' : ''}${p.h > 0 ? '+' + p.h + ' felicidad' : 'sin monedas, sin felicidad'}`, 5000); Store.save();
 }
 const Store = {
   load() {
