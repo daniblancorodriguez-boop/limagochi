@@ -345,6 +345,11 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.105.1 · Kawaii en Lima Kart y Lima Ruta, felicidad del Kart sin tope
+
+- Las formas kawaii (por código, por defecto) también se ven en **Lima Kart** (pilotos de la parrilla, el coche, la grada, las tablas) y en **Lima Ruta** (tu Limagochi, enemigos y jefe). Respetan los ajustes «Estilo kawaii» y «Pixelado kawaii». Helper compartido `KAWAII.sheet64()` en `kawaii_cls.js`.
+- **Lima Kart da felicidad siempre**: se quita el tope diario de felicidad (+8/+5/+4 por podio, +2 resto); solo las monedas tienen límite.
+
 ## v3.105.0 · Kawaii en todas las clases, sonido en Lima Ruta, Lima Kart más difícil
 
 - **Kawaii por código en Roca, Fuego, Luna y Cosmos** (128 formas con huevos y bebés), activado por defecto: mismo cuerpo integrado que Naturaleza, con el color y las proporciones de cada forma (sacados de su sprite) y un accesorio propio (hoja, cristal, sombrero, llama, cuernos, anillo, antena, alas, nube, cola de cometa…). `docs/kawaii_cls.js`.

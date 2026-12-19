@@ -26,7 +26,8 @@ const RACERS = [
   { sheet: 'guerrera', name: 'GUERRERA', body: '#2dd4bf' }, { sheet: 'grunona', name: 'GRUNONA', body: '#9aa3b0' }
 ];
 const SHEETS = {}; let sheetsLeft = RACERS.length;
-const loadSheet = (name, cnt) => { if (SHEETS[name]) return; const im = new Image(); if (cnt) im.onload = im.onerror = () => { sheetsLeft--; }; im.src = '../hd/' + name + '.png'; SHEETS[name] = im; };
+const kawaiiSheet = name => (window.KAWAII && window.KAWAII.sheet64) ? window.KAWAII.sheet64(name) : null;      // formas kawaii por código (kawaii_cls.js)
+const loadSheet = (name, cnt) => { if (SHEETS[name]) return; try { const kc = kawaiiSheet(name); if (kc) { SHEETS[name] = kc; if (cnt) sheetsLeft--; return; } } catch { /* */ } const im = new Image(); if (cnt) im.onload = im.onerror = () => { sheetsLeft--; }; im.src = '../hd/' + name + '.png'; SHEETS[name] = im; };
 RACERS.forEach(r => loadSheet(r.sheet, true));
 /* Formas de las clases (Roca, Fuego, Luna): aparecen como pilotos al descubrirlas en el álbum del juego principal (mismo localStorage). */
 const PILOTS = (() => {
@@ -634,7 +635,7 @@ function finishRace() {
   const coins = store.get('coins', 0) + prize; store.set('coins', coins);
   { /* efecto en Limagochi: felicidad según el puesto (tope diario) y algo de cansancio; el juego principal lo aplica al volver */
     const day = new Date().toLocaleDateString('sv'), dd = store.get('daily', { day, h: 0 }), d = dd.day === day ? dd : { day, h: 0 };
-    const h = Math.min([8, 5, 4][pos - 1] || 2, Math.max(0, 30 - d.h)), pd = store.get('pending', { h: 0, e: 0, n: 0 });
+    const h = [8, 5, 4][pos - 1] || 2, pd = store.get('pending', { h: 0, e: 0, n: 0 });
     d.h += h; store.set('daily', d); store.set('pending', { h: pd.h + h, e: pd.e + 3, n: pd.n + 1 }); S.happyGain = h;
   }
   const best = store.get('best', {}); let rec = false; if (S.me.fin && (!best[S.def.id + S.laps] || S.me.finT < best[S.def.id + S.laps])) { best[S.def.id + S.laps] = S.me.finT; store.set('best', best); rec = true; }

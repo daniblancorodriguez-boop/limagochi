@@ -21,7 +21,7 @@ function give(o) { const p = ls.get('pending', { c: 0, h: 0, e: 0, n: 0 }); ls.s
 const happy = n => { const k = Math.max(0, n); daily.h += k; ls.set('daily', daily); give({ h: k }); return k; };
 
 /* sprites HD: hojas de 8 fotogramas de 64 px (fila 0 de frente, fila 12 de espaldas) */
-const SH = {}; const sheet = name => { if (!SH[name]) { const im = new Image(); im.src = '../hd/' + name + '.png'; SH[name] = im; } return SH[name]; };
+const SH = {}; const sheet = name => { if (!SH[name]) { try { const kc = window.KAWAII && KAWAII.sheet64 && KAWAII.sheet64(name); if (kc) return (SH[name] = kc); } catch { /* */ } const im = new Image(); im.src = '../hd/' + name + '.png'; SH[name] = im; } return SH[name]; };
 const me = ls.get('me', { sheet: 'limita', top: 12 });
 const FALLBACK = ['rebelde', 'glotona', 'gominola', 'piruleta', 'estrella', 'guerrera', 'grunona'];
 const POOL = (() => {

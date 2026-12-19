@@ -48,5 +48,15 @@
     if (a.back) def.back = (g, c) => a.back(g, c, accC); if (a.front) def.front = (g, c, body) => a.front(g, c, body, accC);
     K.FORMS[id] = def;
   }
+  /* hoja de 64 px por celda (solo frente y espalda) para juegos que usan las hojas PNG: Lima Kart y Lima Ruta. Devuelve null si no hay forma kawaii o está desactivado */
+  K.sheet64 = name => {
+    let set = {}; try { set = JSON.parse(localStorage.getItem('limagochi.settings') || '{}'); } catch { /* */ }
+    if (set.kawaii === false) return null;
+    const p = (window.KPILOTS || []).find(q => q.sheet === name), form = name === 'limita' ? 'child_good' : p ? p.id : name;
+    if (!K.FORMS[form] && !K.EGGP[form]) return null;
+    const cv = document.createElement('canvas'); cv.width = 8 * 64; cv.height = 13 * 64; const q = cv.getContext('2d'), px = set.kawaiiPx !== false;
+    [[0, 'idle'], [12, 'back']].forEach(([r, face]) => { for (let f = 0; f < 8; f++) { q.save(); q.translate(f * 64 + 32, r * 64 + 58); const o = { face, f, form }; if (px) K.drawPixel(q, o, 1.4); else K.draw(q, o); q.restore(); } });
+    cv.complete = true; cv.naturalWidth = cv.width; return cv;
+  };
   K.CLASS_IDS = Object.keys(T);
 })();
