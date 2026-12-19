@@ -1163,8 +1163,8 @@ test('HD kawaii: las formas de Naturaleza tienen hoja kawaii (tamaño correcto),
     s.stage = 'child'; s.form = 'child_naughty'; s.sleeping = false; s.meta.first.on = false; s.room.where = 'salon'; s.sick = false; s.dirt = 0; s.hunger = 70; s.happy = 70; a.closePanel();
     const out = { bad: [], n: 0 };
     LIMA.settings.set('hd', true); a.setHD(true); LIMA.settings.set('kawaii', true);
-    for (const id of ['child_good', 'child_naughty', 'baby', 'teen_good', 'teen_naughty', 'brote', 'estrella', 'flor', 'glotona', 'gominola', 'grunona', 'guerrera', 'marchita', 'piruleta', 'rebelde', 'egg']) {
-      out.n++; const h = a.hdSet(id), rows = id === 'egg' ? 2 : 20;
+    for (const id of ['child_good', 'child_naughty', 'baby', 'teen_good', 'teen_naughty', 'brote', 'estrella', 'flor', 'glotona', 'gominola', 'grunona', 'guerrera', 'marchita', 'piruleta', 'rebelde', 'egg', 'r_egg', 'r_canto', 'f_llama', 'l_creciente', 'c_nebulosa', 'c_egg']) {
+      out.n++; const h = a.hdSet(id), rows = /egg$/.test(id) ? 2 : 20;
       if (!h || h.im.width !== 192 * 8 || h.im.height !== 192 * rows) out.bad.push(id + ':' + (h ? h.im.width + 'x' + h.im.height : 'nulo'));
     }
     const snap = async () => { await new Promise(res => setTimeout(res, 500)); a.render(); return document.getElementById('lcd').toDataURL(); };
@@ -1176,7 +1176,7 @@ test('HD kawaii: las formas de Naturaleza tienen hoja kawaii (tamaño correcto),
     return out;
   });
   eq(r.bad.join(','), '', 'hojas kawaii con el tamaño de su celda: ' + r.bad.join());
-  eq(r.n, 16, '16 formas con estilo kawaii');
+  eq(r.n, 22, '22 formas con estilo kawaii');
   ok(r.differ, 'el estilo kawaii se dibuja distinto al clásico'); ok(r.classicAgain, 'al desactivarlo vuelve el estilo clásico');
   noErrors(p);
 });

@@ -1378,14 +1378,15 @@ function drawSprite(rows, x, y, o = {}) {
 const HDIMG = {};
 /* formas kawaii dibujadas por código (kawaii.js): se prerrenderizan a una hoja en memoria con el mismo formato que los PNG (8 columnas × 20 filas) */
 const KAWAII_CODE = {}; ['child_naughty', 'child_good', 'baby', 'teen_good', 'teen_naughty', 'brote', 'estrella', 'flor', 'glotona', 'gominola', 'grunona', 'guerrera', 'marchita', 'piruleta', 'rebelde', 'egg'].forEach(k => { KAWAII_CODE[k] = true; });
+if (window.KAWAII && KAWAII.CLASS_IDS) KAWAII.CLASS_IDS.forEach(k => { KAWAII_CODE[k] = true; });          // Roca, Fuego, Luna y Cosmos
 const KSHEET = {};
 function kawaiiSheet(id, px) {
   const key = id + (px ? '#p' : '#s'); if (KSHEET[key]) return KSHEET[key];
-  const egg = id === 'egg', faces = egg ? ['idle', 'crack'] : window.KAWAII.FACES;
+  const egg = /(^|_)egg$/.test(id), faces = egg ? ['idle', 'crack'] : window.KAWAII.FACES;
   const C = 192, cv = document.createElement('canvas'); cv.width = 8 * C; cv.height = faces.length * C; const q = cv.getContext('2d');
   q.imageSmoothingEnabled = false;
   faces.forEach((face, r) => { for (let f = 0; f < 8; f++) { q.save(); q.translate(f * C + C / 2, r * C + 58 * 3); q.scale(3, 3); const o = { face, f: egg ? f * 4 : f, form: id }; if (px) window.KAWAII.drawPixel(q, o, 1.4); else window.KAWAII.draw(q, o); q.restore(); } });
-  cv.complete = true; cv.naturalWidth = cv.width; return (KSHEET[key] = cv);
+  cv.complete = true; cv.naturalWidth = cv.width; cv.kawaiiCode = true; return (KSHEET[key] = cv);
 }
 function hdSet(id) {
   let m = hdOn && L.HD && L.HD[id]; if (!m) return null;
@@ -1751,7 +1752,7 @@ function backRows(rows) {                         // vista de espaldas: sin ojos
     return best || c;
   }).join(''));
 }
-function drawPet(now, frame, f) {
+function drawPet(now, frame, f) { let kwHands = false;
   const s = state;
   if (s.stage === 'dead') { drawTomb(); return; }
   if (evo) { if (now > evo.start + evo.dur) evo = null; else { drawEvo(now); return; } }
@@ -1856,7 +1857,7 @@ function drawPet(now, frame, f) {
     g.restore();
   } else {
     const small = u === 'sun' || u === 'pool';                               // en la tumbona y la piscina se ve más pequeña
-    const hd = !small && hdSet(id);
+    const hd = !small && hdSet(id); kwHands = !!(hd && hd.im && hd.im.kawaiiCode);          // el kawaii por código ya dibuja sus propias manos al saludar y aplaudir
     const cosId = !small && L.season.active(s), cos = hd ? null : cosId;                     // con HD el disfraz se dibuja encima de la mascota HD; en píxel art, el clásico
     const HDF = { t_yawn: 'yawn', q_stretch: 'yawn', q_sneeze: p > 0.55 && p < 0.8 ? 'shock' : 'sick', q_hiccup: (p % 0.4) < 0.12 ? 'shock' : 'idle', t_kiss: 'kiss', t_dance: 'dance', t_sing: 'sing', t_wave: 'wave', t_clap: 'clap', t_zen: 'zen', t_spin: 'laugh', q_tickle: 'laugh' };
     const hdFace = hd && (oldOnly ? 'back' : HDF[t] || (u === 'tv' && !t && s.room.tv && !s.sleeping && !s.sick ? tvChan().face : '') || (face === 'happy' && !t && avg > 92 && !s.sick ? 'love' : face));
@@ -1883,11 +1884,11 @@ function drawPet(now, frame, f) {
   if (t === 'eat') { drawEating(f, now, p, x, y, rows); }
   if (t === 'heal' && frame) { R1(x + 21, y + 2, 1, 5, C.ink); R1(x + 19, y + 4, 5, 1, C.ink); }
   if (t === 'confused') { R1(x + 20, y, 3, 1, C.ink); R1(x + 22, y + 1, 1, 2, C.ink); R1(x + 21, y + 3, 1, 1, C.ink); R1(x + 21, y + 5, 1, 1, C.ink); }
-  if (t === 't_wave') {
+  if (t === 't_wave' && !kwHands) {
     const up = Math.floor(now / 160) % 2;
     R1(x + 21, y + (up ? 7 : 12), 3, 3, C.ink); R1(x + 22, y + (up ? 8 : 13), 1, 1, C.light);
   }
-  if (t === 't_clap') {
+  if (t === 't_clap' && !kwHands) {
     const k = Math.abs(Math.sin(now / 110)), hy = y + topRow(rows) + Math.round((22 - topRow(rows)) * 0.5);
     const lx = x + 4 + Math.round(k * 7), rx = x + 19 - Math.round(k * 7);
     R1(lx, hy, 3, 3, C.ink); R1(lx + 1, hy + 1, 1, 1, C.light); R1(rx, hy, 3, 3, C.ink); R1(rx + 1, hy + 1, 1, 1, C.light);

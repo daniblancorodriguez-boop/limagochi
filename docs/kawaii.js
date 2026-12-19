@@ -48,14 +48,16 @@
   };
 
 
+  const EGGP = {};
   function drawEgg(g, o) {
+    const E = EGGP[o.form] || { a: '#ffffff', b: '#eef4e2', c: '#bfd3a6', sp: '#7cc062', spl: '#3e7a34', ln: '#2f5f2a', cr: '#2f3a24' };
     const crack = o.face === 'crack', f = ((o.f | 0) % 8 + 8) % 8, sin = Math.sin(f / 8 * TAU), tilt = crack ? 0.05 * Math.sin(f / 8 * TAU * 2) : 0.012 * sin;
     g.save(); g.fillStyle = 'rgba(30,50,20,.07)'; g.beginPath(); g.ellipse(0, 0.2, 14, 2, 0, 0, TAU); g.fill();
     g.translate(0, -1); g.rotate(tilt); const p = new Path2D(); p.moveTo(0, -37); p.bezierCurveTo(14, -37, 18, -16, 17, -9); p.bezierCurveTo(16, -2, 8, 0, 0, 0); p.bezierCurveTo(-8, 0, -16, -2, -17, -9); p.bezierCurveTo(-18, -16, -14, -37, 0, -37); p.closePath();
-    g.lineJoin = 'round'; g.strokeStyle = '#2f5f2a'; g.lineWidth = 2.8; g.stroke(p); const lg = g.createRadialGradient(-6, -26, 2, 0, -16, 24); lg.addColorStop(0, '#ffffff'); lg.addColorStop(0.55, '#eef4e2'); lg.addColorStop(1, '#bfd3a6'); g.fillStyle = lg; g.fill(p);
-    g.save(); g.clip(p); for (const [x, y, rx, ry, r] of [[-6, -26, 3.6, 2.6, -0.4], [4.5, -30, 2, 1.6, 0.3], [6.5, -19, 4.8, 3.6, 0.2], [-8, -12, 3, 2.2, 0.5], [3, -8, 2, 1.5, 0]]) { g.beginPath(); g.ellipse(x, y, rx, ry, r, 0, TAU); g.fillStyle = '#7cc062'; g.strokeStyle = '#3e7a34'; g.lineWidth = 1; g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(x - rx * 0.3, y - ry * 0.35, rx * 0.4, ry * 0.3, 0, 0, TAU); g.fill(); }
+    g.lineJoin = 'round'; g.strokeStyle = E.ln; g.lineWidth = 2.8; g.stroke(p); const lg = g.createRadialGradient(-6, -26, 2, 0, -16, 24); lg.addColorStop(0, E.a); lg.addColorStop(0.55, E.b); lg.addColorStop(1, E.c); g.fillStyle = lg; g.fill(p);
+    g.save(); g.clip(p); for (const [x, y, rx, ry, r] of [[-6, -26, 3.6, 2.6, -0.4], [4.5, -30, 2, 1.6, 0.3], [6.5, -19, 4.8, 3.6, 0.2], [-8, -12, 3, 2.2, 0.5], [3, -8, 2, 1.5, 0]]) { g.beginPath(); g.ellipse(x, y, rx, ry, r, 0, TAU); g.fillStyle = E.sp; g.strokeStyle = E.spl; g.lineWidth = 1; g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(x - rx * 0.3, y - ry * 0.35, rx * 0.4, ry * 0.3, 0, 0, TAU); g.fill(); }
     g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.ellipse(-8, -27, 2.4, 5.2, 0.35, 0, TAU); g.fill(); g.restore();
-    if (crack) { g.strokeStyle = '#2f3a24'; g.lineWidth = 1.2; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-5, -34); g.lineTo(-2.4, -30); g.lineTo(-5.4, -26.5); g.lineTo(-2, -22.5); g.moveTo(-2.4, -30); g.lineTo(2.6, -29.2); g.lineTo(4.6, -32.6); g.stroke(); }
+    if (crack) { g.strokeStyle = E.cr; g.lineWidth = 1.2; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-5, -34); g.lineTo(-2.4, -30); g.lineTo(-5.4, -26.5); g.lineTo(-2, -22.5); g.moveTo(-2.4, -30); g.lineTo(2.6, -29.2); g.lineTo(4.6, -32.6); g.stroke(); }
     g.restore();
   }
 
@@ -78,7 +80,7 @@
   }
   /* o: { face, f (0..7), col?: paleta, tuft?: bool }; g ya trasladado a los pies y escalado a la celda de 64 */
   function draw(g, o) {
-    if (o.form === 'egg') return drawEgg(g, o);
+    if (o.form === 'egg' || EGGP[o.form]) return drawEgg(g, o);
     const FM = FORMS[o.form || 'child_naughty'] || FORMS.child_naughty, P = Object.assign({}, PAL, FM.pal || {}, o.col || {}), face = o.face || 'idle', f = ((o.f | 0) % 8 + 8) % 8, ph = f / 8 * TAU, sin = Math.sin(ph), cos = Math.cos(ph);
     const sick = face === 'sick', back = face === 'back';
     let fill = P.fill, light = P.light, shade = P.shade;
@@ -242,5 +244,5 @@
     for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 110) { d[i + 3] = d[i + 3] > 40 && d[i + 3] < 110 ? 0 : d[i + 3] ? 0 : 0; continue; } d[i + 3] = d[i + 3] > 200 ? 255 : 255; d[i] = Math.round(d[i] / lv) * lv; d[i + 1] = Math.round(d[i + 1] / lv) * lv; d[i + 2] = Math.round(d[i + 2] / lv) * lv; }
     q.putImageData(im, 0, 0); g.save(); g.imageSmoothingEnabled = false; g.drawImage(OFF, -W0 / 2 / k, -(H0 - 3 * k) / k, W0 / k, H0 / k); g.restore();
   }
-  W.KAWAII = { draw, drawPixel, PAL, FORMS, EGG_FACES: ['idle', 'crack'], FACES: ['idle', 'happy', 'sad', 'sleep', 'eat', 'angry', 'shock', 'sick', 'hungry', 'bored', 'yawn', 'kiss', 'back', 'love', 'dance', 'sing', 'wave', 'clap', 'zen', 'laugh'] };
+  W.KAWAII = { draw, drawPixel, PAL, FORMS, EGGP, H: { leafAt, sprout, petals, band, mix, DK, TAU },  EGG_FACES: ['idle', 'crack'], FACES: ['idle', 'happy', 'sad', 'sleep', 'eat', 'angry', 'shock', 'sick', 'hungry', 'bored', 'yawn', 'kiss', 'back', 'love', 'dance', 'sing', 'wave', 'clap', 'zen', 'laugh'] };
 })(window);

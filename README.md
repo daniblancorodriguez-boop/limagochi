@@ -345,6 +345,14 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.105.0 · Kawaii en todas las clases, sonido en Lima Ruta, Lima Kart más difícil
+
+- **Kawaii por código en Roca, Fuego, Luna y Cosmos** (128 formas con huevos y bebés), activado por defecto: mismo cuerpo integrado que Naturaleza, con el color y las proporciones de cada forma (sacados de su sprite) y un accesorio propio (hoja, cristal, sombrero, llama, cuernos, anillo, antena, alas, nube, cola de cometa…). `docs/kawaii_cls.js`.
+- **Arreglo:** al aplaudir o saludar con el estilo kawaii ya no aparece la mano del sprite pixel; solo se ven las manos kawaii.
+- **Lima Ruta con sonido**: un disparo por cada bala de la ráfaga (a más armas, más suena), explosiones (pequeñas y grandes), impactos, monedas, mejoras y daño.
+- **Lima Ruta da felicidad aunque no consigas monedas**: +2 por partida y +1 cada 4 enemigos derribados (hasta +6), además de la de las monedas y el jefe. Lima Kart ya daba felicidad siempre (mínimo +2 por carrera).
+- **Lima Kart más difícil**: rivales más rápidos y más hábiles en las 4 pistas, usan más los objetos y recortan más cuando vas en cabeza.
+
 ## v3.104.0 · Toda Naturaleza en kawaii por código
 
 - Las 16 formas de Naturaleza (huevo incluido) se dibujan ahora por código con el mismo cuerpo integrado de la macarra: pies pequeños con línea inferior, brazos finos que nacen de la curva baja y sombras para dar volumen. Cada forma tiene su propia silueta y accesorio (hoja, brote, estrella, flor, piruleta, cresta, cuernos, cintas…), su paleta (marchita oliva, gominola rosa) y sus expresiones.

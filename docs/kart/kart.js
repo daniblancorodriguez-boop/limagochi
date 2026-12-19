@@ -46,19 +46,19 @@ const rosterBuild = (me) => {                                            // parr
 
 /* ------------------------------------------------------------------ pistas ------------------------------------------------------------------ */
 const TRACKS = [
-  { id: 'verde', name: 'CIRCUITO VERDE', stars: 1, lvl: 'FÁCIL', w: 86, ai: [0.86, 0.96], skill: 0.68, aggr: 0.22, vmax: 98, off: 0.45,
+  { id: 'verde', name: 'CIRCUITO VERDE', stars: 1, lvl: 'FÁCIL', w: 86, ai: [0.93, 1.02], skill: 0.82, aggr: 0.38, vmax: 98, off: 0.45,
     cp: [[512, 150], [780, 210], [900, 400], [850, 650], [650, 820], [400, 850], [190, 700], [130, 450], [250, 250]],
     zones: [[.2, 'puddle', -.25], [.5, 'mud', .25], [.82, 'mud', -.2]],
     sky: ['#58b4ff', '#d4f2ff'], g: ['#4cb33d', '#43a636'], rd: '#777b84', hz: '#cfeedd', deco: 'tree', deco2: 'bush' },
-  { id: 'costa', name: 'COSTA LIMA', stars: 2, lvl: 'MEDIO', w: 74, ai: [0.95, 1.02], skill: 0.9, aggr: 0.45, vmax: 98, off: 0.40,
+  { id: 'costa', name: 'COSTA LIMA', stars: 2, lvl: 'MEDIO', w: 74, ai: [1.0, 1.07], skill: 0.96, aggr: 0.62, vmax: 98, off: 0.40,
     cp: [[200, 300], [500, 170], [820, 250], [900, 520], [700, 690], [790, 880], [420, 870], [240, 700], [330, 520], [130, 480]],
     zones: [[.28, 'sand', .3], [.58, 'puddle', -.2], [.8, 'sand', -.3]],
     sky: ['#3a95ff', '#c8ecff'], g: ['#e9d08e', '#dfc47e'], rd: '#7a7d86', hz: '#cfe9f2', deco: 'palm', deco2: 'umbrella' },
-  { id: 'noche', name: 'NOCHE LIMA', stars: 3, lvl: 'DIFÍCIL', w: 70, ai: [0.98, 1.05], skill: 0.95, aggr: 0.6, vmax: 98, off: 0.35,
+  { id: 'noche', name: 'NOCHE LIMA', stars: 3, lvl: 'DIFÍCIL', w: 70, ai: [1.03, 1.11], skill: 1.0, aggr: 0.78, vmax: 98, off: 0.35,
     cp: [[130, 150], [430, 110], [740, 150], [900, 290], [800, 440], [580, 400], [520, 540], [740, 640], [900, 810], [640, 910], [380, 860], [400, 700], [190, 740], [90, 520], [230, 330]],
     zones: [[.22, 'puddle', .2], [.46, 'ice', -.15], [.7, 'puddle', -.25], [.92, 'ice', .2]],
     sky: ['#04061a', '#1d2c66'], g: ['#17243d', '#141f36'], rd: '#2e3144', hz: '#16224a', deco: 'tower', deco2: 'tower' },
-  { id: 'volcan', name: 'VOLCÁN LIMA', stars: 4, lvl: 'EXPERTO', w: 66, ai: [1.01, 1.09], skill: 1.0, aggr: 0.75, vmax: 98, off: 0.30,
+  { id: 'volcan', name: 'VOLCÁN LIMA', stars: 4, lvl: 'EXPERTO', w: 66, ai: [1.06, 1.14], skill: 1.0, aggr: 0.92, vmax: 98, off: 0.30,
     cp: [[140, 210], [430, 140], [570, 330], [760, 190], [930, 350], [860, 570], [650, 520], [610, 720], [950, 850], [860, 945], [700, 945], [540, 945], [380, 945], [220, 945], [110, 850], [330, 640], [110, 560]],
     zones: [[.2, 'ice', -.1], [.46, 'mud', .3], [.84, 'ice', .15]],
     sky: ['#2a0b18', '#ff7a2e'], g: ['#3b2b2d', '#33262a'], rd: '#5a4f58', hz: '#d9702f', deco: 'rock', deco2: 'geyser' }
@@ -613,7 +613,7 @@ function updateRace(dt) {
     if (k === me && !me.ai) { ctl = c; if (inp.item) useItem(me); if (inp.turbo) { if (me.air > 0) me.trick = 1; else if (me.turbo >= 1 && me.boost <= 0 && s.t > 0) { me.turbo -= 1; me.boost = 1.4; me.v = Math.max(me.v, me.vmax * 1.1); SFX.boost(); toast('¡NITRO!', .8); } } }
     else ctl = aiControl(k, dt);
     // ayuda a los rivales: si van muy rezagados o muy por delante, un pequeño ajuste
-    if (k.ai && k !== me && s.t > 0) { const gap = (me.tot - k.tot); k.vmax = k.vmax * .999 + (TR.def.vmax * (TR.def.ai[0] + (TR.def.ai[1] - TR.def.ai[0]) * ((k.i - 1) / 6)) * (1 + clamp(gap / 400, -.04, .06))) * .001; }
+    if (k.ai && k !== me && s.t > 0) { const gap = (me.tot - k.tot); k.vmax = k.vmax * .999 + (TR.def.vmax * (TR.def.ai[0] + (TR.def.ai[1] - TR.def.ai[0]) * ((k.i - 1) / 6)) * (1 + clamp(gap / 300, -.03, .1))) * .001; }
     stepKart(k, dt, ctl);
   }
   inp.item = inp.turbo = false;

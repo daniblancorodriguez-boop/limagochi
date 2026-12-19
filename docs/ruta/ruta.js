@@ -31,6 +31,24 @@ const POOL = (() => {
 })();
 const WEAP = ['', 'Disparo simple', 'Doble', 'Triple', 'Cuádruple', 'Rayo perforante'];
 
+
+/* sonido sintetizado (Web Audio): un disparo por cada bala de la ráfaga, explosiones, golpes y monedas */
+let AC = null, NB = null;
+function audio() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); NB = AC.createBuffer(1, AC.sampleRate, AC.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch { AC = null; }
+}
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, audio, { passive: true }));
+function noise(t, dur, f0, f1, vol, type = 'lowpass') { const s = AC.createBufferSource(), fl = AC.createBiquadFilter(), gn = AC.createGain(); s.buffer = NB; s.loop = true; fl.type = type; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur); gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur); s.connect(fl).connect(gn).connect(AC.destination); s.start(t, Math.random()); s.stop(t + dur + .02); }
+function tone(t, f0, f1, dur, vol, type = 'square') { const o = AC.createOscillator(), gn = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(gn).connect(AC.destination); o.start(t); o.stop(t + dur + .02); }
+/** n disparos a la vez: cada bala suena (ligeramente desafinada y desfasada para que se oiga más potente) */
+function sfxShot(n) { if (!AC) return; const t0 = AC.currentTime; for (let i = 0; i < n; i++) { const t = t0 + Math.random() * .012, k = 1 + (Math.random() - .5) * .18; tone(t, 900 * k, 180 * k, .09, .035); noise(t, .06, 5000, 1200, .05, 'highpass'); } }
+function sfxBoom(big) { if (!AC) return; const t = AC.currentTime; noise(t, big ? .75 : .4, big ? 1500 : 1000, 70, big ? .5 : .3); tone(t, big ? 120 : 160, 35, big ? .6 : .3, big ? .4 : .25, 'sine'); }
+function sfxHit(wood) { if (!AC) return; const t = AC.currentTime; noise(t, .05, wood ? 900 : 3500, 400, .05, wood ? 'lowpass' : 'highpass'); }
+function sfxCoin() { if (!AC) return; const t = AC.currentTime; tone(t, 988, 988, .07, .05); tone(t + .07, 1319, 1319, .16, .05); }
+function sfxPower() { if (!AC) return; const t = AC.currentTime; [523, 659, 784, 1047].forEach((f, i) => tone(t + i * .06, f, f, .12, .05, 'triangle')); }
+function sfxHurt() { if (!AC) return; const t = AC.currentTime; tone(t, 220, 70, .3, .12, 'sawtooth'); noise(t, .25, 800, 120, .2); }
+
 let S, tx = null;
 function reset() { S = { x: 0, hp: 5, shield: 0, w: 1, coinsG: 0, t: 0, fire: 0, bul: [], bar: [], ene: [], coi: [], fx: [], txt: [], over: false, overT: 0, win: false, sp: .13, next: 0, wave: 0, kills: 0, flash: 0, msg: '', msgT: 0, boss: false, gotH: 0, sinceCoin: 0, goldRun: 0, saved: false, scroll: 0, muz: 0, pf: [], rg: [], dec: initDec() }; }
 function initDec() { const a = []; for (let i = 0; i < 14; i++) a.push({ x: (i % 2 ? 1 : -1) * rnd(1.9, 4.2), z: i / 14 * 1.1, k: Math.random() < .5 ? 0 : 1, s: rnd(.8, 1.35) }); return a; }
@@ -40,8 +58,8 @@ const pop = (x, z, t, c = '#fff') => S.txt.push({ x, z, t, c, l: 1 });
 const fx = (x, z, c, n = 6) => { for (let i = 0; i < n; i++) S.fx.push({ x, z, vx: rnd(-.5, .5), vz: rnd(-.2, .4), h: rnd(18, 40), vh: rnd(40, 150), l: rnd(.3, .65), c }); };
 const ring = (x, z, h, r0, r1, l, c, fill) => S.rg.push({ x, z, h, r0, r1, l, m: l, c, fill });
 const puff = (x, z, n, c = '120,108,96') => { for (let i = 0; i < n; i++) { const l = rnd(.5, .9); S.pf.push({ x: x + rnd(-.05, .05), z, h: rnd(14, 40), vx: rnd(-.12, .12), vh: rnd(10, 40), l, m: l, r: rnd(7, 13), c }); } };
-const hitFx = (x, z, wood) => { ring(x, z, 30, 3, 15, .2, wood ? '255,190,80' : '255,240,200'); ring(x, z, 30, 1, 8, .12, '255,250,220', 1); fx(x, z, wood ? '#ffbf5a' : '#fff3b0', 4); };
-const boom = (x, z, big) => { ring(x, z, 28, 6, big ? 52 : 26, big ? .42 : .32, '255,150,30'); ring(x, z, 28, 2, big ? 34 : 18, .24, '255,236,160', 1); puff(x, z, big ? 6 : 3); fx(x, z, '#ffb347', big ? 16 : 7); fx(x, z, '#ffe9a0', big ? 8 : 3); };
+const hitFx = (x, z, wood) => { sfxHit(wood); ring(x, z, 30, 3, 15, .2, wood ? '255,190,80' : '255,240,200'); ring(x, z, 30, 1, 8, .12, '255,250,220', 1); fx(x, z, wood ? '#ffbf5a' : '#fff3b0', 4); };
+const boom = (x, z, big) => { sfxBoom(big); ring(x, z, 28, 6, big ? 52 : 26, big ? .42 : .32, '255,150,30'); ring(x, z, 28, 2, big ? 34 : 18, .24, '255,236,160', 1); puff(x, z, big ? 6 : 3); fx(x, z, '#ffb347', big ? 16 : 7); fx(x, z, '#ffe9a0', big ? 8 : 3); };
 const pickSheet = () => POOL[Math.floor(Math.random() * Math.min(POOL.length, 3 + S.wave))];     // más variedad cuanto más avanzas
 
 function spawn() {
@@ -66,16 +84,18 @@ function drop(x, z) {                                   // oro mientras queden m
 function openBarrel(o) {
   boom(o.x, o.z, true); fx(o.x, o.z, '#e6c88a', 14);
   if (o.kind === 'coin') { const need = MAXG - S.coinsG - S.coi.length; const k = Math.min(need, 3 + Math.floor(Math.random() * 3)); for (let i = 0; i < k; i++) drop(o.x, o.z); if (k <= 0) pop(o.x, o.z, 'vacío', '#ccc'); }
+  if (o.kind !== 'coin' && o.kind !== 'bomb') sfxPower();
   if (o.kind === 'weapon') { S.w = Math.min(5, S.w + 1); pop(o.x, o.z, '¡' + WEAP[S.w] + '!', '#8fe9ff'); say('Arma mejorada: ' + WEAP[S.w]); }
   if (o.kind === 'shield') { S.shield = Math.min(2, S.shield + 1); pop(o.x, o.z, '¡Escudo!', '#9fd8ff'); }
   if (o.kind === 'bomb') { S.flash = .4; S.ene.forEach(e => { if (!e.boss) { e.dead = 1; S.kills++; boom(e.x, e.z, false); } else { e.hp = Math.max(1, e.hp - 30); e.hit = .2; } }); pop(o.x, o.z, '¡BOMBA!', '#ffb300'); }
 }
 function finish(win) {
   if (S.over) return; S.over = true; S.overT = 0; S.win = win;
-  give({ n: 1, e: 3 }); if (win) { S.gotH += happy(8); }
+  give({ n: 1, e: 3 }); S.gotH += happy(Math.min(6, 2 + Math.floor(S.kills / 4)));          // jugar da felicidad aunque no consigas monedas (más si derribas enemigos)
+  if (win) { S.gotH += happy(8); }
 }
-function hurt() { if (S.shield > 0) { S.shield--; fx(S.x, .1, '#9fd8ff', 8); return; } S.hp--; S.flash = .15; fx(S.x, .1, '#fff', 8); if (navigator.vibrate) try { navigator.vibrate(40); } catch { /* */ } if (S.hp <= 0) finish(false); }
-function getCoin(c) {
+function hurt() { sfxHurt(); if (S.shield > 0) { S.shield--; fx(S.x, .1, '#9fd8ff', 8); return; } S.hp--; S.flash = .15; fx(S.x, .1, '#fff', 8); if (navigator.vibrate) try { navigator.vibrate(40); } catch { /* */ } if (S.hp <= 0) finish(false); }
+function getCoin(c) { sfxCoin();
   S.coinsG++; if (c.blue) pop(c.x, c.z, '+1', '#7fb8ff'); else { daily.gold++; ls.set('daily', daily); give({ c: 1 }); pop(c.x, c.z, '+1', '#ffd84d'); }
   S.gotH += happy(HAPPY_COIN);
   if (S.coinsG >= MAXG && !S.boss) { S.gotH += happy(HAPPY_BONUS); pop(S.x, .1, '¡10 monedas!', '#ff9ab8'); spawnBoss(); }
@@ -89,7 +109,7 @@ function step(dt) {
   if (tx !== null) S.x += (tx - S.x) * Math.min(1, dt * 12);
   if (keys.ArrowLeft) S.x -= dt * 1.6; if (keys.ArrowRight) S.x += dt * 1.6; S.x = Math.max(-.95, Math.min(.95, S.x));
   if (!S.boss) { S.next -= dt; if (S.next <= 0) { spawn(); S.next = Math.max(2.6, 4.4 - S.wave * .1); } }
-  S.fire -= dt; if (S.fire <= 0) { S.fire = Math.max(.07, .2 - S.w * .025); S.muz = .07; for (const d of [[0], [0], [-.06, .06], [-.1, 0, .1], [-.13, -.04, .04, .13], [-.16, -.08, 0, .08, .16]][S.w]) S.bul.push({ x: S.x + d, z: .1, pierce: S.w === 5, dmg: S.w === 5 ? 2 : 1, hit: new Set() }); }
+  S.fire -= dt; if (S.fire <= 0) { S.fire = Math.max(.07, .2 - S.w * .025); S.muz = .07; const vol = [[0], [0], [-.06, .06], [-.1, 0, .1], [-.13, -.04, .04, .13], [-.16, -.08, 0, .08, .16]][S.w]; sfxShot(vol.length); for (const d of vol) S.bul.push({ x: S.x + d, z: .1, pierce: S.w === 5, dmg: S.w === 5 ? 2 : 1, hit: new Set() }); }
   S.bul.forEach(b => b.z += dt * (1.6 + S.w * .12)); S.bar.forEach(b => { b.z -= dt * sp * .8; b.hit = Math.max(0, b.hit - dt); });
   S.ene.forEach(e => { e.z -= dt * sp * (e.boss ? .3 : 1); e.ph += dt * 8; e.hit = Math.max(0, e.hit - dt); e.x += (S.x - e.x) * dt * (e.boss ? .1 : .22); });
   S.coi.forEach(c => { c.z -= dt * sp * .8; });
