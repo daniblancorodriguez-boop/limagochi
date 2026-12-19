@@ -1161,12 +1161,11 @@ test('HD kawaii: las formas de Naturaleza tienen hoja kawaii (tamaño correcto),
   const r = await p.evaluate(async () => {
     const a = LIMA.api, s = a.S(); LIMA.settings.set('cycle', false);
     s.stage = 'child'; s.form = 'child_naughty'; s.sleeping = false; s.meta.first.on = false; s.room.where = 'salon'; s.sick = false; s.dirt = 0; s.hunger = 70; s.happy = 70; a.closePanel();
-    const out = { bad: [], n: Object.keys(LIMA.HDK).length };
-    for (const id of Object.keys(LIMA.HDK)) {
-      const k = LIMA.HDK[id], h = LIMA.HD[id]; if (!h) { out.bad.push(id + ':sinHD'); continue; }
-      const im = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = k.sheet; });
-      const rows = id === 'egg' ? 2 : 20;
-      if (!im || im.naturalWidth !== k.cell * 8 || im.naturalHeight !== k.cell * rows) out.bad.push(id + ':' + (im ? im.naturalWidth + 'x' + im.naturalHeight : 'carga'));
+    const out = { bad: [], n: 0 };
+    LIMA.settings.set('hd', true); a.setHD(true); LIMA.settings.set('kawaii', true);
+    for (const id of ['child_good', 'child_naughty', 'baby', 'teen_good', 'teen_naughty', 'brote', 'estrella', 'flor', 'glotona', 'gominola', 'grunona', 'guerrera', 'marchita', 'piruleta', 'rebelde', 'egg']) {
+      out.n++; const h = a.hdSet(id), rows = id === 'egg' ? 2 : 20;
+      if (!h || h.im.width !== 192 * 8 || h.im.height !== 192 * rows) out.bad.push(id + ':' + (h ? h.im.width + 'x' + h.im.height : 'nulo'));
     }
     const snap = async () => { await new Promise(res => setTimeout(res, 500)); a.render(); return document.getElementById('lcd').toDataURL(); };
     LIMA.settings.set('hd', true); a.setHD(true);

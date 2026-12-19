@@ -345,6 +345,11 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.104.0 · Toda Naturaleza en kawaii por código
+
+- Las 16 formas de Naturaleza (huevo incluido) se dibujan ahora por código con el mismo cuerpo integrado de la macarra: pies pequeños con línea inferior, brazos finos que nacen de la curva baja y sombras para dar volumen. Cada forma tiene su propia silueta y accesorio (hoja, brote, estrella, flor, piruleta, cresta, cuernos, cintas…), su paleta (marchita oliva, gominola rosa) y sus expresiones.
+- Siguen los ajustes «Estilo kawaii» y «Pixelado kawaii». Nítido a cualquier tamaño y sin imágenes: se eliminan los PNG kawaii de Gemini (~19 MB menos).
+
 ## v3.103.0 · Lima macarra kawaii dibujada por código
 
 - Nuevo `docs/kawaii.js`: renderizador por código (cuerpo con degradado y brillo, pies pequeños fijos con línea oscura por debajo, bracitos que nacen en la curva baja del cuerpo y giran desde ahí, 20 expresiones animadas, tupé de hojas). Se prerrenderiza a una hoja en memoria con el mismo formato que los PNG, así que sombreros, disfraces y minijuegos funcionan igual.
