@@ -208,6 +208,7 @@ function newState() {
     hat: null,                                 // gorro de recuerdo elegido (id de evento)
     room: { use: null, tv: false, min: 0, auto: false, hug: 0, ball: 0, lamp: false, water: 0 },   // casa: dónde está (sit|lie|bed|tv), tele encendida
     pause: null,                               // {since} mientras está de vacaciones (el tiempo se detiene)
+    queue: [],                                 // cola de tareas (hasta 3): practicar, cocinar, dormir (docs/queue.js)
     stayUp: 0,                                 // hasta cuándo (ms) se le deja despierto de noche
     meta: L.progress.blankMeta(),            // álbum, logros y estadísticas (sobreviven a un huevo nuevo)
     born: Date.now(), lastSeen: Date.now()
@@ -223,7 +224,7 @@ function normalize(d) {
     flags: Object.assign(b.flags, d.flags), food: Object.assign(b.food, d.food),
     inv: d.inv || {}, owned: d.owned || [], skills: d.skills || {}, words: d.words || {},
     study: Object.assign(b.study, d.study), room: Object.assign(b.room, d.room), garden: Object.assign(b.garden, d.garden), casino: Object.assign(b.casino, d.casino), talent: L.studio.fix(d.talent), kitchen: L.kitchen.fix(d.kitchen), sch: L.school.fix(d.sch),
-    meta: L.progress.fixMeta(d.meta)
+    meta: L.progress.fixMeta(d.meta), queue: L.queue.fix(d.queue)
   });
   ['hunger', 'happy', 'energy', 'discipline', 'dirt', 'taste'].forEach(k => { if (!Number.isFinite(s[k])) s[k] = k === 'dirt' ? 20 : 60; });   // repara valores rotos (NaN)
   if (!Number.isFinite(s.weight)) s.weight = 10;
@@ -561,6 +562,7 @@ function tickBase(dt) {
   gardenTick(dt);
   L.studio.tick(dt, quiet);
   L.kitchen.tick(dt, quiet);
+  L.queue.tick(dt, quiet);
   roomTick(dt);
   flag('hunger', s.hunger <= 0 && !rest, s.hunger > 20);
   flag('poop', s.poops >= 3 && !rest, s.poops === 0);
@@ -771,6 +773,10 @@ function heal() {
 function toggleLight() {
   if (!canInteract()) return;
   const s = state;
+  if (!s.sleeping && L.kitchen.cooking() && !L.studio.session()) {                    // cocinando: dormir ahora la cancela; o apuntar «dormir» en la cola
+    openPanel([p('🍳 Está cocinando. ¿Qué hacemos?'), btn('📋 Dormir cuando termine (cola)', () => { if (L.queue.add({ t: 'sleep' })) closePanel(); }, '', L.queue.full()), btn('😴 Dormir ya (se cancela el plato)', () => { L.kitchen.cancel && L.kitchen.cancel(); closePanel(); s.sleeping = true; Sound.play('lightOff'); render(); }), btn('Seguir cocinando', closePanel, 'ghost')]);
+    return;
+  }
   if (!s.sleeping && L.studio.session()) { guardPractice('dormir', toggleLight); return; }
   if (!s.sleeping && cycleOn() && L.world.phase() === 'day' && s.energy >= 25) {      // de día solo se echa la siesta si está agotado
     refuse('☀️ Es de día: aún no tiene sueño. Duerme de noche');
@@ -866,6 +872,7 @@ function openMenu() {
     menuBtn('settings', '⚙️', 'Ajustes', '', () => L.backup.openSettings(openMenu)),
     menuBtn('mail', '✉️', 'Buzón', un ? `(${un})` : '', () => L.mail.open(openMenu)),
     menuBtn(s.stage === 'adult' ? 'work' : 'school', s.stage === 'adult' ? '💼' : '🏫', s.stage === 'adult' ? 'Trabajo' : 'Colegio', '', () => L.school.open(openMenu)),
+    btn(`📋 Cola de tareas (${(s.queue || []).length}/3)`, () => L.queue.open(openMenu)),
     menuBtn('voice', '🎓', 'Trucos y palabras', '', () => L.voice && L.voice.open()),
     menuBtn('visit', '🤝', 'Visitas', '', () => L.visit.open(openMenu)),
     menuBtn('guide', '❓', 'Guía', '', () => L.guide.open(openMenu)),
@@ -1029,6 +1036,7 @@ function guardPractice(action, fn) {
   openPanel([
     p(`💾 Está practicando ${ss.name} (${ss.min}/${ss.total} min). ¿Guardar la sesión y ${action}?`),
     p('Podrás continuarla después desde el estudio.'),
+    ...(action === 'dormir' && L.queue ? [btn('📋 Dormir cuando termine (cola)', () => { if (L.queue.add({ t: 'sleep' })) closePanel(); }, '', L.queue.full())] : []),
     btn('💾 Guardar sesión y ' + action, () => { L.studio.save('cambio'); closePanel(); fn(); }),
     btn('Seguir practicando', closePanel, 'ghost')
   ]);

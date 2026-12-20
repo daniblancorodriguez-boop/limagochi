@@ -345,6 +345,13 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.106.0 · Cola de tareas
+
+- **Hasta 3 tareas en cola** que se encadenan solas: practicar pintura/escritura/música, cocinar y dormir (`docs/queue.js`).
+- Con el Limagochi ocupado, entra en el cuarto de la tarea (estudio, cocina) y elige «➕ Añadir a la cola». Para dormir: al apagar la luz mientras practica o cocina aparece «📋 Dormir cuando termine».
+- Los ingredientes de los platos en cola quedan **reservados** (no puedes apuntar un plato sin ingredientes). Al llegar el turno, si no puede empezar por hambre, cansancio, llamada, etc. la tarea espera hasta 1 h (dormir, hasta 12 h) y luego se descarta con un aviso; si falta algo definitivo (ingredientes, objeto) se descarta enseguida.
+- Menú ☰ → «📋 Cola de tareas» para verla y quitar tareas. Se guarda con la partida y avanza también con la app cerrada.
+
 ## v3.105.5 · De espaldas al cocinar
 
 - Mientras cocina, el Limagochi se ve de espaldas al fogón (igual que al pintar, escribir o tocar en el estudio).

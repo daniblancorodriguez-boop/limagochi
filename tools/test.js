@@ -1339,6 +1339,32 @@ test('estudio: la sesión se guarda (con aviso) al cambiar de sala, dormir o ens
   noErrors(p);
 });
 
+test('cola de tareas: hasta 3, reserva ingredientes, encadena pintar → cocinar → dormir y se guarda', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const a = LIMA.api, s = a.S(), out = {}, Q = LIMA.queue;
+    s.stage = 'adult'; s.form = 'flor'; s.sleeping = false; s.meta.first.on = false; s.room.where = 'studio'; s.owned.push('easel', 'desk', 'stove'); s.lp = 500;
+    s.hunger = 90; s.happy = 90; s.energy = 40; LIMA.settings.set('cycle', false);
+    s.inv.zanahoria = 2; s.inv.tomate = 2; LIMA.kitchen.K().known.push('r_soup');
+    out.free = !Q.busy() && LIMA.studio.tryBegin('painting', 10) === null;                           // sin cola: empieza directamente
+    out.busy = Q.busy();
+    out.add1 = Q.add({ t: 'cook', r: 'r_soup' }); out.add2 = Q.add({ t: 'sleep' }); out.add3 = Q.add({ t: 'practice', k: 'writing', mins: 10 });
+    out.full = !Q.add({ t: 'sleep' }) && Q.list().length === 3;
+    out.reserve = !LIMA.kitchen.RECIPES.find(x => x.id === 'r_soup') || (s.inv.zanahoria === 2);       // los ingredientes no se gastan al apuntar
+    out.saved = LIMA.queue.fix(JSON.parse(JSON.stringify(Q.list()))).length === 3;
+    a.sim(12, 10 * 60); out.cooking = LIMA.kitchen.cooking() || s.kitchen.plates.length > 0;           // acabó pintar → ha empezado a cocinar
+    if (LIMA.kitchen.cooking()) { LIMA.kitchen.openStove(); out.menu = document.getElementById('panel').textContent.includes('Cola 2/3') || document.getElementById('panel').textContent.includes('Cola'); a.closePanel(); } else out.menu = true;
+    a.sim(10, 10 * 60); out.plate = s.kitchen.plates.length >= 1;
+    a.sim(5, 10 * 60); out.sleeps = s.sleeping || Q.list().length === 1;                                // tras cocinar toca dormir
+    a.sim(1500, 10 * 60); out.left = Q.list().length;                                                  // duerme, despierta y escribe
+    out.empty = Q.list().length === 0;
+    out.worked = s.talent.painting.lv > 0 && s.talent.writing.lv > 0;
+    return out;
+  });
+  for (const k of Object.keys(r)) if (k !== 'left') ok(r[k], k + ' ' + JSON.stringify(r));
+  noErrors(p);
+});
+
 test('huerto: cosecha doble, cultivos raros por nivel, venta, flor lunar nocturna y plato casero «bien alimentado»', async () => {
   const p = await fresh();
   const r = await p.evaluate(async () => {

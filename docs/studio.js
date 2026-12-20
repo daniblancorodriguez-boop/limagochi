@@ -205,13 +205,13 @@ setInterval(() => {                                                       // mie
 
 /* ------------------------------ práctica ------------------------------ */
 const working = () => { const t = T(); return t.practice ? t.practice.k : null; };
-function why(k) {
+function why(k, ignoreBusy) {
   const s = A().S();
   if (!owns(k)) return 'Compra el objeto en la tienda (Estudio)';
   if (s.stage === 'egg' || s.stage === 'dead' || s.stage === 'baby') return 'Aún es muy pequeño para practicar';
-  if (L.kitchen && L.kitchen.cooking()) return 'Ahora está cocinando';
+  if (!ignoreBusy && L.kitchen && L.kitchen.cooking()) return 'Ahora está cocinando';
   if (s.pause) return 'Está de vacaciones';
-  if (s.sleeping) return 'Zzz… está durmiendo';
+  if (!ignoreBusy && s.sleeping) return 'Zzz… está durmiendo';
   if (s.sick) return 'Está enfermo';
   if (s.call || s.mess) return 'Atiéndelo primero: te necesita';
   if (s.hunger < 20) return 'Tiene hambre: dale de comer primero';
@@ -229,6 +229,15 @@ function begin(k, mins, resume) {
   a.closePanel(); a.sound.play('trick');
   a.setMsg(resume && sv ? `${TAL[k].icon} Continúa: quedan ${Math.max(1, Math.ceil(sv.total - sv.min))} min` : `${TAL[k].icon} Empieza a practicar ${mins} min`, 3000);
   a.save(); a.render();
+}
+/** Empieza una sesión sin paneles ni avisos (la usa la cola de tareas). Devuelve null si empieza o el motivo si no puede. */
+function tryBegin(k, mins) {
+  const t = T(), bad = why(k);
+  if (bad) return bad;
+  if (t.practice) return 'Ya está practicando';
+  t.practice = { k, total: mins, min: 0, seed: Math.floor(Math.random() * 1e6) }; delete t.saved[k];
+  A().sound.play('trick'); A().setMsg(`📋 ${TAL[k].icon} Toca practicar ${TAL[k].name.toLowerCase()} (${mins} min)`, 3000);
+  return null;
 }
 /** Guarda la sesión en curso para continuarla más tarde (mismo cuadro, canción o capítulo). */
 function save(reason, quiet) {
@@ -293,6 +302,12 @@ function openTalent(k) {
   if (!owns(k)) { a.setMsg('Compra el objeto en la 🛒 tienda (Estudio)', 3000); return; }
   if (P && P.k === k) {
     nodes.push(a.p(`Practicando… ${Math.max(1, Math.ceil(P.total - P.min))} min`), a.btn('💾 Guardar sesión y seguir luego', () => { a.closePanel(); save('stop'); a.render(); }), a.btn('✔ Terminar ahora (sesión corta)', () => { a.closePanel(); stop(); }, 'ghost'));
+  } else if (L.queue && L.queue.busy() && !why(k, true)) {                                       // ocupado con otra cosa: se puede apuntar en la cola
+    const m = maxMin();
+    nodes.push(a.p(P ? `Ahora practica ${TAL[P.k].name.toLowerCase()}` : 'Ahora está ocupado'), a.p(`📋 Cola ${L.queue.list().length}/${L.queue.MAX}: se hará al terminar. Aguanta hasta ${m} min por sesión`));
+    nodes.push(a.btn(`➕ ${TAL[k].icon} Añadir a la cola · ${m} min`, () => { if (L.queue.add({ t: 'practice', k, mins: m })) a.closePanel(); }, '', L.queue.full()));
+    if (m > 12) nodes.push(a.btn('➕ Añadir sesión corta · 10 min', () => { if (L.queue.add({ t: 'practice', k, mins: 10 })) a.closePanel(); }, '', L.queue.full()));
+    nodes.push(...L.queue.queueNodes(() => openTalent(k)));
   } else if (P) nodes.push(a.p(`Ahora practica ${TAL[P.k].name.toLowerCase()}`));
   else if (why(k)) nodes.push(a.p('⚠️ ' + why(k)));
   else {
@@ -461,5 +476,5 @@ function xpTalent(k, base) {
   x.lv = Math.min(99, x.lv + base * tk() * Math.pow(1 - x.lv / 100, 1.6)); x.mx = Math.max(x.mx, x.lv); x.idle = 0;
   return x.lv;
 }
-L.studio = { skillFile, save, session, xp, xpTalent, extraLv, EXTRA, showBar, ITEMS, TAL, KEYS, fix, blank, tick, stress, stop, working, petPos, drawBack, drawItems, drawFx, hit, open, openStatus, market, play, lvOf, nActive, maxMin, priceOf };
+L.studio = { tryBegin, skillFile, save, session, xp, xpTalent, extraLv, EXTRA, showBar, ITEMS, TAL, KEYS, fix, blank, tick, stress, stop, working, petPos, drawBack, drawItems, drawFx, hit, open, openStatus, market, play, lvOf, nActive, maxMin, priceOf };
 })();

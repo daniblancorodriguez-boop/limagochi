@@ -141,22 +141,24 @@ function tick(dt, quiet) {
 /* ------------------------------- cocinar ------------------------------- */
 const have = id => (id === 'miel' || LIFE[id] || SPECIAL_IDS.includes(id) ? (S().inv[id] || 0) : 0);
 const known = r => K().known.includes(r.id);
-const canMake = r => cookLv() >= r.lv && Object.keys(r.need).every(i => have(i) >= r.need[i]);
+/** unidades de cada ingrediente ya apuntadas en la cola (reservadas para platos que aún no han empezado) */
+const reserved = i => ((S().queue) || []).reduce((n, q) => n + (q.t === 'cook' ? (((recipe(q.r) || {}).need || {})[i] || 0) : 0), 0);
+const canMake = r => cookLv() >= r.lv && Object.keys(r.need).every(i => have(i) - reserved(i) >= r.need[i]);
 const needTxt = r => Object.keys(r.need).map(i => `${ING[i] || i}${r.need[i]}`).join(' ');
 const mult = lv => 0.85 + lv * 0.006;
 const burnChance = lv => Math.max(0, 0.3 - lv * 0.005);
 
-function why(r) {
+function why(r, ignoreBusy) {
   const s = S();
   if (!owns('stove') && !owns('oven')) return 'Compra el fogón o el horno en la tienda';
   if (r && !hasTool(r)) return `Esta receta necesita ${TOOLN[toolOf(r)]}: cómpralo en la tienda 🛒`;
   if (s.stage === 'baby') return 'Aún es muy pequeño para cocinar';
   if (s.pause) return 'Está de vacaciones';
-  if (s.sleeping) return 'Zzz… está durmiendo';
+  if (!ignoreBusy && s.sleeping) return 'Zzz… está durmiendo';
   if (s.sick) return 'Está enfermo';
   if (s.call || s.mess) return 'Atiéndelo primero: te necesita';
-  if (s.talent && s.talent.practice) return 'Ahora está practicando';
-  if (K().cook) return 'Ya está cocinando';
+  if (!ignoreBusy && s.talent && s.talent.practice) return 'Ahora está practicando';
+  if (!ignoreBusy && K().cook) return 'Ya está cocinando';
   if (s.energy < 15) return 'Está agotado: que descanse';
   return null;
 }
@@ -167,6 +169,16 @@ function startCook(r) {
   if (k.plates.length >= 6) { a.setMsg('La nevera está llena de platos: cómetelos', 3500); return; }
   k.cook = { r: r.id, min: 0, total: Math.max(1.5, 4 - cookLv() / 40) };
   a.closePanel(); a.sound.play('trick'); a.setMsg(`🍳 Cocina ${r.name}`, 3000); a.save(); a.render();
+}
+/** Empieza a cocinar sin paneles (cola de tareas). Devuelve null si empieza o el motivo si no puede. */
+function tryCook(id) {
+  const r = recipe(id), k = K(), bad = r ? why(r) : 'Receta desconocida';
+  if (bad) return bad;
+  if (cookLv() < r.lv || !Object.keys(r.need).every(i => have(i) >= r.need[i])) return 'Faltan ingredientes';
+  if (k.plates.length >= 6) return 'La nevera está llena de platos';
+  k.cook = { r: r.id, min: 0, total: Math.max(1.5, 4 - cookLv() / 40) };
+  A().sound.play('trick'); A().setMsg(`📋 🍳 Toca cocinar ${r.name}`, 3000);
+  return null;
 }
 function finishCook(quiet) {
   const a = A(), s = S(), k = K(), C = k.cook, r = recipe(C.r);
@@ -231,8 +243,15 @@ function openCoffee() {
 /* ------------------------------ menús ------------------------------ */
 function openStove() {
   const a = A(), k = K(), nodes = [a.p(`🍳 Cocina${owns('stove') ? ' · fogón' : ''}${owns('oven') ? ' · horno' : ''} · nv ${Math.floor(cookLv())}`)];
-  if (k.cook) {
-    nodes.push(a.p(`Cocinando ${recipe(k.cook.r).name}… ${Math.max(1, Math.ceil(k.cook.total - k.cook.min))} min`), a.btn('Cancelar', () => { k.cook = null; a.skillBar(null); barOn = false; a.closePanel(); a.save(); a.render(); }, 'ghost'));
+  const queueing = L.queue && L.queue.busy() && !why(null, true);
+  if (k.cook || queueing) {
+    if (k.cook) nodes.push(a.p(`Cocinando ${recipe(k.cook.r).name}… ${Math.max(1, Math.ceil(k.cook.total - k.cook.min))} min`), a.btn('Cancelar', () => { k.cook = null; a.skillBar(null); barOn = false; a.closePanel(); a.save(); a.render(); }, 'ghost'));
+    else nodes.push(a.p('Ahora está ocupado'));
+    if (queueing) {                                                                       // se pueden apuntar platos en la cola
+      nodes.push(a.p(`📋 Cola ${L.queue.list().length}/${L.queue.MAX}: se cocinará al terminar (los ingredientes quedan reservados)`));
+      RECIPES.filter(known).sort((x, y) => x.lv - y.lv).forEach(r => { const locked = cookLv() < r.lv, noTool = !hasTool(r); if (!locked && !noTool) nodes.push(a.btn(`➕ ${r.icon} ${r.name} · ${needTxt(r)}`, () => { if (L.queue.add({ t: 'cook', r: r.id })) { a.closePanel(); } }, '', !canMake(r) || L.queue.full())); });
+      nodes.push(...L.queue.queueNodes(openStove));
+    }
   } else {
     RECIPES.filter(known).sort((x, y) => x.lv - y.lv).forEach(r => {
       const locked = cookLv() < r.lv, noTool = !hasTool(r), tg = r.tool === 'oven' ? '♨️' : '🍳';
@@ -407,5 +426,5 @@ function hit(x, y) {
 const cooking = () => !!K().cook;
 const petPos = () => ({ x: 14, y: 11 });
 
-L.kitchen = { known, sync, openPlates, ITEMS, RECIPES, blank, fix, tick, fresh, oldest, plateFood, eatPlate, basicMenu, open, drawBack, drawItems, hit, cooking, petPos, openStove, cookLv, K };
+L.kitchen = { known, sync, openPlates, ITEMS, RECIPES, blank, fix, tick, fresh, oldest, plateFood, eatPlate, basicMenu, open, drawBack, drawItems, hit, cooking, petPos, openStove, cookLv, K, tryCook };
 })();
