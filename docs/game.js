@@ -1266,11 +1266,19 @@ function buy(item) {
   Store.save(); render(); openShop(shopCat);
 }
 
-function buySeed(k) {
+function buySeed(k, back) {
   const s = state;
   if (s.lp < seedCost(k)) { setMsg('Te faltan Lima Points'); return; }
   s.lp -= seedCost(k); s.inv['seed_' + k] = (s.inv['seed_' + k] || 0) + 1;
-  Sound.play('coin'); setMsg(`Semilla de ${CROPS[k].name}`); L.first && L.first.did('buy'); Store.save(); render(); openShop(shopCat);
+  Sound.play('coin'); setMsg(`Semilla de ${CROPS[k].name}`); L.first && L.first.did('buy'); Store.save(); render(); if (back) back(); else openShop(shopCat);
+}
+/** Atajo desde el huerto: solo semillas, sin pasar por la tienda. */
+function openSeedShop() {
+  const s = state, nodes = [p(`🌱 Semillas · 🪙 ${s.lp}`)];
+  Object.keys(CROPS).filter(cropOpen).forEach(k =>
+    nodes.push(btn(`${CROPS[k].icon} ${CROPS[k].name} · ${seedCost(k)}🪙 → vende ${CROPS[k].single ? '' : '2×'}${CROPS[k].sell}🪙 (tienes ${s.inv['seed_' + k] || 0})`, () => buySeed(k, openSeedShop), '', s.lp < seedCost(k))));
+  nodes.push(row(btn('← Huerto', openPlot), btn('Cerrar', closePanel, 'ghost')));
+  openPanel(nodes, { full: true });
 }
 
 /* ============================== MINIJUEGOS ============================== */
@@ -2351,7 +2359,7 @@ function openPlot() {
       L.studio.xp('gardening', 0.4 * c); Sound.play('click'); setMsg(`🌱 Plantadas: ${c}`); Store.save(); render(); closePanel();
     }));
   });
-  if (!plants.length && !Object.keys(CROPS).filter(cropOpen).some(k => s.inv['seed_' + k])) nodes.push(p('Compra semillas en la 🛒 tienda'));
+  nodes.push(btn('🛒 Comprar semillas', openSeedShop));
   if (sellables().length) nodes.push(btn('🪙 Vender cosecha y platos', () => openSell(openPlot)));
   nodes.push(btn('Cerrar', closePanel, 'ghost'));
   openPanel(nodes, { full: true });

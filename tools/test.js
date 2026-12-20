@@ -1353,6 +1353,8 @@ test('huerto: cosecha doble, cultivos raros por nivel, venta, flor lunar nocturn
     s.talent.extra.gardening.lv = 10; s.inv.seed_seta = 1; a.openPlot(); out.locked = !panel().textContent.includes('seta'); a.closePanel();
     s.talent.extra.gardening.lv = 99; a.openPlot(); out.open = panel().textContent.includes('Plantar seta'); a.closePanel();
     out.seedCost = a.CROPS.florlunar.seed === 30 && a.CROPS.seta.seed === 10;
+    // atajo del huerto: solo semillas, compra sin salir y vuelve al huerto
+    a.openPlot(); click('Comprar semillas'); const t0 = panel().textContent, z0 = s.inv.seed_zanahoria || 0, l0 = s.lp; out.seedOnly = t0.includes('Semillas') && !t0.includes('Alimentación') && !t0.includes('Cocina'); click('zanahoria'); out.seedBuy = (s.inv.seed_zanahoria || 0) === z0 + 1 && s.lp < l0 && panel().textContent.includes('Semillas'); click('← Huerto'); out.seedBack = panel().textContent.includes('Huerto'); a.closePanel();
     // flor lunar: de día no crece, de noche sí
     s.garden.plot = [{ k: 'florlunar', m: 0, wet: 480 }, { k: 'seta', m: 0, wet: 480 }, null, null, null, null];
     a.sim(120, T.at(11)); out.day = s.garden.plot[0].m === 0 && s.garden.plot[1].m > 100;

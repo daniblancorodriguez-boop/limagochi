@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.105.3 · Atajo de semillas en el huerto
+
+- Al tocar el huerto hay un botón **🛒 Comprar semillas**: abre una lista solo con las semillas (las que ya tienes desbloqueadas por nivel), compras sin salir y el botón «← Huerto» vuelve al huerto. Ya no hace falta ir a la tienda.
+
 ## v3.105.2 · Cosquillas más fiables
 
 - Las cosquillas fallaban porque el Limagochi se mueve mientras mantienes el dedo 2 s y al cumplirse el tiempo ya no estaba bajo el dedo: ahora se comprueba con margen. También se evita el menú de pulsación larga del navegador en el móvil, que cancelaba el gesto.
