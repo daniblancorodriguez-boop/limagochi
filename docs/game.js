@@ -1389,9 +1389,16 @@ const KAWAII_CODE = {}; ['child_naughty', 'child_good', 'baby', 'teen_good', 'te
 if (window.KAWAII && KAWAII.CLASS_IDS) KAWAII.CLASS_IDS.forEach(k => { KAWAII_CODE[k] = true; });          // Roca, Fuego, Luna y Cosmos
 const KSHEET = {};
 function kawaiiSheet(id, px) {
-  const key = id + (px ? '#p' : '#s'); if (KSHEET[key]) return KSHEET[key];
+  const key = id + (px ? '#p' : '#s');
+  if (KSHEET[key]) {                                                                          // ¿se ha vaciado el lienzo (memoria del móvil)? entonces se vuelve a dibujar
+    const c0 = KSHEET[key], now = Date.now();
+    if (now - (c0.chk || 0) < 2000) return c0;
+    c0.chk = now;
+    try { const d = c0.getContext('2d').getImageData(96 - 12, 58 * 3 - 60, 24, 24).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return c0; } catch { return c0; }
+    delete KSHEET[key]; delete HDKM[id + (px ? '#cp' : '#cs')];
+  }
   const egg = /(^|_)egg$/.test(id), faces = egg ? ['idle', 'crack'] : window.KAWAII.FACES;
-  const C = 192, cv = document.createElement('canvas'); cv.width = 8 * C; cv.height = faces.length * C; const q = cv.getContext('2d');
+  const C = 192, cv = document.createElement('canvas'); cv.width = 8 * C; cv.height = faces.length * C; const q = cv.getContext('2d', { willReadFrequently: true });      // en memoria de CPU: el móvil no la vacía al volver a la app
   q.imageSmoothingEnabled = false;
   faces.forEach((face, r) => { for (let f = 0; f < 8; f++) { q.save(); q.translate(f * C + C / 2, r * C + 58 * 3); q.scale(3, 3); const o = { face, f: egg ? f * 4 : f, form: id }; if (px) window.KAWAII.drawPixel(q, o, 1.4); else window.KAWAII.draw(q, o); q.restore(); } });
   cv.complete = true; cv.naturalWidth = cv.width; cv.kawaiiCode = true; return (KSHEET[key] = cv);
@@ -3052,7 +3059,7 @@ function init() {
   setInterval(Store.save, 5000);                        // autoguardado
   setInterval(() => syncPush(), 60000);                 // renueva los avisos del servidor
   setTimeout(() => syncPush(), 3000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { Store.save(); syncPush(true); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { Store.save(); syncPush(true); } else { for (const k in KSHEET) KSHEET[k].chk = 0; try { render(); } catch { /* aún sin partida */ } } });
   window.addEventListener('pagehide', () => { Store.save(); syncPush(true); });
 }
 

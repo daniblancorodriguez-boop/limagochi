@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.105.4 · Limagochi invisible al volver a la app
+
+- Al volver a la app desde segundo plano el móvil podía vaciar los lienzos donde se dibujan las hojas kawaii, y el Limagochi desaparecía hasta refrescar. Ahora esas hojas viven en memoria de CPU y, si alguna aparece vacía (se comprueba cada 2 s y al volver a la app), se vuelve a dibujar sola.
+
 ## v3.105.3 · Atajo de semillas en el huerto
 
 - Al tocar el huerto hay un botón **🛒 Comprar semillas**: abre una lista solo con las semillas (las que ya tienes desbloqueadas por nivel), compras sin salir y el botón «← Huerto» vuelve al huerto. Ya no hace falta ir a la tienda.
