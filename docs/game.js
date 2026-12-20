@@ -1810,7 +1810,7 @@ function drawPet(now, frame, f) { let kwHands = false;
   else if (avg > 78) face = 'happy';
   let rows = set[face] || set.idle;
   let oldOnly = false;
-  if (here() === 'studio' && ['music', 'painting', 'writing'].includes(L.studio.working())) { rows = backRows(rows); oldOnly = true; }          // de espaldas a la pantalla
+  if ((here() === 'studio' && ['music', 'painting', 'writing'].includes(L.studio.working())) || (here() === 'kitchen' && L.kitchen.cooking())) { rows = backRows(rows); oldOnly = true; }          // de espaldas a la pantalla / al fogón
   if (s.pause && s.stage !== 'dead' && bgOk('playa')) { drawBeachPet(now, rows); return; }      // vacaciones: tumbado en la tumbona con gafas
 
   let flip = false, rot = false, inv = false;

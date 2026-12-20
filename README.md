@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.105.5 · De espaldas al cocinar
+
+- Mientras cocina, el Limagochi se ve de espaldas al fogón (igual que al pintar, escribir o tocar en el estudio).
+
 ## v3.105.4 · Limagochi invisible al volver a la app
 
 - Al volver a la app desde segundo plano el móvil podía vaciar los lienzos donde se dibujan las hojas kawaii, y el Limagochi desaparecía hasta refrescar. Ahora esas hojas viven en memoria de CPU y, si alguna aparece vacía (se comprueba cada 2 s y al volver a la app), se vuelve a dibujar sola.
