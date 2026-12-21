@@ -1365,6 +1365,22 @@ test('cola de tareas: hasta 3, reserva ingredientes, encadena pintar → cocinar
   noErrors(p);
 });
 
+test('partida: conservar bienes guarda el inventario, una ventana vieja no pisa la nueva y todas las formas tienen kawaii', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const a = LIMA.api, out = {}; let s = a.S(); s.stage = 'adult'; s.form = 'flor'; s.inv = { seed_zanahoria: 5 }; s.kitchen.plates = [{ r: 'r_soup', q: 1 }];
+    a.newEgg('keep', 'moon'); s = a.S(); out.inv = s.inv.seed_zanahoria === 5 && s.cls === 'moon' && s.kitchen.plates.length === 1;
+    a.save(); const mine = localStorage.getItem('limagochi.v1');
+    localStorage.setItem('limagochi.owner', 'otra-ventana'); s.lp += 999; a.save(); out.stale = localStorage.getItem('limagochi.v1') === mine;
+    localStorage.removeItem('limagochi.owner');
+    LIMA.settings.set('hd', true); a.setHD(true); LIMA.settings.set('kawaii', true);
+    out.all = [...LIMA.forms.ids, 'sumo'].filter(id => { const h = a.hdSet(id); return !h || !h.im.kawaiiCode; }).join();
+    return out;
+  });
+  ok(r.inv, 'inventario conservado'); ok(r.stale, 'la ventana vieja no escribe'); eq(r.all, '', 'formas sin kawaii');
+  noErrors(p);
+});
+
 test('huerto: cosecha doble, cultivos raros por nivel, venta, flor lunar nocturna y plato casero «bien alimentado»', async () => {
   const p = await fresh();
   const r = await p.evaluate(async () => {

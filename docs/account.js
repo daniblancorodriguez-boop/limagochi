@@ -194,7 +194,7 @@ async function initialSync(back) {
 }
 
 function auto() {
-  if (!sess || note === 'otro' || !A() || !A().S()) return;
+  if (!sess || note === 'otro' || !A() || !A().S() || !A().isOwner()) return;
   if (Date.now() - (sess.last || 0) < EVERY) return;
   push(false);
 }

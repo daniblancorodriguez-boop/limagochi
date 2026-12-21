@@ -135,6 +135,7 @@ async function cloudSave(force) {
 }
 /** Subida automática: como mucho cada 6 h, con la app abierta. */
 function cloudAuto() {
+  if (!A().isOwner()) return;
   const S = L.settings;
   if (!S.get('cloud') || cloudNote === 'otro' || !A() || !A().S()) return;
   if (Date.now() - (S.get('cloudAt') || 0) < CLOUD_EVERY) return;

@@ -253,6 +253,14 @@ function applyRuta() {
   if (p.c > 0) earn(p.c);
   setMsg(`🔫 Lima Ruta: ${p.c > 0 ? '+' + p.c + ' 🪙 · ' : ''}${p.h > 0 ? '+' + p.h + ' felicidad' : 'sin monedas, sin felicidad'}`, 5000); Store.save();
 }
+/* Solo la ventana que se está usando guarda la partida: una copia vieja abierta en segundo plano (otra pestaña o la app instalada)
+   sobrescribía la partida nueva. Al volver a una ventana que ya no es la dueña, se recarga y lee la partida actual. */
+const OWNER_KEY = 'limagochi.owner', ME = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const isOwner = () => { try { const o = localStorage.getItem(OWNER_KEY); return !o || o === ME; } catch { return true; } };
+const claimOwner = () => { try { localStorage.setItem(OWNER_KEY, ME); } catch { /* sin storage */ } };
+let reloading = false;
+function takeBack() { if (document.hidden || reloading || isOwner()) return false; reloading = true; location.reload(); return true; }
+['focus', 'pageshow', 'pointerdown', 'keydown'].forEach(ev => window.addEventListener(ev, takeBack, true));
 const Store = {
   load() {
     try {
@@ -261,6 +269,7 @@ const Store = {
     } catch { return null; }
   },
   save() {
+    if (!isOwner()) return;
     try { state.lastSeen = Date.now(); localStorage.setItem(CFG.saveKey, JSON.stringify(state)); } catch { /* sin storage */ }
   }
 };
@@ -974,9 +983,11 @@ function endVacation() {
 function newEgg(mode = 'keep', cls = 'nature') {
   closePanel();
   logLife(state.stage === 'dead' ? state.cause : 'huevo');
-  const keep = mode === 'zero' ? { meta: state.meta } : { lp: state.lp, owned: state.owned.slice(), bg: state.bg, skin: state.skin, hat: state.hat, meta: state.meta };
+  const keep = mode === 'zero' ? { meta: state.meta } : { lp: state.lp, owned: state.owned.slice(), inv: Object.assign({}, state.inv), bg: state.bg, skin: state.skin, hat: state.hat, meta: state.meta };
+  const plates = mode === 'zero' ? [] : ((state.kitchen && state.kitchen.plates) || []).slice();   // los platos ya cocinados también son del inventario
   state = newState();
   Object.assign(state, keep);
+  state.kitchen.plates = plates;
   if (L.cx.known(cls)) { state.cls = cls; state.rk = L.cx.blank(cls); }
   state.lpAt = (state.meta.stats && state.meta.stats.lpEarned) || 0;
   if (state.owned.includes('apple')) state.garden.apple = { m: 0, wet: WET, fruits: 0, fm: 0 };      // el manzano comprado vuelve a empezar como brote
@@ -1305,7 +1316,7 @@ function startPlay() {
     btn('🎯 Adivina', startGuess),
     btn('🐦 Lima Vuela', () => launch('flappy')),
     btn('⚽ Penaltis', () => launch('penalty')),
-    btn('🔫 Lima Ruta', () => { try { const h = L.HD && L.HD[state.form]; localStorage.setItem('limaruta.me', JSON.stringify({ sheet: h ? String(h.sheet).replace(/^hd\//, '').replace(/\.png$/, '') : 'limita', top: h ? h.top : 12 })); } catch { /* */ } Store.save(); location.href = 'ruta/'; }),
+    btn('🔫 Lima Ruta', () => { try { const h = L.HD && L.HD[state.form], kw = !h && L.settings.get('kawaii') !== false && KAWAII_CODE[state.form]; localStorage.setItem('limaruta.me', JSON.stringify({ sheet: kw ? state.form : h ? String(h.sheet).replace(/^hd\//, '').replace(/\.png$/, '') : 'limita', top: h ? h.top : 12 })); } catch { /* */ } Store.save(); location.href = 'ruta/'; }),
     btn('☄️ Esquiva', () => launch('dodge')),
     btn('🧱 Bloques', () => launch('brick')),
     btn('🧠 Eco Lima', () => launch('memory')),
@@ -1394,6 +1405,7 @@ function drawSprite(rows, x, y, o = {}) {
 const HDIMG = {};
 /* formas kawaii dibujadas por código (kawaii.js): se prerrenderizan a una hoja en memoria con el mismo formato que los PNG (8 columnas × 20 filas) */
 const KAWAII_CODE = {}; ['child_naughty', 'child_good', 'baby', 'teen_good', 'teen_naughty', 'brote', 'estrella', 'flor', 'glotona', 'gominola', 'grunona', 'guerrera', 'marchita', 'piruleta', 'rebelde', 'egg'].forEach(k => { KAWAII_CODE[k] = true; });
+if (window.KAWAII && KAWAII.EXTRA_IDS) KAWAII.EXTRA_IDS.forEach(k => { KAWAII_CODE[k] = true; });          // talento, carácter y sumo
 if (window.KAWAII && KAWAII.CLASS_IDS) KAWAII.CLASS_IDS.forEach(k => { KAWAII_CODE[k] = true; });          // Roca, Fuego, Luna y Cosmos
 const KSHEET = {};
 function kawaiiSheet(id, px) {
@@ -1412,8 +1424,8 @@ function kawaiiSheet(id, px) {
   cv.complete = true; cv.naturalWidth = cv.width; cv.kawaiiCode = true; return (KSHEET[key] = cv);
 }
 function hdSet(id) {
-  let m = hdOn && L.HD && L.HD[id]; if (!m) return null;
   const kwOn = L.settings.get('kawaii') !== false;
+  let m = hdOn && L.HD && (L.HD[id] || (kwOn && KAWAII_CODE[id] && window.KAWAII && L.HD.child_good)); if (!m) return null;   // talento, carácter y sumo no tienen HD: usan la caja de Limita
   if (kwOn && KAWAII_CODE[id] && window.KAWAII) {                                         // kawaii por código
     const px = L.settings.get('kawaiiPx') !== false, key = id + (px ? '#cp' : '#cs');
     m = HDKM[key] || (HDKM[key] = Object.assign({}, m, { cell: 192, res: 3 }));
@@ -2975,7 +2987,7 @@ L.api = { SPECIAL, openNewEgg, fx, quirk, raining, weather, forceWeather: v => {
   openPanel, closePanel, p, btn, row, line, clamp, rand, save: Store.save, sound: Sound, drawSprite: mgSprite, drawFormHD, petRows,
   tint, isQuiet: () => quiet, startVacation, showered, drawHeart, getSave: () => JSON.stringify(state), replaceState,
   sim, newEgg, CFG,
-  speed: () => speed, predictSchedule, restAt, setFine, setHD, hdSet, paintIcons, openMenu, isHere: here, skillBar, feed, FOODS, openFeed, makeSick, openFridge
+  isOwner, speed: () => speed, predictSchedule, restAt, setFine, setHD, hdSet, paintIcons, openMenu, isHere: here, skillBar, feed, FOODS, openFeed, makeSick, openFridge
 };
 
 /* ============================== INIT ==================================== */
@@ -3004,6 +3016,7 @@ function trackEvent() {
 
 /** Envía al servidor los próximos avisos (solo si el usuario activó el Web Push y el juego va a velocidad normal). */
 function syncPush(beacon = false) {
+  if (!isOwner()) return;
   if (!L.push || !L.push.on() || speed !== 1) return;
   L.push.sync(predictSchedule(), beacon);
 }
@@ -3026,6 +3039,7 @@ function init() {
     const away = hiddenAt ? (Date.now() - hiddenAt) / 60000 : 0; hiddenAt = 0;
     if (L.cx.has(state)) setTimeout(() => L.cx.visit(state, away), 1500);      // clase Roca: cuenta la visita cuando ya se ha puesto al día
   });
+  claimOwner();
   const saved = Store.load();
   if (saved) {
     state = saved;
@@ -3067,7 +3081,7 @@ function init() {
   setInterval(Store.save, 5000);                        // autoguardado
   setInterval(() => syncPush(), 60000);                 // renueva los avisos del servidor
   setTimeout(() => syncPush(), 3000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { Store.save(); syncPush(true); } else { for (const k in KSHEET) KSHEET[k].chk = 0; try { render(); } catch { /* aún sin partida */ } } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { Store.save(); syncPush(true); } else { if (takeBack()) return; for (const k in KSHEET) KSHEET[k].chk = 0; try { render(); } catch { /* aún sin partida */ } } });
   window.addEventListener('pagehide', () => { Store.save(); syncPush(true); });
 }
 

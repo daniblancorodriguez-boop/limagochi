@@ -48,6 +48,33 @@
     if (a.back) def.back = (g, c) => a.back(g, c, accC); if (a.front) def.front = (g, c, body) => a.front(g, c, body, accC);
     K.FORMS[id] = def;
   }
+  /* formas de Naturaleza sin sprite HD: talentos, caracteres de adolescente y sumo */
+  const G = '#8fc95a';
+  const glasses = (g, c, body) => { g.save(); g.strokeStyle = DK; g.lineWidth = 1.1; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 6.6, -19, 4.6, 0, TAU); g.stroke(); } g.beginPath(); g.moveTo(-2, -19.6); g.quadraticCurveTo(0, -21, 2, -19.6); g.stroke(); g.restore(); };
+  const beret = (col) => (g) => { g.save(); g.translate(-2, -33); g.rotate(-0.18); g.beginPath(); g.ellipse(0, -1.4, 11, 4.6, 0, 0, TAU); fs(g, col, 1.2); g.beginPath(); g.arc(0.5, -6.6, 1.3, 0, TAU); fs(g, col, 0.9); g.restore(); };
+  const toque = (g) => { g.save(); g.translate(0, -32); for (const [x, y, r] of [[-5, -7, 4.6], [0, -9.5, 5.4], [5, -7, 4.6]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); fs(g, '#f4f4f8', 1.1); } g.beginPath(); g.rect(-6.5, -6, 13, 6.5); fs(g, '#ffffff', 1.1); g.restore(); };
+  const mortar = (g, c) => { g.save(); g.translate(0, -34); g.beginPath(); g.rect(-6, -2.5, 12, 4); fs(g, '#2c2a38', 1); g.beginPath(); g.moveTo(-12, -3.5); g.lineTo(0, -8.5); g.lineTo(12, -3.5); g.lineTo(0, 0.5); g.closePath(); fs(g, '#3a3850', 1.1); g.strokeStyle = '#ffd23a'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -4); g.lineTo(9.5 + c.sin * 0.5, -2); g.lineTo(9.5 + c.sin * 0.8, 3); g.stroke(); g.restore(); };
+  const cap = (col) => (g) => { g.save(); g.translate(0, -32.5); g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(-8, -9, 1, -9); g.quadraticCurveTo(9, -8, 9, 0); g.closePath(); fs(g, col, 1.2); g.beginPath(); g.ellipse(11, -0.4, 6, 1.8, 0.06, 0, TAU); fs(g, mix(col, '#000000', 0.15), 1); g.restore(); };
+  const nightcap = (g, c) => { g.save(); g.translate(0, -32.5); g.beginPath(); g.moveTo(-9, 0.5); g.quadraticCurveTo(-3, -13, 6, -10); g.quadraticCurveTo(13, -8, 15 + c.sin, 0); g.quadraticCurveTo(10, -5, 9, 0.5); g.closePath(); fs(g, '#6f86d6', 1.2); g.beginPath(); g.arc(15 + c.sin, 1.4, 2.4, 0, TAU); fs(g, '#ffffff', 1); g.restore(); };
+  const both = (...f) => (g, c, body) => f.forEach(x => x(g, c, body));
+  const EXTRA = {
+    artista: { front: beret('#d9443a') },
+    sabia: { front: both(mortar, glasses), bang: 12 },
+    bardo: { back: (g, c) => leafAt(g, 7, -36, 0.7, 1.1), front: beret('#7a4a9a') },
+    chef: { front: toque, bang: 16 },
+    atleta: { front: (g, c, body) => band(g, body, c, '#e0423a', '#8f1d14', -26.8, 4.4, true) },
+    jardinera: { front: both((g, c, b) => ACC.hat.front(g, c, b, '#d9b45a'), (g) => { petals(g, 6, -37.4, 2.8, 2.3, 5, '#ff8fc0', '#a02a66', 0); g.beginPath(); g.arc(6, -37.4, 1.4, 0, TAU); g.fillStyle = '#ffe45a'; g.fill(); }), bang: 12 },
+    pescadora: { front: (g, c, b) => ACC.hat.front(g, c, b, '#4a86b8'), bang: 12 },
+    maestra: { front: both(mortar, (g, c, b) => ACC.sparks.front(g, c, b, '#ffe45a')), bang: 12 },
+    teen_estudiosa: { back: (g, c) => sprout(g, c, 1), front: glasses, bang: 7 },
+    teen_juguetona: { front: cap('#3f8fd8'), bang: 9 },
+    teen_mimosa: { back: (g, c) => sprout(g, c, 1), front: (g, c, b) => ACC.bow.front(g, c, b, '#ff7aa8'), bang: 7 },
+    teen_dormilona: { front: nightcap, bang: 12 },
+    sumo: { sx: 1.24, sy: 1.02, front: both((g, c, body) => band(g, body, c, '#3a4a9a', '#1f2a62', -9.5, 6.5, false), (g) => { g.beginPath(); g.ellipse(0, -35, 4.6, 3.2, 0, 0, TAU); fs(g, '#2c2420', 1.1); }), bang: 8 }
+  };
+  for (const id in EXTRA) K.FORMS[id] = Object.assign({ pal: {}, sx: /^teen/.test(id) ? 0.98 : 1, sy: /^teen/.test(id) ? 1.03 : 1, bang: 6 }, EXTRA[id]);
+  K.EXTRA_IDS = Object.keys(EXTRA);
+
   /* hoja de 64 px por celda (solo frente y espalda) para juegos que usan las hojas PNG: Lima Kart y Lima Ruta. Devuelve null si no hay forma kawaii o está desactivado */
   K.sheet64 = name => {
     let set = {}; try { set = JSON.parse(localStorage.getItem('limagochi.settings') || '{}'); } catch { /* */ }

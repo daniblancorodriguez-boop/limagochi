@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.106.1 · Partida protegida, inventario conservado y kawaii en las 13 formas que faltaban
+
+- **Arreglo grave:** «📦 Conservar bienes» al elegir huevo nuevo vaciaba el inventario (comida, semillas…). Ahora se conservan el inventario y los platos ya cocinados.
+- **Partida protegida:** solo la ventana que se está usando puede guardar. Una copia vieja abierta en otra pestaña o en la app instalada ya no pisa la partida nueva (al volver a ella se recarga), ni la sube a la nube o a la cuenta.
+- **Kawaii** en las formas de talento (Artista, Sabia, Bardo, Chef, Atleta, Jardinera, Pescadora, Maestra), las adolescentes por carácter (Estudiosa, Juguetona, Mimosa, Dormilona) y Lima Sumo, que seguían en pixel.
+
 ## v3.106.0 · Cola de tareas
 
 - **Hasta 3 tareas en cola** que se encadenan solas: practicar pintura/escritura/música, cocinar y dormir (`docs/queue.js`).
