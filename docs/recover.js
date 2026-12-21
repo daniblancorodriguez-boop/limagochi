@@ -25,16 +25,36 @@
     return { ok: true, n: got.length, msg: `🎁 ¡Recuperados ${got.length} objetos!` };
   }
 
+  /** Devuelve la Lima Luna de bebé (una vez): sustituye a la mascota actual. */
+  async function redeemMoon(text, now = Date.now()) {
+    const h = await sha(codeFrom(text)), pack = PACKS.find(p => p.hash === h);
+    if (!pack) return { ok: false, msg: 'Ese código no es válido' };
+    if (now > pack.until) return { ok: false, msg: 'Ese código ha caducado' };
+    const a = A(), key = 'rec_luna_' + pack.hash.slice(0, 12);
+    if (a.S().meta.stats[key]) return { ok: false, msg: 'Ya recuperaste tu Lima Luna en esta partida' };
+    a.S().meta.stats[key] = now;                      // meta se conserva al empezar la nueva mascota
+    a.hatchBaby('moon');
+    return { ok: true, msg: '🌙 ¡Tu Lima Luna bebé ha vuelto!' };
+  }
+
   function confirmOpen(code) {
-    const a = A();
-    a.openPanel([a.p('🎁 Recuperar tus objetos'), a.p('Muebles, jardín, cocina, estudio, juguetes, Lima robot y carcasas. Se añaden a tu partida actual, no se borra nada.'),
-      a.row(a.btn('Recuperar', async () => { const r = await redeem(code); a.closePanel(); a.setMsg(r.msg, 5000); }), a.btn('Ahora no', a.closePanel, 'ghost'))]);
+    const a = A(), done = async fn => { a.closePanel(); const r = await fn(code); a.setMsg(r.msg, 5000); return r; };
+    a.openPanel([a.p('🎁 Recuperar lo perdido'), a.p('Objetos: muebles, jardín, cocina, estudio, juguetes, Lima robot y carcasas. Se añaden sin borrar nada.'),
+      a.p('Lima Luna bebé: sustituye a tu Lima actual. Conservas objetos y monedas.'),
+      a.btn('🌙 Objetos y Lima Luna bebé', async () => { await done(redeem); await done(redeemMoon); }),
+      a.btn('Solo objetos', () => done(redeem)),
+      a.btn('Ahora no', a.closePanel, 'ghost')], { full: true });
   }
   function openInput(back) {
     const a = A(), i = document.createElement('input');
     i.type = 'text'; i.className = 'vtext'; i.placeholder = 'Pega el enlace o el código'; i.autocapitalize = 'none'; i.spellcheck = false; i.maxLength = 160;
     a.openPanel([a.p('🎁 Código de recuperación'), i,
-      a.btn('Canjear', async () => { const r = await redeem(i.value); a.setMsg(r.msg, 5000); if (r.ok) a.closePanel(); }),
+      a.btn('Canjear', async () => {
+        if (!i.value.trim()) return;
+        const h = await sha(codeFrom(i.value)), pack = PACKS.find(p => p.hash === h);
+        if (!pack || Date.now() > pack.until) { a.setMsg(pack ? 'Ese código ha caducado' : 'Ese código no es válido', 4000); return; }
+        confirmOpen(codeFrom(i.value));
+      }),
       a.btn('Atrás', back || a.closePanel, 'ghost')], { full: true });
   }
   function checkHash() {
@@ -45,5 +65,5 @@
   }
   window.addEventListener('hashchange', checkHash);
   setTimeout(checkHash, 1200);
-  L.recover = { redeem, openInput, checkHash };
+  L.recover = { redeem, redeemMoon, openInput, checkHash };
 })();

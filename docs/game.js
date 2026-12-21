@@ -994,6 +994,13 @@ function newEgg(mode = 'keep', cls = 'nature') {
   Store.save(); setMsg('¡Un huevo nuevo!'); render();
 }
 
+/** Recuperación: deja a la mascota actual y empieza con una Lima Luna ya en bebé, conservando los bienes. */
+function hatchBaby(cls) {
+  newEgg('keep', cls);
+  toStage('baby', '¡Tu Lima Luna bebé ha vuelto!', 'egg');
+  Store.save(); render();
+}
+
 /* ============================== TIENDA ================================== */
 /* ============================== LA CASA ================================= */
 /** Efectos de usar los muebles y entradas/salidas automáticas (cama de noche). */
@@ -2987,7 +2994,7 @@ L.api = { SPECIAL, openNewEgg, fx, quirk, raining, weather, forceWeather: v => {
   openPanel, closePanel, p, btn, row, line, clamp, rand, save: Store.save, sound: Sound, drawSprite: mgSprite, drawFormHD, petRows,
   tint, isQuiet: () => quiet, startVacation, showered, drawHeart, getSave: () => JSON.stringify(state), replaceState,
   sim, newEgg, CFG,
-  isOwner, speed: () => speed, predictSchedule, restAt, setFine, setHD, hdSet, paintIcons, openMenu, isHere: here, skillBar, feed, FOODS, openFeed, makeSick, openFridge
+  isOwner, hatchBaby, speed: () => speed, predictSchedule, restAt, setFine, setHD, hdSet, paintIcons, openMenu, isHere: here, skillBar, feed, FOODS, openFeed, makeSick, openFridge
 };
 
 /* ============================== INIT ==================================== */

@@ -1391,6 +1391,9 @@ test('recuperación de objetos: un código erróneo no da nada, el bueno da todo
       out.good = (await LIMA.recover.redeem('https://x/#recupera=' + code)).ok && s.owned.includes('robodog') && s.owned.includes('bed') && !s.owned.includes('oven') && !s.owned.includes('radio') && s.owned.filter(i => i === 'sofa').length === 1 && s.lp === 7;
       out.once = !(await LIMA.recover.redeem(code)).ok;
       out.late = !(await LIMA.recover.redeem(code, Date.parse('2027-02-01'))).ok;
+      const items = s.owned.length;
+      const rm = await LIMA.recover.redeemMoon(code); out.moon = rm.ok && a.S().cls === 'moon' && a.S().stage === 'baby' && a.S().owned.length === items && a.S().lp >= 7;
+      out.moonOnce = !(await LIMA.recover.redeemMoon(code)).ok;
     }
     return out;
   }, code);
