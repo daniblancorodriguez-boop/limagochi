@@ -1381,6 +1381,23 @@ test('partida: conservar bienes guarda el inventario, una ventana vieja no pisa 
   noErrors(p);
 });
 
+test('recuperación de objetos: un código erróneo no da nada, el bueno da todo menos horno y radio una sola vez', async () => {
+  const p = await fresh();
+  const code = process.env.REC_CODE || '';
+  const r = await p.evaluate(async code => {
+    const a = LIMA.api, s = a.S(), out = {}; s.stage = 'child'; s.owned = ['sofa']; s.lp = 7;
+    out.bad = !(await LIMA.recover.redeem('nada')).ok && s.owned.length === 1;
+    if (code) {
+      out.good = (await LIMA.recover.redeem('https://x/#recupera=' + code)).ok && s.owned.includes('robodog') && s.owned.includes('bed') && !s.owned.includes('oven') && !s.owned.includes('radio') && s.owned.filter(i => i === 'sofa').length === 1 && s.lp === 7;
+      out.once = !(await LIMA.recover.redeem(code)).ok;
+      out.late = !(await LIMA.recover.redeem(code, Date.parse('2027-02-01'))).ok;
+    }
+    return out;
+  }, code);
+  for (const k of Object.keys(r)) ok(r[k], k);
+  noErrors(p);
+});
+
 test('huerto: cosecha doble, cultivos raros por nivel, venta, flor lunar nocturna y plato casero «bien alimentado»', async () => {
   const p = await fresh();
   const r = await p.evaluate(async () => {

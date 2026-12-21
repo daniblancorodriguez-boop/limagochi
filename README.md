@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.106.2 · Recuperación de objetos perdidos
+
+- Enlace o código secreto (`#recupera=…`, o ⚙️ Ajustes → «🎁 Código de recuperación») que devuelve a quien perdió su inventario los muebles, jardín, cocina, estudio, juguetes, Lima robot y carcasas (sin horno ni radio). Caduca el 4-1-2027 y vale una vez por partida. En el código solo está su huella SHA-256 (`docs/recover.js`).
+
 ## v3.106.1 · Partida protegida, inventario conservado y kawaii en las 13 formas que faltaban
 
 - **Arreglo grave:** «📦 Conservar bienes» al elegir huevo nuevo vaciaba el inventario (comida, semillas…). Ahora se conservan el inventario y los platos ya cocinados.
