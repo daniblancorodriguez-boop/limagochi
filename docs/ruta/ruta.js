@@ -29,6 +29,7 @@ const CLS = {}; (window.KPILOTS || []).forEach(p => { CLS[p.id] = p.cls; });
 const clsOf = id => CLS[id] || 'nature';
 const GROUPS = (() => { const by = {}; Object.keys((window.KAWAII && KAWAII.FORMS) || {}).filter(id => !/egg|baby/.test(id)).forEach(id => (by[clsOf(id)] = by[clsOf(id)] || []).push(id)); return by; })();
 const ZS = {}; const zsheet = id => (id in ZS ? ZS[id] : (ZS[id] = window.KAWAII && KAWAII.zombieSheet ? KAWAII.zombieSheet(id) : null));
+const WS = {}; const flash = (id, im) => { if (!WS[id]) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(255,255,255,.75)'; q.fillRect(0, 0, c.width, c.height); WS[id] = c; } return WS[id]; };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pickTypes = () => shuffle(Object.keys(GROUPS)).flatMap(c => shuffle(GROUPS[c]).slice(0, 2).map((id, i) => ({ id, i }))).sort((a, b) => a.i - b.i).map(o => o.id);   // primero uno de cada clase
 const WEAP = ['', 'Disparo simple', 'Doble', 'Triple', 'Cuádruple', 'Rayo perforante'];
@@ -62,7 +63,8 @@ const pop = (x, z, t, c = '#fff') => S.txt.push({ x, z, t, c, l: 1 });
 const fx = (x, z, c, n = 6) => { for (let i = 0; i < n; i++) S.fx.push({ x, z, vx: rnd(-.5, .5), vz: rnd(-.2, .4), h: rnd(18, 40), vh: rnd(40, 150), l: rnd(.3, .65), c }); };
 const ring = (x, z, h, r0, r1, l, c, fill) => S.rg.push({ x, z, h, r0, r1, l, m: l, c, fill });
 const puff = (x, z, n, c = '120,108,96') => { for (let i = 0; i < n; i++) { const l = rnd(.5, .9); S.pf.push({ x: x + rnd(-.05, .05), z, h: rnd(14, 40), vx: rnd(-.12, .12), vh: rnd(10, 40), l, m: l, r: rnd(7, 13), c }); } };
-const hitFx = (x, z, wood) => { sfxHit(wood); ring(x, z, 30, 3, 15, .2, wood ? '255,190,80' : '255,240,200'); ring(x, z, 30, 1, 8, .12, '255,250,220', 1); fx(x, z, wood ? '#ffbf5a' : '#fff3b0', 4); };
+let lastHit = -1;
+const hitFx = (x, z, wood) => { if (S.t - lastHit < .07 && S.t >= lastHit) return; lastHit = S.t; sfxHit(wood); ring(x, z, 30, 3, 15, .2, wood ? '255,190,80' : '255,240,200'); ring(x, z, 30, 1, 8, .12, '255,250,220', 1); fx(x, z, wood ? '#ffbf5a' : '#fff3b0', 4); };
 const boom = (x, z, big) => { sfxBoom(big); ring(x, z, 28, 6, big ? 52 : 26, big ? .42 : .32, '255,150,30'); ring(x, z, 28, 2, big ? 34 : 18, .24, '255,236,160', 1); puff(x, z, big ? 6 : 3); fx(x, z, '#ffb347', big ? 16 : 7); fx(x, z, '#ffe9a0', big ? 8 : 3); };
 const pickType = () => S.types[Math.floor(Math.random() * Math.min(S.types.length, 4 + S.wave))] || 'child_good';     // más variedad cuanto más avanzas
 
@@ -79,7 +81,7 @@ function spawn() {
 }
 function spawnBoss() {
   S.boss = true; S.ene.forEach(e => { e.dead = 1; fx(e.x, e.z, '#fff', 3); }); S.bar = S.bar.filter(b => b.kind === 'coin' && b.z < .7);
-  const hp = 160 + 55 * S.w * S.w; S.ene.push({ x: 0, z: 1.1, hp, max: hp, boss: 1, ph: 0, hit: 0, t: 0, atk: 2.2, lunge: 0, rage: false, chomp: 0 }); S.flash = .35; S.shake = .8; say('¡LA LIMA MONSTRUO!'); sfxRoar();
+  const hp = 90 + 22 * S.w * S.w; S.shield = Math.min(3, S.shield + 1); S.ene.push({ x: 0, z: 1.1, hp, max: hp, boss: 1, ph: 0, hit: 0, t: 0, atk: 2.2, lunge: 0, rage: false, chomp: 0 }); S.flash = .35; S.shake = .8; say('¡LA LIMA MONSTRUO!'); sfxRoar();
 }
 function drop(x, z) {                                   // oro mientras queden monedas de hoy; después azules (virtuales, solo cuentan para las 10)
   const onField = S.coi.filter(c => !c.blue).length + 0;
@@ -124,7 +126,7 @@ function step(dt) {
     e.z -= dt * sp * e.v * (near ? 1.25 : 1);                                                // de cerca se abalanza
     e.x += (S.x - e.x) * dt * (near ? .9 : .22) + (e.cls === 'moon' || e.cls === 'cosmos' ? Math.sin(e.ph * .5) * dt * .12 : 0);
   });
-  S.rocks.forEach(r => { r.z -= dt * .55; r.x += r.vx * dt; r.a += dt * 6; if (r.z < .13 && r.z > .03 && Math.abs(r.x - S.x) < .14 && !r.d) { r.d = 1; puff(r.x, r.z, 5); hurt(); } });
+  S.rocks.forEach(r => { r.z -= dt * .42; r.x += r.vx * dt; r.a += dt * 6; if (r.z < .13 && r.z > .03 && Math.abs(r.x - S.x) < .14 && !r.d) { r.d = 1; puff(r.x, r.z, 5); hurt(); } });
   S.rocks = S.rocks.filter(r => !r.d && r.z > -.1);
   S.coi.forEach(c => { c.z -= dt * sp * .8; });
   S.bul.forEach(b => {
@@ -149,9 +151,9 @@ function bite(x, z) { sfxChomp(); pop(x, z, '¡Ñam!', '#c6ff8a'); S.shake = .3;
 /** La Lima Monstruo: avanza hasta media distancia, lanza escombros, llama zombis y de vez en cuando se lanza a morder. A media vida se enfurece. */
 function bossStep(e, dt, sp) {
   e.t += dt; e.ph += dt * (e.rage ? 7 : 4); e.chomp = Math.max(0, e.chomp - dt);
-  if (!e.rage && e.hp < e.max / 2) { e.rage = true; e.atk = .6; S.shake = .8; say('¡Se ha enfurecido!'); sfxRoar(); }
+  if (!e.rage && e.hp < e.max / 3) { e.rage = true; e.atk = .6; S.shake = .8; say('¡Se ha enfurecido!'); sfxRoar(); }
   if (e.lunge > 0) {                                                     // embestida
-    e.lunge -= dt; e.z -= dt * (e.rage ? .75 : .6);
+    e.lunge -= dt; e.z -= dt * (e.rage ? .55 : .45);
     if (e.z < .16) { if (Math.abs(e.x - S.x) < .34) bite(S.x, .12); e.lunge = 0; e.chomp = .5; e.back = 1; }
     return;
   }
@@ -160,10 +162,10 @@ function bossStep(e, dt, sp) {
   e.x += ((e.back ? 0 : S.x) - e.x) * dt * (e.rage ? .55 : .35);
   e.atk -= dt;
   if (e.atk <= 0 && e.z < .75) {
-    e.n = (e.n || 0) + 1; e.atk = e.rage ? 1.5 : 2.3;
-    if (e.n % 4 === 0) { e.lunge = 1.2; say('¡Cuidado, que muerde!'); sfxRoar(); }
-    else if (e.n % 4 === 2) { for (const d of [-.45, .45]) S.ene.push({ x: d, z: .9, hp: 2, sh: pickType(), cls: 'nature', v: 1.2, ph: rnd(0, 6), hit: 0 }); say('¡Llama a más zombis!'); }
-    else { const n = e.rage ? 3 : 1; for (let i = 0; i < n; i++) { const tx2 = S.x + (i - (n - 1) / 2) * .5; S.rocks.push({ x: e.x, z: e.z, vx: (tx2 - e.x) / ((e.z - .1) / .55), a: rnd(0, 6) }); } e.chomp = .3; }
+    e.n = (e.n || 0) + 1; e.atk = e.rage ? 2.6 : 3.4;
+    if (e.n % 4 === 0) { e.lunge = 1.4; say('¡Cuidado, que muerde!'); sfxRoar(); }
+    else if (e.n % 4 === 2) { for (const d of [-.45, .45]) S.ene.push({ x: d, z: .9, hp: 1, sh: pickType(), cls: 'nature', v: 1.2, ph: rnd(0, 6), hit: 0 }); say('¡Llama a más zombis!'); }
+    else { const n = e.rage ? 2 : 1; for (let i = 0; i < n; i++) { const tx2 = S.x + (i - (n - 1) / 2) * .5; S.rocks.push({ x: e.x, z: e.z, vx: (tx2 - e.x) / ((e.z - .1) / .42), a: rnd(0, 6) }); } e.chomp = .3; }
   }
 }
 
@@ -315,9 +317,7 @@ function zombie(e) {
   const float = e.cls === 'cosmos' ? Math.sin(e.ph * .4) * 4 * s - 4 * s : 0;
   if (im) {
     const fr = ((Math.floor(e.ph / 1.1) % 8) + 8) % 8, row = biting || e.near ? 1 : 0, lunge = biting ? Math.abs(Math.sin(e.ph)) * 6 : 0;
-    if (e.hit > 0) g.filter = 'brightness(2.6)';
-    g.drawImage(im, fr * 64, row * 64, 64, 64, X - cell / 2 - (biting ? e.side * lunge : 0), Y - cell * .9 + float, cell, cell);
-    g.filter = 'none';
+    g.drawImage(e.hit > 0 ? flash(e.sh, im) : im, fr * 64, row * 64, 64, 64, X - cell / 2 - (biting ? e.side * lunge : 0), Y - cell * .9 + float, cell, cell);
   } else { g.fillStyle = e.hit > 0 ? '#fff' : '#8fa07c'; g.beginPath(); g.ellipse(X, Y - 16 * s, 16 * s, 20 * s, 0, 0, 7); g.fill(); }
   g.restore();
 }
@@ -330,7 +330,6 @@ function monster(e) {
   g.save(); g.globalAlpha = a; shadow(e.x, e.z, 62, .45);
   g.translate(X, Y - Math.abs(w) * 5 * s); g.scale(s, s); g.rotate(w * .035); g.lineJoin = 'round'; g.lineCap = 'round';
   if (rage) { const au = g.createRadialGradient(0, -50, 20, 0, -50, 100); au.addColorStop(0, 'rgba(255,60,40,.4)'); au.addColorStop(1, 'rgba(255,60,40,0)'); g.fillStyle = au; g.beginPath(); g.arc(0, -50, 100, 0, 7); g.fill(); }
-  if (e.hit > 0) g.filter = 'brightness(1.9)';
   const skin = rage ? ['#8c6a78', '#57344f', '#2b1730'] : ['#86a06a', '#4d6b4c', '#22332f'], ink = '#141019';
   const path = (d, fill, lw = 2.6) => { g.beginPath(); d(); g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = ink; g.lineWidth = lw; g.stroke(); };
   // cuernos de chatarra y púas del lomo
@@ -366,6 +365,7 @@ function monster(e) {
   g.fillStyle = '#e0607e'; g.beginPath(); g.ellipse(4, top + mh * .9, 14, mh * .24, 0, 0, 7); g.fill();
   for (let i = -3; i <= 3; i++) path(() => { const x = i * 8.6, y = top - 4.5 * (1 - (i / 4) * (i / 4)) + 1; g.moveTo(x - 4.4, y); g.lineTo(x + 4.4, y); g.lineTo(x, y + (i % 2 ? 9 : 13)); }, '#fff6dc', 1.4);
   for (let i = -2; i <= 2; i++) path(() => { const x = i * 9.5, y = top + mh * 1.2 - Math.abs(i) * mh * .14; g.moveTo(x - 4, y); g.lineTo(x + 4, y); g.lineTo(x, y - (i % 2 ? 11 : 8)); }, '#fff6dc', 1.4);
+  if (e.hit > 0 && (S.t * 14 | 0) % 2) { g.globalCompositeOperation = 'lighter'; g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.ellipse(0, -50, 50, 44, 0, 0, 7); g.fill(); }     // destello al recibir disparos
   g.restore();
   const by = Y - 146 * s < 118 ? 118 : Y - 146 * s;
   g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.roundRect(X - 64, by, 128, 12, 6); g.fill(); g.fillStyle = rage ? '#ff3b26' : '#b7e34f'; g.beginPath(); g.roundRect(X - 62, by + 2, 124 * Math.max(0, e.hp) / e.max, 8, 4); g.fill(); g.restore();
@@ -386,9 +386,7 @@ function lima(x, z, name, ph, hit, back, size, helmet) {
   const bob = Math.abs(Math.sin(ph)) * -2 * s;
   if (im.complete && im.naturalWidth) {
     const fr = Math.floor(ph / 1.3) % 8, dx = X - cell / 2, dy = Y - cell * .9 + bob;
-    if (hit) { g.save(); g.filter = 'brightness(3)'; }
-    g.drawImage(im, (fr + 8) % 8 * 64, (back ? 12 : 0) * 64, 64, 64, dx, dy, cell, cell);
-    if (hit) g.restore();
+    g.drawImage(hit ? flash('p:' + name, im) : im, (fr + 8) % 8 * 64, (back ? 12 : 0) * 64, 64, 64, dx, dy, cell, cell);
     if (helmet) { const top = dy + cell * (me.top || 12) / 64; g.fillStyle = '#2f6fd0'; g.beginPath(); g.ellipse(X, top + cell * .17, cell * .2, cell * .16, 0, Math.PI, 0); g.fill(); g.fillRect(X - cell * .23, top + cell * .15, cell * .46, cell * .045); g.fillStyle = '#7fb8ff'; g.fillRect(X - cell * .12, top + cell * .06, cell * .08, cell * .03); }
   } else { g.fillStyle = hit ? '#fff' : '#7fc65a'; g.beginPath(); g.ellipse(X, Y - 16 * s, 16 * s, 20 * s, 0, 0, 7); g.fill(); }
   g.restore();
