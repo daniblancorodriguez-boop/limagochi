@@ -329,6 +329,7 @@ function basicMenu() {
   Object.keys(CATS).forEach(c => nodes.push(a.btn(CATS[c], () => basicList(c))));
   if (fr.length) nodes.push(a.btn(`🧺 Cesta (${fr.reduce((n, f) => n + s.inv[f.id], 0)})`, basicBasket));
   if (k.plates.length) nodes.push(a.btn(`🍽️ Platos cocinados (${k.plates.length})`, openPlates));
+  nodes.push(a.btn('🛒 Tienda de ingredientes', () => a.openIngredientShop()));
   nodes.push(a.p('Se repone despacio. Con la nevera mejorada (🛒) tendrás todas las comidas.'), a.btn('Cancelar', a.closePanel, 'ghost'));
   a.openPanel(nodes, { full: true });
 }
@@ -424,7 +425,9 @@ function hit(x, y) {
   return null;
 }
 const cooking = () => !!K().cook;
+/** Deja de cocinar (los ingredientes solo se gastan al terminar). */
+function cancel() { if (!K().cook) return; K().cook = null; barOn = false; A().skillBar(null); A().save(); }
 const petPos = () => ({ x: 14, y: 11 });
 
-L.kitchen = { known, sync, openPlates, ITEMS, RECIPES, blank, fix, tick, fresh, oldest, plateFood, eatPlate, basicMenu, open, drawBack, drawItems, hit, cooking, petPos, openStove, cookLv, K, tryCook };
+L.kitchen = { known, sync, openPlates, ITEMS, RECIPES, blank, fix, tick, fresh, oldest, plateFood, eatPlate, basicMenu, open, drawBack, drawItems, hit, cooking, cancel, petPos, openStove, cookLv, K, tryCook };
 })();

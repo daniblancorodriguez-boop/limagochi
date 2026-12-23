@@ -35,11 +35,12 @@ const PILOTS = (() => {
   return (window.KPILOTS || []).filter(p => al[p.id]);
 })();
 const driverList = () => [RACERS[0]].concat(PILOTS);                     // el jugador puede correr como Limita o con cualquiera de sus formas
-const rosterBuild = (me) => {                                            // parrilla de 8: tú + rivales; cada clase con formas descubiertas mete 1–2 rivales (nunca todos)
-  const rest = RACERS.slice(1), by = {}; PILOTS.forEach(p => { if (p !== me) (by[p.cls] = by[p.cls] || []).push(p); });
-  const pick = [], cls = Object.keys(by);
-  cls.forEach(c => { const a = by[c], n = a.length >= 6 ? 2 : 1; for (let q = 0; q < n && a.length; q++) pick.push(a.splice(Math.floor(rnd() * a.length), 1)[0]); });
-  while (pick.length > 5) pick.splice(Math.floor(rnd() * pick.length), 1);
+const ALL = window.KPILOTS || [];                                        // todas las clases corren y animan, estén o no descubiertas
+const CLASSES = [...new Set(ALL.map(p => p.cls))];
+const rosterBuild = (me) => {                                            // parrilla de 8: tú + 7 rivales, con al menos uno de cada clase
+  const rest = RACERS.slice(1), pick = [];
+  CLASSES.forEach(c => { const own = PILOTS.filter(p => p.cls === c && p !== me), a = own.length ? own : ALL.filter(p => p.cls === c && !/_(baby|egg)$/.test(p.id) && p.sheet !== me.sheet); if (a.length) pick.push(a[Math.floor(rnd() * a.length)]); });
+  while (pick.length > 5) pick.splice(Math.floor(rnd() * pick.length), 1);          // quedan huecos para las de Naturaleza
   const slots = rest.map((r, i) => i).sort(() => rnd() - .5).slice(0, pick.length), out = rest.slice();
   slots.forEach((slot, j) => { out[slot] = pick[j]; loadSheet(pick[j].sheet); });
   loadSheet(me.sheet); return [me].concat(out);
@@ -683,8 +684,9 @@ function drawDeco(o, x, y, u) {
     S.karts.slice().sort((a, b) => a.rank - b.rank).slice(0, 4).forEach((k, i) => { const yy = y - h - 14 * u + 12 * u + i * 5.6 * u; R(X + 3 * u, yy - 3.6 * u, 4 * u, 4 * u, k.r.body); T((i + 1) + ' ' + k.r.name, X + 9 * u, yy, k === S.me ? '#ffd23f' : '#fff', fs, 'left', 'transparent'); R(X + w - 6 * u - clamp(k.tot / (TR.N * S.laps), 0, 1) * 18 * u, yy - 2 * u, clamp(k.tot / (TR.N * S.laps), 0, 1) * 18 * u, 1.6 * u, k.r.body); }); }
 }
 /* gradas longitudinales: cada tramo es un cuadrilátero en perspectiva con limas animando */
-const SPEC = RACERS.map((r, i) => (PILOTS.length && i % 2 ? PILOTS[(i * 5 + 1) % PILOTS.length] : r).sheet);   // las gradas animan también con las formas descubiertas
-PILOTS.forEach(p => loadSheet(p.sheet));
+const FANS = CLASSES.flatMap(c => { const a = ALL.filter(p => p.cls === c && !/_egg$/.test(p.id)); return [a[1 % a.length], a[Math.floor(a.length / 2)], a[a.length - 1]]; });
+const SPEC = FANS.length ? FANS.flatMap((p, i) => [RACERS[i % RACERS.length].sheet, p.sheet]) : RACERS.map(r => r.sheet);   // gradas: Naturaleza y las demás clases alternadas
+SPEC.forEach(s => loadSheet(s));
 function grandEntry(g, cm) {
   const P = TR.P, N = TR.N, k2 = (g.k + 2) % N, a0 = TR.ang[g.k], a1 = TR.ang[k2];
   const q = (k, a, d) => proj(P[k][0] - Math.sin(a) * d * g.sd, P[k][1] + Math.cos(a) * d * g.sd, cm);

@@ -20,7 +20,7 @@ SHEETS = [
  [('blackheart','🖤'),('gridsq','🔲'),('mushroom','🍄'),('pepper','🌶'),('grapes','🍇'),('pumpkin2',''),('sunflower','🌻'),('moonflower','🏵'),('fir2',''),('arrowheart','💘'),('tulip2',''),('sunglasses',''),('ghost2',''),('seedbag','🌰'),('diamond','💎'),('gift2','')],
 ]
 # iconos que ya existían (docs/ico/NOMBRE.png) y los emojis que ahora también los usan en cualquier texto
-OLD = {'feed':'🍔','play':'🎮','heal':'💊','clean':'🧹','shower':'🚿','light':'💡','scold':'📢','teach':'🎤','shop':'🛒','status':'📊','hunger':'🍴','happy':'😊','energy':'⚡','clean2':'🛁','voice':'🎓','logros':'🏆','album':'📖','bugs':'🦋','mail':'✉','visit':'🤝','guide':'❓','settings':'⚙','history':'📜','egg':'🥚','school':'🏫','work':'💼'}
+OLD = {'feed':'🍔','play':'🎮','heal':'💊','clean':'🧹','shower':'🚿','light':'💡','scold':'📢','teach':'🎤','shop':'🛒','status':'📊','hunger':'🍴','happy':'😊','energy':'⚡','clean2':'🛁','voice':'🎓','logros':'🏆','album':'📖','bugs':'🦋','mail':'✉','visit':'🤝','guide':'❓','settings':'⚙','history':'📜','egg':'🥚','school':'🏫','work':'💼','gun':'🔫','kart':'🏎'}
 def alpha(cell):
     a = np.array(cell.convert('RGB')).astype(float)
     lum = 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]

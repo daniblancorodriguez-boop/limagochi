@@ -345,6 +345,14 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.107.0 · Tareas desde cualquier cuarto, zombis en Lima Ruta y todas las clases en el Kart
+
+- Con una tarea en marcha puedes mirar otros cuartos para apuntar las siguientes: Lima se queda donde está hasta que la canceles o guardes. La cama apunta «dormir» en la cola.
+- Cocinando ya no se puede jugar, comer, ducharse, etc. sin cancelar el plato (igual que al practicar en el estudio).
+- Tienda de ingredientes desde la nevera. Iconos de Lima Ruta y Lima Kart como los demás.
+- Lima Kart: corren y animan todas las clases (Roca, Fuego, Luna y Cosmos).
+- Lima Ruta posapocalíptica: Limas zombis de todas las clases que se abalanzan y muerden, carretera rota, ciudad en ruinas y una Lima Monstruo como jefe (lanza escombros, llama zombis, embiste y se enfurece).
+
 ## v3.106.3 · La recuperación puede devolver la Lima Luna bebé
 
 - El mismo enlace o código permite elegir: solo los objetos, o también una Lima Luna en etapa bebé (sustituye a la mascota actual; una vez por partida).

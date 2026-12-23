@@ -1305,16 +1305,19 @@ test('estudio: la sesión se guarda (con aviso) al cambiar de sala, dormir o ens
     const start = () => { T().practice = { k: 'painting', total: 40, min: 10, seed: 123 }; };
     const panel = () => document.getElementById('panel');
     const clickText = t => [...panel().querySelectorAll('button')].find(b => b.textContent.includes(t)).click();
-    // 1) cambiar de sala: avisa y no cambia hasta confirmar
+    // 1) cambiar de sala: se puede mirar otro cuarto sin avisos y la sesión sigue
     start(); document.getElementById('chipGo').click();
-    out.askRoom = !panel().hidden && panel().textContent.includes('Guardar sesión'); out.stillHere = s.room.where === 'studio' && !!T().practice;
-    clickText('Seguir practicando'); out.keep = !!T().practice && s.room.where === 'studio';
-    document.getElementById('chipGo').click(); clickText('Guardar sesión');
-    out.saved1 = !T().practice && T().saved.painting && T().saved.painting.min === 10 && T().saved.painting.seed === 123; out.moved = s.room.where !== 'studio';
+    out.freeLook = panel().hidden && s.room.where !== 'studio' && !!T().practice;
+    // 1a) jugar avisa; guardar la sesión la conserva
+    a.startPlay(); out.askPlay = panel().textContent.includes('Guardar sesión'); clickText('Seguir practicando'); out.keep = !!T().practice;
+    a.startPlay(); clickText('Guardar sesión');
+    out.saved1 = !T().practice && T().saved.painting && T().saved.painting.min === 10 && T().saved.painting.seed === 123;
+    a.closePanel();
     // 1b) el botón de comer (🍔) también lleva a la cocina: avisa igual
     s.room.where = 'studio'; start(); delete T().saved.painting; a.closePanel(); a.openFeed();
-    out.askFeed = panel().textContent.includes('Guardar sesión') && s.room.where === 'studio' && !!T().practice;
-    clickText('Seguir practicando'); out.feedKeep = s.room.where === 'studio' && !!T().practice;
+    out.lookKitchen = s.room.where === 'kitchen' && !!T().practice;
+    a.feed(a.FOODS.find(f => f.id === 'rice'));
+    out.askFeed = panel().textContent.includes('Guardar sesión'); clickText('Seguir practicando'); out.feedKeep = !!T().practice;
     // 2) dormir
     s.room.where = 'studio'; start(); delete T().saved.painting;
     document.querySelector('[data-action=light]').click();
@@ -1378,6 +1381,25 @@ test('partida: conservar bienes guarda el inventario, una ventana vieja no pisa 
     return out;
   });
   ok(r.inv, 'inventario conservado'); ok(r.stale, 'la ventana vieja no escribe'); eq(r.all, '', 'formas sin kawaii');
+  noErrors(p);
+});
+
+test('tareas: se puede mirar otro cuarto sin dejar la tarea; cocinando no juega y la cama apunta «dormir»', async () => {
+  const p = await fresh();
+  const r = await p.evaluate(() => {
+    const a = LIMA.api, s = a.S(), out = {}; const panel = () => document.getElementById('panel');
+    s.stage = 'child'; s.form = 'child_good'; s.owned = ['stove', 'bed']; s.energy = 90; s.hunger = 80; s.happy = 80; s.sick = false; s.call = null; s.mess = null; s.room.where = 'kitchen';
+    s.kitchen.cook = { r: 'x', min: 0, total: 99 };
+    LIMA.kitchen.RECIPES.some(q => { s.kitchen.cook.r = q.id; return true; });
+    s.room.where = 'bedroom'; a.render();
+    a.openObject('bed'); out.bedQueue = /cola/i.test(panel().textContent);
+    [...panel().querySelectorAll('button')].find(b => /cola/i.test(b.textContent)).click();
+    out.queued = a.S().queue.length === 1 && a.S().queue[0].t === 'sleep' && !!a.S().kitchen.cook && !a.S().sleeping;
+    a.startPlay(); out.noPlay = /cocinando/i.test(panel().textContent) && !/Adivina/.test(panel().textContent);
+    a.openIngredientShop(); out.shop = /Ingredientes/.test(panel().textContent) && panel().querySelectorAll('button').length >= 7;
+    return out;
+  });
+  for (const k of Object.keys(r)) ok(r[k], k);
   noErrors(p);
 });
 

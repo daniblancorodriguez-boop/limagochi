@@ -85,8 +85,12 @@
     const sick = face === 'sick', back = face === 'back';
     let fill = P.fill, light = P.light, shade = P.shade;
     if (sick) { fill = mix(fill, '#a7a65a', 0.55); light = mix(light, '#d8d98a', 0.5); shade = mix(shade, '#7d7a3c', 0.5); }
+    const zombie = face === 'zombie' || face === 'bite';                           // Lima Ruta: piel apagada (cada forma conserva su tono y accesorios)
+    if (zombie) { fill = mix(fill, '#7f9478', 0.55); light = mix(light, '#b9c7a4', 0.5); shade = mix(shade, '#4f5e55', 0.55); }
     let sx = 1 + 0.018 * sin, sy = 1 - 0.018 * sin, tilt = 0, lift = 0, armL = 0.75, armR = 0.75, armLen = 8.8, front = null;
     switch (face) {
+      case 'zombie': tilt = 0.09 * sin; lift = -1.1 * Math.abs(sin); front = 'zombie'; break;
+      case 'bite': sx = 1.06; sy = 0.97; lift = -2.2 * Math.abs(Math.sin(ph * 2)); tilt = 0.05 * Math.sin(ph * 2); front = 'grab'; break;
       case 'happy': lift = -1.2 * Math.abs(sin); armL = armR = 1.2 + 0.25 * sin; break;
       case 'sad': sy = 0.96 + 0.01 * sin; armL = armR = 0.35; break;
       case 'sleep': sy = 1 - 0.035 * sin; sx = 1 + 0.03 * sin; armL = armR = 0.25; break;
@@ -159,7 +163,16 @@
   function frontArm(g, P, fill, light, shade, body, side, hx, hy) { limb(g, P, fill, light, shade, body, capsule(side * 13, -10.6, hx, hy, 3.6, 2.3, -0.1)); }
   function frontPose(g, P, fill, light, shade, kind, ph, body) {
     const hands = (a, b) => { frontArm(g, P, fill, light, shade, body, -1, a[0], a[1]); frontArm(g, P, fill, light, shade, body, 1, b[0], b[1]); };
-    if (kind === 'clap') { const d = 2 + 5.5 * (0.5 + 0.5 * Math.cos(ph * 2)); hands([-d, -9.4], [d, -9.4]); }
+    if (kind === 'zombie' || kind === 'grab') {                  // manos de zombi: por delante, con contorno y uñas
+      const grab = kind === 'grab', b = 1.8 * Math.sin(grab ? ph * 2 : ph);
+      for (const s of [-1, 1]) {
+        const hx = s * (grab ? 21 + 0.6 * b : 17), hy = (grab ? -18 : -8) + s * b;
+        g.lineCap = 'round'; g.strokeStyle = P.line; g.lineWidth = 8; g.beginPath(); g.moveTo(s * 13, -9); g.lineTo(hx, hy); g.stroke(); g.strokeStyle = shade; g.lineWidth = 5.4; g.stroke();
+        g.fillStyle = light; g.strokeStyle = P.line; g.lineWidth = 1.5; g.beginPath(); g.arc(hx, hy, 4.6, 0, TAU); g.fill(); g.stroke();
+        g.strokeStyle = '#2a2233'; g.lineWidth = 1.3; for (const k of [-2.4, 0, 2.4]) { g.beginPath(); g.moveTo(hx + k, hy + 2.6); g.lineTo(hx + k * 1.15, hy + 6.4); g.stroke(); }
+      }
+    }
+    else if (kind === 'clap') { const d = 2 + 5.5 * (0.5 + 0.5 * Math.cos(ph * 2)); hands([-d, -9.4], [d, -9.4]); }
     else if (kind === 'cheeks') hands([-12.6, -13.2], [12.6, -13.2]);
     else if (kind === 'chest') hands([-8, -8.2], [8, -8.2]);
     else if (kind === 'tummy') hands([-8.5, -7.4], [8.5, -7.4]);
@@ -208,6 +221,22 @@
       case 'yawn': cheeks(); { const k = 0.5 + 0.5 * Math.sin(ph); chevrons(1.8); openMouth(g, P, -13.4, 3.4 + 1.6 * k, 4 + 4.6 * k, true); } break;
       case 'kiss': cheeks(0.8); happyEyes(3.4); g.fillStyle = '#e0526a'; g.beginPath(); g.ellipse(0, -11.8, 1.6, 1.3, 0, 0, TAU); g.fill(); break;
       case 'back': break;
+      case 'zombie':
+      case 'bite': {
+        const bite = face === 'bite';
+        for (const s of [-1, 1]) { g.fillStyle = 'rgba(70,50,90,.38)'; g.beginPath(); g.ellipse(s * EX, EY + 0.6, 5.6, 5.8, 0, 0, TAU); g.fill(); }    // ojeras
+        g.fillStyle = '#f4f08a'; g.strokeStyle = E; g.lineWidth = 1.2; g.beginPath(); g.ellipse(-EX, EY, 4.6, 5, 0, 0, TAU); g.fill(); g.stroke();
+        g.beginPath(); g.ellipse(EX, EY + 0.8, 3.6, bite ? 3.8 : 3, 0, 0, TAU); g.fill(); g.stroke();
+        g.fillStyle = E; g.beginPath(); g.arc(-EX + 0.6 * sin, EY + 0.3, 1.3, 0, TAU); g.fill(); g.beginPath(); g.arc(EX - 0.5 * sin, EY + 1, 1.1, 0, TAU); g.fill();
+        g.lineCap = 'round'; g.lineWidth = 1.7; g.beginPath(); g.moveTo(-12.6, EY - (bite ? 7.4 : 6)); g.lineTo(-4, EY - (bite ? 3.6 : 6.6)); g.moveTo(12.6, EY - (bite ? 7.4 : 4)); g.lineTo(4, EY - (bite ? 3.6 : 5.6)); g.stroke();
+        g.lineWidth = 1; g.beginPath(); g.moveTo(5, -30); g.lineTo(13, -27); for (let i = 0; i < 4; i++) { g.moveTo(6.6 + i * 1.9, -31 + i * 0.7); g.lineTo(5.6 + i * 1.9, -27.8 + i * 0.7); } g.stroke();   // costura
+        const h = bite ? 4.2 + 3.4 * Math.abs(Math.sin(ph * 2)) : 4, w = bite ? 7.4 : 5.6, top = -12.8;
+        g.fillStyle = '#3b1830'; g.beginPath(); g.moveTo(-w, top); g.quadraticCurveTo(0, top - 1.6, w, top); g.quadraticCurveTo(0, top + h * 1.7, -w, top); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#fffbe6';                                                  // dientecitos
+        for (const [x, d] of bite ? [[-4.6, 1], [-1.6, 1], [1.6, 1], [4.6, 1], [-2.8, -1], [2.8, -1]] : [[-2.6, 1], [2, 1], [0.2, -1]]) {
+          const y = d > 0 ? top - 0.6 : top + h * 0.78; g.beginPath(); g.moveTo(x - 1.2, y); g.lineTo(x + 1.2, y); g.lineTo(x, y + d * (bite ? 3 : 2.4)); g.closePath(); g.fill(); }
+        break;
+      }
       case 'love': cheeks(0.8); { const s = 1 + 0.18 * Math.sin(ph * 2); for (const sd of [-1, 1]) heart(g, sd * EX, EY - 0.4, 1.35 * s, '#ff3f6c'); g.fillStyle = 'rgba(255,255,255,.8)'; for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * EX - 1.6, EY - 2.3, 0.7, 0, TAU); g.fill(); } openMouth(g, P, -12.4, 3, 3.2, true); } break;
       case 'dance': cheeks(); happyEyes(); openMouth(g, P, -12.6, 4, 4.4, true); break;
       case 'sing': cheeks(); happyEyes(3.4); openMouth(g, P, -12.4, 2.6 + Math.abs(sin), 3.4 + 2 * Math.abs(sin), true); break;
@@ -244,5 +273,12 @@
     for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 110) { d[i + 3] = d[i + 3] > 40 && d[i + 3] < 110 ? 0 : d[i + 3] ? 0 : 0; continue; } d[i + 3] = d[i + 3] > 200 ? 255 : 255; d[i] = Math.round(d[i] / lv) * lv; d[i + 1] = Math.round(d[i + 1] / lv) * lv; d[i + 2] = Math.round(d[i + 2] / lv) * lv; }
     q.putImageData(im, 0, 0); g.save(); g.imageSmoothingEnabled = false; g.drawImage(OFF, -W0 / 2 / k, -(H0 - 3 * k) / k, W0 / k, H0 / k); g.restore();
   }
-  W.KAWAII = { draw, drawPixel, PAL, FORMS, EGGP, H: { leafAt, sprout, petals, band, mix, DK, TAU },  EGG_FACES: ['idle', 'crack'], FACES: ['idle', 'happy', 'sad', 'sleep', 'eat', 'angry', 'shock', 'sick', 'hungry', 'bored', 'yawn', 'kiss', 'back', 'love', 'dance', 'sing', 'wave', 'clap', 'zen', 'laugh'] };
+  /** Hoja de Lima zombi para Lima Ruta: fila 0 caminando, fila 1 mordiendo (8 fotogramas de 64 px). null si la forma no existe. */
+  function zombieSheet(form) {
+    if (!FORMS[form]) return null;
+    const cv = document.createElement('canvas'); cv.width = 8 * 64; cv.height = 2 * 64; const q = cv.getContext('2d', { willReadFrequently: true });
+    ['zombie', 'bite'].forEach((face, r) => { for (let f = 0; f < 8; f++) { q.save(); q.translate(f * 64 + 32, r * 64 + 58); drawPixel(q, { face, f, form }, 1.4); q.restore(); } });
+    return cv;
+  }
+  W.KAWAII = { zombieSheet, draw, drawPixel, PAL, FORMS, EGGP, H: { leafAt, sprout, petals, band, mix, DK, TAU },  EGG_FACES: ['idle', 'crack'], FACES: ['idle', 'happy', 'sad', 'sleep', 'eat', 'angry', 'shock', 'sick', 'hungry', 'bored', 'yawn', 'kiss', 'back', 'love', 'dance', 'sing', 'wave', 'clap', 'zen', 'laugh'] };
 })(window);

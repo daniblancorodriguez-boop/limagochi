@@ -654,7 +654,7 @@ function refuse(text) { fx('refuse', 1400); Sound.play('refuse'); setMsg(text); 
 function openFeed() {
   if (!canInteract() || !awake()) return;
   if (state.pause) { setMsg('Está de vacaciones'); return; }
-  if (here() !== 'kitchen') { guardPractice('ir a la cocina', () => { setRoom('kitchen'); openFridge(); }); return; }     // el 🍔 también cambia de sala
+  if (here() !== 'kitchen') { setRoom('kitchen'); openFridge(); return; }     // el 🍔 también cambia de sala
   openFridge();
 }
 function openFridge() {
@@ -670,6 +670,7 @@ function openFridge() {
     ...(nGour ? [btn(`🎒 Gourmet (${nGour})`, () => feedList('gourmet'))] : []),
     ...(nDri ? [btn(`🥤 Bebidas (${nDri})`, () => feedList('drink'))] : []),
     ...(state.kitchen.plates.length ? [btn(`🍽️ Platos cocinados (${state.kitchen.plates.length})`, () => L.kitchen.openPlates())] : []),
+    btn('🛒 Tienda de ingredientes', openIngredientShop),
     btn('Cancelar', closePanel, 'ghost')
   ]);
 }
@@ -691,6 +692,7 @@ function feedList(cat) {
 }
 
 function feed(f) {
+  if (busyTask()) { guardPractice('darle de comer', () => feed(f)); return; }
   closePanel();
   const s = state;
   if (s.sick) { refuse('Está enfermo: cúralo primero'); return; }
@@ -749,7 +751,7 @@ function clean() {
 /* ---- ducha: se frota con el dedo para quitar la suciedad ---- */
 function startShower() {
   if (!canInteract() || !awake()) return;
-  if (L.studio.session()) { guardPractice('ducharlo', startShower); return; }
+  if (busyTask()) { guardPractice('ducharlo', startShower); return; }
   if (state.dirt < 15) { setMsg('Ya está limpísimo ✨'); return; }
   if (state.sick) { setMsg('Está enfermo: mejor no mojarlo'); return; }
   L.mini.start('shower');
@@ -782,11 +784,7 @@ function heal() {
 function toggleLight() {
   if (!canInteract()) return;
   const s = state;
-  if (!s.sleeping && L.kitchen.cooking() && !L.studio.session()) {                    // cocinando: dormir ahora la cancela; o apuntar «dormir» en la cola
-    openPanel([p('🍳 Está cocinando. ¿Qué hacemos?'), btn('📋 Dormir cuando termine (cola)', () => { if (L.queue.add({ t: 'sleep' })) closePanel(); }, '', L.queue.full()), btn('😴 Dormir ya (se cancela el plato)', () => { L.kitchen.cancel && L.kitchen.cancel(); closePanel(); s.sleeping = true; Sound.play('lightOff'); render(); }), btn('Seguir cocinando', closePanel, 'ghost')]);
-    return;
-  }
-  if (!s.sleeping && L.studio.session()) { guardPractice('dormir', toggleLight); return; }
+  if (!s.sleeping && busyTask()) { guardPractice('dormir', toggleLight); return; }
   if (!s.sleeping && cycleOn() && L.world.phase() === 'day' && s.energy >= 25) {      // de día solo se echa la siesta si está agotado
     refuse('☀️ Es de día: aún no tiene sueño. Duerme de noche');
     return;
@@ -963,7 +961,7 @@ function openVacation() {
 }
 function startVacation() {
   const s = state;
-  if (L.studio.session()) { guardPractice('irse de vacaciones', startVacation); return; }
+  if (busyTask()) { guardPractice('irse de vacaciones', startVacation); return; }
   if (s.stage === 'dead') { setMsg('Limagochi ya no está…'); return; }
   if (s.pause) { openVacation(); return; }
   if (!confirm('¿Mandar a Limagochi de vacaciones? El tiempo se detiene (no crece ni necesita cuidados) hasta que lo recojas.')) return;
@@ -1047,27 +1045,47 @@ function setUse(u, text) {
   Sound.play('click'); Store.save(); render(); closePanel();
 }
 
-/** Si está en plena sesión (pintura, escritura o música), pregunta antes de cambiar de actividad: guardar la sesión y seguir luego. */
+/** Tarea en curso (practicar en el estudio o cocinar): la mascota se queda en ese cuarto aunque tú mires otro. */
+const taskRoom = () => (L.studio && L.studio.working()) ? 'studio' : (L.kitchen && L.kitchen.cooking()) ? 'kitchen' : null;
+const away = () => { const t = taskRoom(); return !!t && here() !== t; };
+const busyTask = () => !!taskRoom();
+const TASKTXT = { studio: 'practicando en el estudio', kitchen: 'cocinando' };
+
+/** Si está con una tarea (practicando o cocinando), pregunta antes de ponerlo a otra cosa. */
 function guardPractice(action, fn) {
   const ss = L.studio && L.studio.session();
-  if (!ss) { fn(); return; }
+  if (!ss && !(L.kitchen && L.kitchen.cooking())) { fn(); return; }
+  const sleep = action === 'dormir' && L.queue ? [btn('📋 Dormir cuando termine (cola)', () => { if (L.queue.add({ t: 'sleep' })) closePanel(); }, '', L.queue.full())] : [];
+  if (!ss) {
+    openPanel([
+      p(`🍳 Está cocinando. ¿Cancelar el plato y ${action}?`),
+      p('No se gastan los ingredientes.'),
+      ...sleep,
+      btn('Cancelar plato y ' + action, () => { L.kitchen.cancel(); closePanel(); fn(); }),
+      btn('Seguir cocinando', closePanel, 'ghost')
+    ]);
+    return;
+  }
   openPanel([
     p(`💾 Está practicando ${ss.name} (${ss.min}/${ss.total} min). ¿Guardar la sesión y ${action}?`),
     p('Podrás continuarla después desde el estudio.'),
-    ...(action === 'dormir' && L.queue ? [btn('📋 Dormir cuando termine (cola)', () => { if (L.queue.add({ t: 'sleep' })) closePanel(); }, '', L.queue.full())] : []),
+    ...sleep,
     btn('💾 Guardar sesión y ' + action, () => { L.studio.save('cambio'); closePanel(); fn(); }),
     btn('Seguir practicando', closePanel, 'ghost')
   ]);
 }
 L.guardPractice = guardPractice;
+L.busyTask = busyTask;
 function setRoom(w) {
   const r = state.room;
   if (r.where === w) return;
   r.where = w; r.use = null; r.min = 0; r.auto = false; r.lamp = w === 'bedroom' ? r.lamp : false;
   hugUntil = 0; ballUntil = 0; bug = null; nextBug = Date.now() + 5000 + Math.random() * 8000; closePanel();
   Sound.play('click'); Store.save(); render();
+  if (away()) setMsg(`${taskRoom() === 'kitchen' ? '🍳' : '🎨'} Sigue ${TASKTXT[taskRoom()]}: apunta aquí la siguiente tarea`, 3500);
 }
 
+const PET_OBJECTS = ['bed', 'sofa', 'tv', 'ball', 'lounger', 'pool', 'teddy', 'robodog'];     // estos usan a la mascota
 function openObject(id) {
   if (!canInteract()) return;
   if (id === 'bug') { catchBug(); return; }
@@ -1077,6 +1095,10 @@ function openObject(id) {
   const night = cycleOn() && L.world.phase() === 'night';
   const ask = (title, ...opts) => openPanel([p(title), row(...opts), btn('Cerrar', closePanel, 'ghost')]);
   if (s.pause) { setMsg('Está de vacaciones'); return; }
+  if (busyTask() && PET_OBJECTS.includes(id)) {                                 // con una tarea en marcha: la cama apunta «dormir» en la cola
+    if (id === 'bed') guardPractice('dormir', toggleLight); else guardPractice('usar esto', () => openObject(id));
+    return;
+  }
   if (id === 'robodog') { if (L.robodog) L.robodog.poke(); return; }
   if (id === 'teddy') {
     if (s.sleeping) { setMsg('Zzz… duerme'); return; }
@@ -1282,14 +1304,14 @@ function openShop(cat) {
   panel.scrollTop = keep;
 }
 
-function buy(item) {
+function buy(item, back) {
   const s = state;
   if (s.lp < item.cost) { setMsg('Te faltan Lima Points'); return; }
   s.lp -= item.cost;
   if (item.gourmet || item.inv || item.drink) s.inv[item.id] = (s.inv[item.id] || 0) + 1;
   else { s.owned.push(item.id); if (item.type === 'bg') s.bg = item.key; if (item.id === 'apple') s.garden.apple = { m: 0, wet: WET, fruits: 0, fm: 0 }; }
   Sound.play('coin'); setMsg(`Comprado: ${item.name}`); L.first && L.first.did('buy');
-  Store.save(); render(); openShop(shopCat);
+  Store.save(); render(); if (back) back(); else openShop(shopCat);
 }
 
 function buySeed(k, back) {
@@ -1307,6 +1329,17 @@ function openSeedShop() {
   openPanel(nodes, { full: true });
 }
 
+/** Atajo desde la nevera: solo los ingredientes de la tienda (sin pasar por la tienda general). */
+function openIngredientShop() {
+  const s = state, keep = panel.hidden ? 0 : panel.scrollTop, nodes = [p(`🧂 Ingredientes · 🪙 ${s.lp}`)];
+  Object.entries(SPECIAL).forEach(([id, f]) =>
+    nodes.push(btn(`${f.icon} ${f.name} · ${f.cost}🪙 (tienes ${s.inv[id] || 0})`, () => buy({ id, name: f.name, cost: f.cost, inv: true }, openIngredientShop), '', s.lp < f.cost)));
+  nodes.push(p('No caducan. El resto sale del huerto, el manzano, la pesca y la miel.'));
+  nodes.push(row(btn('← Nevera', openFridge), btn('Cerrar', closePanel, 'ghost')));
+  openPanel(nodes, { full: true });
+  panel.scrollTop = keep;
+}
+
 /* ============================== MINIJUEGOS ============================== */
 function canPlay() {
   if (!canInteract() || !awake()) return false;
@@ -1317,7 +1350,7 @@ function canPlay() {
 
 function startPlay() {
   if (!canPlay()) return;
-  if (L.studio.session()) { guardPractice('jugar', startPlay); return; }
+  if (busyTask()) { guardPractice('jugar', startPlay); return; }
   openPanel([
     p('¿A qué jugamos?'),
     btn('🎯 Adivina', startGuess),
@@ -2537,8 +2570,7 @@ function quirk(now) {
   const s = state;
   if (now < nextQuirk || current || evo || guess.active || !panel.hidden) return;
   if (s.sleeping || s.pause || s.stage === 'egg' || s.stage === 'dead' || s.room.use || L.school.isAway() || now < hugUntil || now < ballUntil) return;
-  if (here() === 'studio' && L.studio.working()) return;
-  if (here() === 'kitchen' && L.kitchen.cooking()) return;
+  if (busyTask()) return;
   nextQuirk = now + 9000 + Math.random() * 14000;
   const pool = [['q_hiccup', 1500, 1], ['q_stretch', 2000, 1]];
   if (s.sick) pool.push(['q_sneeze', 1600, 4], ['q_shiver', 2000, 4]);
@@ -2639,7 +2671,7 @@ function drawScene(now) {
   if ((gar || s.pause) && cycleOn() && L.world.isNight()) { g.fillStyle = 'rgba(10,20,60,.38)'; g.fillRect(0, 0, W, H); }
   if (here() === 'studio') L.studio.drawFx(now);
   if (s.stage !== 'egg') for (let i = 0; i < s.poops; i++) drawPoop([6, 35, 14, 27][i], 29, frame);
-  if (!L.school.isAway()) drawPet(now, frame, f);
+  if (!L.school.isAway() && !away()) drawPet(now, frame, f);
   if (has('robodog') && L.robodog && !L.school.isAway()) L.robodog.drawFx(now);
   drawWatering(now);
   if (gar) drawBug(now);
@@ -2701,7 +2733,7 @@ function drawRoomPick() {
     b.setAttribute('aria-label', ROOMNAME[w]); b.title = ROOMNAME[w];
     b.textContent = ROOMICON[w];
     if (roomAlert(w) && w !== here()) { const d = document.createElement('i'); d.className = 'rp-dot'; b.append(d); }
-    b.addEventListener('click', e => { e.stopPropagation(); closeRoomPick(); if (w !== here() && canInteract()) guardPractice('cambiar de habitación', () => setRoom(w)); });
+    b.addEventListener('click', e => { e.stopPropagation(); closeRoomPick(); if (w !== here() && canInteract()) setRoom(w); });
     roomPickEl.append(b);
   });
 }
@@ -2829,7 +2861,7 @@ const TICKLE_HOLD = 2000;   // ms con el dedo encima
 function tickle(x, y, m = 0) {
   const s = state, b = L.api.petBox();
   if (x < b.x + 3 - m || x > b.x + b.w - 3 + m || y < b.y + 3 - m || y > b.y + b.h - 1 + m) return false;        // fuera del cuerpo (con margen: el bicho se mueve mientras mantienes el dedo)
-  if (s.stage === 'egg' || s.stage === 'dead' || s.pause || s.sleeping || s.room.use || L.school.isAway()) return false;
+  if (s.stage === 'egg' || s.stage === 'dead' || s.pause || s.sleeping || s.room.use || L.school.isAway() || away()) return false;
   if (s.sick) { setMsg('Está malito: nada de cosquillas ahora 🤒'); return true; }
   let k = { n: 0, t0: 0 }; try { k = JSON.parse(localStorage.getItem('limagochi.tickle') || 'null') || k; } catch { /* */ }
   const now = Date.now(); if (now - k.t0 > TICKLE_WIN) k = { n: 0, t0: now };
@@ -2840,7 +2872,7 @@ function tickle(x, y, m = 0) {
   setMsg(['¡Jajaja! ¡Cosquillas! 😆', '¡Ji ji ji, para, para! 🤭', '¡Aaah, me haces cosquillas! 😂'][k.n - 1] + ` (+3 💛 ${k.n}/${TICKLE_MAX})`, 3500); Store.save();
   return true;
 }
-const tickle_over = (x, y) => { const b = L.api.petBox(); return x > b.x - 6 && x < b.x + b.w + 6 && y > b.y - 6 && y < b.y + b.h + 6; };   // ¿el dedo está sobre el bicho?
+const tickle_over = (x, y) => { if (away()) return false; const b = L.api.petBox(); return x > b.x - 6 && x < b.x + b.w + 6 && y > b.y - 6 && y < b.y + b.h + 6; };   // ¿el dedo está sobre el bicho?
 function bindUI() {
   document.addEventListener('pointerdown', () => Sound.unlock(), { once: true });
   document.addEventListener('pointerdown', () => setTimeout(radioSync, 0));
@@ -2849,7 +2881,7 @@ function bindUI() {
   $('#keyB').addEventListener('click', keyB);
   $('#keyC').addEventListener('click', keyC);
   $('#keyM').addEventListener('click', keyM);
-  busEl.addEventListener('click', () => { if (L.school.accept()) { Store.save(); render(); } });
+  busEl.addEventListener('click', () => guardPractice('ir al cole', () => { if (L.school.accept()) { Store.save(); render(); } }));
   drawKeys();
   alertEl.addEventListener('click', () => setMsg(alertEl.dataset.reason || '…'));
 
@@ -2907,7 +2939,7 @@ function bindUI() {
 
   $('#btnSound').addEventListener('click', () => { Sound.toggle(); setToolIcons(); });
   $('#btnGuide').addEventListener('click', () => { Sound.play('click'); if (L.mini && L.mini.active()) L.mini.stop(false); L.guide.open(closePanel); });
-  chipGo.addEventListener('click', () => { closeRoomPick(); if (canInteract()) guardPractice('cambiar de habitación', () => setRoom(NEXTROOM[here()])); });
+  chipGo.addEventListener('click', () => { closeRoomPick(); if (canInteract()) setRoom(NEXTROOM[here()]); });
   chipName.addEventListener('click', e => { e.stopPropagation(); if (roomPickEl.hidden) { if (!canInteract()) return; drawRoomPick(); roomPickEl.hidden = false; chipName.setAttribute('aria-expanded', 'true'); } else closeRoomPick(); });
   document.addEventListener('click', e => { if (!roomPickEl.hidden && !roomPickEl.contains(e.target)) closeRoomPick(); });
   let gridOn = true; try { gridOn = localStorage.getItem('limagochi.grid') !== '0'; } catch { /* */ }
@@ -2989,7 +3021,7 @@ function sim(min, fromTs) {
 }
 
 L.drawItem = drawItem;
-L.api = { SPECIAL, openNewEgg, fx, quirk, raining, weather, forceWeather: v => { wxForce = v; }, lazy, lazyNo, petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
+L.api = { openObject, startPlay, openIngredientShop, openFridge, SPECIAL, openNewEgg, fx, quirk, raining, weather, forceWeather: v => { wxForce = v; }, lazy, lazyNo, petBox: () => ({ x: pos.x, y: pos.y, w: 24, h: 24 }), startWater, openSell, openPlot, CROPS,
   ctx: g, drawProp, hdOn: () => hdOn, view: (x, y, w, h) => { sctx.drawImage(draw, 0, 0, 96, 72); return sctx.getImageData(x, y, w, h); }, W, H, colors: C, S: () => state, setMsg, fx, peek, hud, reward, render, canPlay,
   openPanel, closePanel, p, btn, row, line, clamp, rand, save: Store.save, sound: Sound, drawSprite: mgSprite, drawFormHD, petRows,
   tint, isQuiet: () => quiet, startVacation, showered, drawHeart, getSave: () => JSON.stringify(state), replaceState,
