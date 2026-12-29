@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.109.0 · Lima Ruta: armas en escalera
+
+- Cada barril de arma sube un nivel y ya no se pierde: simple, doble, triple, cuádruple, rayo perforante y después se suman escopeta, lanzacohetes, rayo eléctrico y lanzallamas.
+- Cada nivel hace más daño que el anterior (lo comprueba una prueba). El cuádruple ya no falla balas contra un enemigo centrado.
+- Hay un barril de arma en cada oleada; el jefe sale a partir de la oleada 9 y su vida va según tu arma.
+
 ## v3.108.0 · Lima Ruta: armas, monstruos y jefe por fases
 
 - Cuatro armas especiales temporales en barriles: escopeta, lanzacohetes, lanzallamas y rayo eléctrico. La primera sale en la tercera oleada.

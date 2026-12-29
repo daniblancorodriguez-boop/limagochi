@@ -895,17 +895,21 @@ test('Lima Ruta: entrega monedas y felicidad; las cosquillas tienen tope', async
   });
   const armas = await k.evaluate(async () => {
     const R = window.__ruta, out = [], wait = ms => new Promise(r => setTimeout(r, ms));
-    for (const kind of Object.keys(R.SPEC)) {                          // cada arma especial dispara y mata
-      let S = R.S(); S.next = 999; S.ene.length = 0; S.bar.length = 0; S.x = 0; S.hp = 5;
-      R.openBarrel({ x: 0, z: .5, kind }); S.ene.push({ x: 0, z: .3, hp: 1, sh: 'child_good', cls: 'nature', v: .01, ph: 0, hit: 0 });
-      await wait(700);
-      if (!S.spec || S.spec.k !== kind) out.push(kind + ': no se activa');
-      if (S.ene.length) out.push(kind + ': no mata');
+    const dps = async (w, z) => {                                     // daño real por nivel de arma contra un muñeco quieto
+      const S = R.S(); S.next = 999; S.ene.length = 0; S.bar.length = 0; S.bul.length = 0; S.x = 0; S.tx = null; S.hp = 5; S.w = w; S.fire = 0; S.cd = {};
+      const d = { x: 0, z, hp: 1e9, sh: 'child_good', cls: 'nature', v: 0, ph: 0, hit: 0 }; S.ene.push(d);
+      await wait(2000); S.ene.length = 0; return 1e9 - d.hp;
+    };
+    for (const z of [.3, .7]) {
+      const list = []; for (let w = 1; w < R.WEAP.length; w++) list.push(await dps(w, z));
+      for (let i = 1; i < list.length; i++) if (z < .5 ? list[i] <= list[i - 1] * 1.03 : list[i] < list[i - 1] * .95) out.push(`a distancia ${z} el nivel ${i + 1} no mejora: ${list.map(Math.round).join(',')}`);
     }
-    let S = R.S(); S.spec = null; S.wave = 0; S.seen = {}; for (let i = 0; i < 7; i++) { S.ene.length = 0; R.spawn(); }
+    let S = R.S(); S.w = 1; for (let i = 0; i < 12; i++) R.openBarrel({ x: 0, z: .5, kind: 'weapon' });
+    if (S.w !== R.WEAP.length - 1) out.push('los barriles no suben de nivel hasta el máximo');
+    S = R.S(); S.wave = 0; S.seen = {}; for (let i = 0; i < 7; i++) { S.ene.length = 0; S.bar.length = 0; R.spawn(); }
     for (const m of Object.keys(R.MON)) if (!S.seen[m]) out.push('no sale el monstruo ' + m);
     S.coinsG = 10; S.wave = 3; S.next = 999; await wait(200); if (S.boss) out.push('el jefe sale demasiado pronto');
-    S.wave = 7; await wait(200); if (!S.boss) out.push('con 10 monedas no sale el jefe');
+    S.wave = 9; await wait(200); if (!S.boss) out.push('con 10 monedas no sale el jefe');
     const b = S.ene.find(e => e.boss);
     for (const q of [.6, .3]) { b.hp = b.max * q; b.z = .5; await wait(150); b.atk = 0; await wait(150); }
     if (b.phase !== 3) out.push('el jefe no llega a la fase 3');
