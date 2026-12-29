@@ -4,7 +4,7 @@
    · Muévete arrastrando el dedo (o con ← →).
    · Los barriles llevan monedas, mejoras de arma, escudo o bomba.
    · Las armas van en escalera (un barril = un nivel, no se pierde): del disparo simple al rayo perforante y después se SUMAN escopeta, cohetes, rayo y fuego.
-   · Según avanzas salen monstruos nuevos. Con 10 monedas (y a partir de la oleada 20) aparece el JEFE FINAL, con tres fases: al vencerlo (o morir) acaba la partida.
+   · Según avanzas salen monstruos nuevos. Con 10 monedas (y a partir de la oleada 30) aparece el JEFE FINAL, con tres fases: al vencerlo (o morir) acaba la partida.
    · Monedas: máximo 30 de verdad al día (las que suman al juego principal); pasado el límite salen AZULES (virtuales: solo cuentan para llegar a 10).
    · Felicidad: +1 por moneda y un bonus grande al juntar las 10 (sin tope diario: solo el dinero está limitado). Se entrega al juego principal por localStorage ('limaruta.pending').
    ========================================================================== */
@@ -41,10 +41,10 @@ const EXTRA_GUN = { 6: 'shot', 7: 'rocket', 8: 'zap', 9: 'flame' };          // 
 const RATE = { shot: .55, rocket: .9, zap: .4, flame: .045 };
 const DPS = [0, 6, 13, 24, 40, 80, 100, 120, 145, 165];                      // orientativo: la vida del jefe va en proporción
 /* monstruos: oleada (contando desde 0) en la que aparece cada uno, vida y velocidad */
-const MON = { bug: { n: '¡Escarabajos veloces!', from: 2, hp: () => 1, v: 1.75 }, bat: { n: '¡Murciélagos mutantes!', from: 4, hp: n => 1 + Math.floor(n / 4), v: 1.25 },
-  spit: { n: '¡Babosas escupidoras!', from: 6, hp: n => 3 + Math.floor(n / 3), v: .9 }, boomer: { n: '¡Sapos explosivos! Revientan a los de al lado', from: 8, hp: n => 3 + Math.floor(n / 3), v: .85 },
-  brute: { n: '¡Ogro de chatarra!', from: 10, hp: n => 10 + Math.round(n * 1.5), v: .6 } };
-const BOSS_WAVE = 20;
+const MON = { bug: { n: '¡Escarabajos veloces!', from: 3, hp: () => 1, v: 1.75 }, bat: { n: '¡Murciélagos mutantes!', from: 6, hp: n => 1 + Math.floor(n / 4), v: 1.25 },
+  spit: { n: '¡Babosas escupidoras!', from: 10, hp: n => 3 + Math.floor(n / 3), v: .9 }, boomer: { n: '¡Sapos explosivos! Revientan a los de al lado', from: 14, hp: n => 3 + Math.floor(n / 3), v: .85 },
+  brute: { n: '¡Ogro de chatarra!', from: 18, hp: n => 10 + Math.round(n * 1.5), v: .6 } };
+const BOSS_WAVE = 30;
 
 
 /* sonido sintetizado (Web Audio): un disparo por cada bala de la ráfaga, explosiones, golpes y monedas */
@@ -85,11 +85,11 @@ const hitFx = (x, z, wood) => { if (S.t - lastHit < .07 && S.t >= lastHit) retur
 const boom = (x, z, big) => { sfxBoom(big); ring(x, z, 28, 6, big ? 52 : 26, big ? .42 : .32, '255,150,30'); ring(x, z, 28, 2, big ? 34 : 18, .24, '255,236,160', 1); puff(x, z, big ? 6 : 3); fx(x, z, '#ffb347', big ? 16 : 7); fx(x, z, '#ffe9a0', big ? 8 : 3); };
 const pickType = () => S.types[Math.floor(Math.random() * Math.min(S.types.length, 4 + S.wave))] || 'child_good';     // más variedad cuanto más avanzas
 
-function addMon(kind, x, z, n) { const m = MON[kind], hp = Math.round(m.hp(n) * (1 + n * n * .006)); S.ene.push({ x, z, hp, max: hp, mon: kind, v: m.v, ph: rnd(0, 6), hit: 0, cls: 'nature', shots: 0, cd: rnd(.4, 1.2) }); }
+function addMon(kind, x, z, n) { const m = MON[kind], hp = Math.round(m.hp(n) * (1 + n * n * .006)), v = m.v * (1 + n * .01); S.ene.push({ x, z, hp, max: hp, mon: kind, v, ph: rnd(0, 6), hit: 0, cls: 'nature', shots: 0, cd: rnd(.4, 1.2) }); }
 function spawn() {
   const n = S.wave++;
-  const extra = Math.min(7, Math.floor(n / 2)), k = Math.max(4, Math.min(26, 5 + Math.round(n * 1.4)) - extra);
-  for (let i = 0; i < k; i++) { const id = pickType(), c = clsOf(id); S.ene.push({ x: rnd(-.9, .9), z: 1.05 + rnd(0, .5), hp: 1 + Math.floor(n * .4 + n * n * .025) + (c === 'rock' ? 1 : 0), sh: id, cls: c, v: c === 'fire' ? 1.15 : c === 'rock' ? .92 : 1, ph: rnd(0, 6), hit: 0 }); }      // Roca aguanta más; Fuego corre más
+  const extra = n < MON.bug.from ? 0 : Math.min(7, Math.floor(n / 2)), k = Math.max(4, Math.min(26, 5 + Math.round(n * 1.05)) - extra);
+  for (let i = 0; i < k; i++) { const id = pickType(), c = clsOf(id); S.ene.push({ x: rnd(-.9, .9), z: 1.05 + rnd(0, .5), hp: 1 + Math.floor(n * .3 + n * n * .034) + (c === 'rock' ? 1 : 0), sh: id, cls: c, v: (c === 'fire' ? 1.15 : c === 'rock' ? .92 : 1) * (1 + n * .014), ph: rnd(0, 6), hit: 0 }); }      // Roca aguanta más; Fuego corre más
   const open = Object.keys(MON).filter(m => n >= MON[m].from), fresh = open.find(m => !S.seen[m]);
   let brutes = 0;
   for (let i = 0; i < extra; i++) {
@@ -100,17 +100,17 @@ function spawn() {
   if (fresh) { S.seen[fresh] = 1; say(MON[fresh].n); }
   const side = Math.random() < .5 ? -1 : 1, barrel = (kind, x, z, hp) => S.bar.push({ x, z, hp, max: hp, hit: 0, kind });
   const upgrading = S.w + S.bar.filter(b => b.kind === 'weapon').length < MAXW;
-  const behind = S.w < Math.floor(n / 2);                                    // si se te escapan barriles, hay otro en la oleada siguiente
-  if (upgrading && (n % 2 === 0 || behind)) barrel('weapon', side * rnd(.35, .65), 1.05, Math.round(10 + n * 5));
+  const behind = S.w < Math.floor((n + 1) / 3);                                    // si se te escapan barriles, hay otro en la oleada siguiente
+  if (upgrading && (n === 0 || n % 3 === 2 || behind)) barrel('weapon', side * rnd(.35, .65), 1.05, Math.round(8 + n * 3.5));
   let kind = null;
-  if (n % 2 === 1) kind = S.coinsG < MAXG ? 'coin' : n % 6 === 3 ? 'shield' : n % 6 === 5 ? 'bomb' : null;
-  else if (!upgrading) kind = S.coinsG < MAXG ? 'coin' : n % 4 === 0 ? 'shield' : null;
-  else if (n >= 4 && Math.random() < .4) kind = Math.random() < .5 ? 'shield' : 'bomb';
+  if (n % 2 === 1) kind = S.coinsG < MAXG ? 'coin' : n % 10 === 5 ? 'shield' : n % 10 === 9 ? 'bomb' : null;
+  else if (!upgrading) kind = S.coinsG < MAXG ? 'coin' : n % 8 === 0 ? 'shield' : null;
+  else if (n >= 4 && n % 3 !== 0 && Math.random() < .25) kind = Math.random() < .35 ? 'shield' : 'bomb';
   if (kind) barrel(kind, -side * rnd(.35, .65), 1.25, Math.round(14 + n * 6 + rnd(0, 10)));
 }
 function spawnBoss() {
   S.boss = true; S.ene.forEach(e => { e.dead = 1; fx(e.x, e.z, '#fff', 3); }); S.bar = S.bar.filter(b => b.kind === 'coin' && b.z < .7);
-  const hp = 150 + 18 * DPS[S.w]; S.shield = Math.min(3, S.shield + 1); S.ene.push({ x: 0, z: 1.1, hp, max: hp, boss: 1, ph: 0, hit: 0, t: 0, atk: 2.2, lunge: 0, rage: false, chomp: 0 }); S.flash = .35; S.shake = .8; say('¡LA LIMA MONSTRUO!'); sfxRoar();
+  const hp = 250 + 30 * DPS[S.w]; S.ene.push({ x: 0, z: 1.1, hp, max: hp, boss: 1, ph: 0, hit: 0, t: 0, atk: 2.2, lunge: 0, rage: false, chomp: 0 }); S.flash = .35; S.shake = .8; say('¡LA LIMA MONSTRUO!'); sfxRoar();
   S.rocks = []; S.waves = [];
 }
 function drop(x, z) {                                   // oro mientras queden monedas de hoy; después azules (virtuales, solo cuentan para las 10)
@@ -122,7 +122,7 @@ function openBarrel(o) {
   if (o.kind === 'coin') { const need = MAXG - S.coinsG - S.coi.length; const k = Math.min(need, 3 + Math.floor(Math.random() * 3)); for (let i = 0; i < k; i++) drop(o.x, o.z); if (k <= 0) pop(o.x, o.z, 'vacío', '#ccc'); }
   if (o.kind !== 'coin' && o.kind !== 'bomb') sfxPower();
   if (o.kind === 'weapon') { S.w = Math.min(MAXW, S.w + 1); const nm = (EXTRA_GUN[S.w] ? '+ ' : '') + WEAP[S.w]; pop(o.x, o.z, '¡' + nm + '!', '#8fe9ff'); say('Arma nivel ' + S.w + ': ' + nm); }
-  if (o.kind === 'shield') { S.shield = Math.min(2, S.shield + 1); pop(o.x, o.z, '¡Escudo!', '#9fd8ff'); }
+  if (o.kind === 'shield') { S.shield = 1; pop(o.x, o.z, '¡Escudo!', '#9fd8ff'); }
   if (o.kind === 'bomb') { S.flash = .4; S.ene.forEach(e => { if (!e.boss) { e.dead = 1; S.kills++; boom(e.x, e.z, false); } else if (!e.dying) { e.hp = Math.max(1, e.hp - 30); e.hit = .2; } }); pop(o.x, o.z, '¡BOMBA!', '#ffb300'); }
 }
 function finish(win) {
@@ -259,7 +259,7 @@ function bossStep(e, dt, sp) {
   e.x += ((e.back ? 0 : S.x) - e.x) * dt * (e.rage ? .55 : .35);
   e.atk -= dt;
   if (e.atk <= 0 && e.z < .75) {
-    const list = PATTERN[(e.phase || 1) - 1], move = list[(e.n || 0) % list.length]; e.n = (e.n || 0) + 1; e.atk = [3.4, 3.2, 2.8][(e.phase || 1) - 1];
+    const list = PATTERN[(e.phase || 1) - 1], move = list[(e.n || 0) % list.length]; e.n = (e.n || 0) + 1; e.atk = [2.8, 2.4, 2][(e.phase || 1) - 1];
     const lob = (kind, target) => S.rocks.push({ acid: kind === 'acid', x: e.x, z: e.z, vx: (target - e.x) / ((e.z - .1) / .42), a: rnd(0, 6) });
     if (move === 'lunge') { e.lunge = 1.4; say('¡Cuidado, que muerde!'); sfxRoar(); }
     else if (move === 'call') { for (const d of [-.45, .45]) S.ene.push({ x: d, z: .9, hp: 1, sh: pickType(), cls: 'nature', v: 1.2, ph: rnd(0, 6), hit: 0 }); say('¡Llama a más zombis!'); }

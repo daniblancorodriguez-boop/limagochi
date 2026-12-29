@@ -906,7 +906,8 @@ test('Lima Ruta: entrega monedas y felicidad; las cosquillas tienen tope', async
     }
     let S = R.S(); S.w = 1; for (let i = 0; i < 12; i++) R.openBarrel({ x: 0, z: .5, kind: 'weapon' });
     if (S.w !== R.WEAP.length - 1) out.push('los barriles no suben de nivel hasta el máximo');
-    S = R.S(); S.wave = 0; S.seen = {}; for (let i = 0; i < 12; i++) { S.ene.length = 0; S.bar.length = 0; R.spawn(); }
+    S = R.S(); S.wave = 0; S.seen = {}; for (let i = 0; i < 22; i++) { S.ene.length = 0; S.bar.length = 0; R.spawn(); }
+    for (let i = 0; i < 3; i++) R.openBarrel({ x: 0, z: .5, kind: "shield" }); if (S.shield !== 1) out.push("los escudos se acumulan");
     for (const m of Object.keys(R.MON)) if (!S.seen[m]) out.push('no sale el monstruo ' + m);
     S.coinsG = 10; S.wave = R.BOSS_WAVE - 2; S.next = 999; await wait(200); if (S.boss) out.push('el jefe sale demasiado pronto');
     S.wave = R.BOSS_WAVE; await wait(200); if (!S.boss) out.push('con 10 monedas no sale el jefe');
