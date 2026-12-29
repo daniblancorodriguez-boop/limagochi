@@ -50,7 +50,7 @@
   }
   /* formas de Naturaleza sin sprite HD: talentos, caracteres de adolescente y sumo */
   const G = '#8fc95a';
-  const glasses = (g, c, body) => { g.save(); g.strokeStyle = DK; g.lineWidth = 1.1; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 6.6, -19, 4.6, 0, TAU); g.stroke(); } g.beginPath(); g.moveTo(-2, -19.6); g.quadraticCurveTo(0, -21, 2, -19.6); g.stroke(); g.restore(); };
+  const glasses = (g, c, body) => { if (c.face === 'back') return; g.save(); g.strokeStyle = DK; g.lineWidth = 1.1; for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 6.6, -19, 4.6, 0, TAU); g.stroke(); } g.beginPath(); g.moveTo(-2, -19.6); g.quadraticCurveTo(0, -21, 2, -19.6); g.stroke(); g.restore(); };
   const beret = (col) => (g) => { g.save(); g.translate(-2, -33); g.rotate(-0.18); g.beginPath(); g.ellipse(0, -1.4, 11, 4.6, 0, 0, TAU); fs(g, col, 1.2); g.beginPath(); g.arc(0.5, -6.6, 1.3, 0, TAU); fs(g, col, 0.9); g.restore(); };
   const toque = (g) => { g.save(); g.translate(0, -32); for (const [x, y, r] of [[-5, -7, 4.6], [0, -9.5, 5.4], [5, -7, 4.6]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); fs(g, '#f4f4f8', 1.1); } g.beginPath(); g.rect(-6.5, -6, 13, 6.5); fs(g, '#ffffff', 1.1); g.restore(); };
   const mortar = (g, c) => { g.save(); g.translate(0, -34); g.beginPath(); g.rect(-6, -2.5, 12, 4); fs(g, '#2c2a38', 1); g.beginPath(); g.moveTo(-12, -3.5); g.lineTo(0, -8.5); g.lineTo(12, -3.5); g.lineTo(0, 0.5); g.closePath(); fs(g, '#3a3850', 1.1); g.strokeStyle = '#ffd23a'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -4); g.lineTo(9.5 + c.sin * 0.5, -2); g.lineTo(9.5 + c.sin * 0.8, 3); g.stroke(); g.restore(); };
