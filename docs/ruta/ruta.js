@@ -3,7 +3,7 @@
    · Carretera posapocalíptica: tu Limagochi (con casco azul) dispara solo a las Limas zombis, que intentan morderlo.
    · Muévete arrastrando el dedo (o con ← →).
    · Los barriles llevan monedas, mejoras de arma, escudo o bomba.
-   · Las armas van en escalera (un barril = un nivel, no se pierde): del disparo simple al rayo perforante y después se SUMAN escopeta, cohetes, rayo y fuego.
+   · Las armas van en escalera (un barril = un nivel, no se pierde): del disparo simple al rayo perforante y al final (nivel 6) se le SUMA el rayo eléctrico.
    · Según avanzas salen monstruos nuevos. Con 10 monedas (y a partir de la oleada 30) aparece el JEFE FINAL, con tres fases: al vencerlo (o morir) acaba la partida.
    · Monedas: máximo 30 de verdad al día (las que suman al juego principal); pasado el límite salen AZULES (virtuales: solo cuentan para llegar a 10).
    · Felicidad: +1 por moneda y un bonus grande al juntar las 10 (sin tope diario: solo el dinero está limitado). Se entrega al juego principal por localStorage ('limaruta.pending').
@@ -34,12 +34,12 @@ const ZS = {}; const zsheet = id => (id in ZS ? ZS[id] : (ZS[id] = window.KAWAII
 const WS = {}; const flash = (id, im) => { if (!WS[id]) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const q = c.getContext('2d'); q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(255,255,255,.75)'; q.fillRect(0, 0, c.width, c.height); WS[id] = c; } return WS[id]; };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pickTypes = () => shuffle(Object.keys(GROUPS)).flatMap(c => shuffle(GROUPS[c]).slice(0, 2).map((id, i) => ({ id, i }))).sort((a, b) => a.i - b.i).map(o => o.id);   // primero uno de cada clase
-/* escalera de armas: cada nivel hace más daño que el anterior (1-5 mejoran el disparo; 6-9 le suman un arma más) */
-const WEAP = ['', 'Disparo simple', 'Doble', 'Triple', 'Cuádruple', 'Rayo perforante', 'Escopeta', 'Lanzacohetes', 'Rayo eléctrico', 'Lanzallamas'];
+/* escalera de armas: cada nivel hace más daño que el anterior (1-5 mejoran el disparo; el 6, el máximo, le suma el rayo eléctrico) */
+const WEAP = ['', 'Disparo simple', 'Doble', 'Triple', 'Cuádruple', 'Rayo perforante', 'Rayo eléctrico'];
 const MAXW = WEAP.length - 1;
-const EXTRA_GUN = { 6: 'shot', 7: 'rocket', 8: 'zap', 9: 'flame' };          // arma que se añade al llegar a ese nivel
-const RATE = { shot: .55, rocket: .9, zap: .4, flame: .045 };
-const DPS = [0, 6, 13, 24, 40, 80, 100, 120, 145, 165];                      // orientativo: la vida del jefe va en proporción
+const EXTRA_GUN = { 6: 'zap' };                                              // arma que se añade al llegar a ese nivel
+const RATE = { zap: .4 };
+const DPS = [0, 6, 13, 24, 40, 80, 108];                      // orientativo: la vida del jefe va en proporción
 /* monstruos: oleada (contando desde 0) en la que aparece cada uno, vida y velocidad */
 const MON = { bug: { n: '¡Escarabajos veloces!', from: 3, hp: () => 1, v: 1.75 }, bat: { n: '¡Murciélagos mutantes!', from: 6, hp: n => 1 + Math.floor(n / 4), v: 1.25 },
   spit: { n: '¡Babosas escupidoras!', from: 10, hp: n => 3 + Math.floor(n / 3), v: .9 }, boomer: { n: '¡Sapos explosivos! Revientan a los de al lado', from: 14, hp: n => 3 + Math.floor(n / 3), v: .85 },
@@ -63,11 +63,7 @@ function sfxHit(wood) { if (!AC) return; const t = AC.currentTime; noise(t, .05,
 function sfxCoin() { if (!AC) return; const t = AC.currentTime; tone(t, 988, 988, .07, .05); tone(t + .07, 1319, 1319, .16, .05); }
 function sfxPower() { if (!AC) return; const t = AC.currentTime; [523, 659, 784, 1047].forEach((f, i) => tone(t + i * .06, f, f, .12, .05, 'triangle')); }
 function sfxRoar() { if (!AC) return; const t = AC.currentTime; tone(t, 150, 45, .9, .2, 'sawtooth'); tone(t + .05, 95, 38, .9, .18, 'square'); noise(t, .8, 500, 90, .22); }
-function sfxSpec(k) { if (!AC) return; const t = AC.currentTime;
-  if (k === 'shot') { noise(t, .22, 2600, 200, .22); tone(t, 260, 60, .14, .14); }
-  else if (k === 'rocket') { noise(t, .35, 500, 2600, .12, 'bandpass'); tone(t, 180, 420, .25, .07, 'sawtooth'); }
-  else if (k === 'flame') { if (Math.random() < .35) noise(t, .16, 900, 250, .08); }
-  else { tone(t, 1400, 200, .12, .06, 'sawtooth'); noise(t, .1, 7000, 2500, .07, 'highpass'); } }
+function sfxZap() { if (!AC) return; const t = AC.currentTime; tone(t, 1400, 200, .12, .06, 'sawtooth'); noise(t, .1, 7000, 2500, .07, 'highpass'); }
 function sfxChomp() { if (!AC) return; const t = AC.currentTime; for (const d of [0, .14]) { noise(t + d, .07, 1400, 300, .12); tone(t + d, 190, 80, .08, .08, 'square'); } }
 function sfxHurt() { if (!AC) return; const t = AC.currentTime; tone(t, 220, 70, .3, .12, 'sawtooth'); noise(t, .25, 800, 120, .2); }
 
@@ -161,11 +157,8 @@ function shoot(dt) {
   for (let l = 6; l <= S.w; l++) { const k = EXTRA_GUN[l]; S.cd[k] = (S.cd[k] || 0) - dt; if (S.cd[k] <= 0) { S.cd[k] = RATE[k]; extra(k); } }
 }
 function extra(k) {
-  sfxSpec(k);
-  if (k === 'shot') for (let i = -3; i <= 3; i++) S.bul.push({ k, x: S.x + i * .02, z: .1, vx: i * .5, max: .82, dmg: 2, hit: new Set() });
-  else if (k === 'rocket') S.bul.push({ k, x: S.x, z: .1, dmg: 20, hit: new Set() });
-  else if (k === 'flame') for (let i = 0; i < 2; i++) S.bul.push({ k, x: S.x + rnd(-.04, .04), z: .1 + i * .03, vx: rnd(-.4, .4), max: .46, pierce: true, dmg: .8, hit: new Set() });
-  else {                                                                     // rayo: salta del Limagochi al enemigo más cercano y encadena
+  sfxZap();
+  {                                                                          // rayo: salta del Limagochi al enemigo más cercano y encadena
     const pool = [...S.ene.filter(alive), ...S.bar], pts = [[S.x, .1]]; let cur = { x: S.x, z: .1 };
     for (let i = 0; i < 4; i++) {
       let best = null, bd = i ? .5 : .95;
@@ -177,12 +170,6 @@ function extra(k) {
     if (pts.length > 1) S.arcs.push({ pts, l: .14 });
   }
 }
-function blast(x, z, dmg) {                                               // explosión del cohete
-  boom(x, z, true);
-  for (const e of S.ene) if (alive(e) && Math.abs(e.x - x) < .42 && Math.abs(e.z - z) < .16) dmgEnemy(e, dmg, true);
-  for (const o of S.bar) if (Math.abs(o.x - x) < .42 && Math.abs(o.z - z) < .16) dmgBarrel(o, dmg);
-}
-
 function step(dt) {
   S.msgT -= dt; S.flash = Math.max(0, S.flash - dt);
   if (S.over) { S.overT += dt; return; }
@@ -193,7 +180,7 @@ function step(dt) {
   if (keys.ArrowLeft) S.x -= dt * 1.6; if (keys.ArrowRight) S.x += dt * 1.6; S.x = Math.max(-.95, Math.min(.95, S.x));
   if (!S.boss) { S.next -= dt; if (S.next <= 0) { spawn(); S.next = Math.max(3.4, 4.5 - S.wave * .06); } }
   shoot(dt);
-  S.bul.forEach(b => { b.z += dt * (b.k === 'rocket' ? 1.15 : b.k === 'flame' ? 1.1 : 1.6 + S.w * .12); if (b.vx) b.x += b.vx * dt; if (b.max && b.z > b.max) b.d = 1; }); S.bar.forEach(b => { b.z -= dt * sp * .8; b.hit = Math.max(0, b.hit - dt); });
+  S.bul.forEach(b => { b.z += dt * (1.6 + S.w * .12); }); S.bar.forEach(b => { b.z -= dt * sp * .8; b.hit = Math.max(0, b.hit - dt); });
   S.arcs.forEach(a => a.l -= dt); S.arcs = S.arcs.filter(a => a.l > 0);
   S.shake = Math.max(0, S.shake - dt);
   S.ene.forEach(e => {
@@ -215,10 +202,9 @@ function step(dt) {
   S.rocks = S.rocks.filter(r => !r.d && r.z > -.1);
   S.coi.forEach(c => { c.z -= dt * sp * .8; });
   S.bul.forEach(b => {
-    const wide = b.k === 'flame' ? .06 : b.k === 'rocket' ? .03 : 0;
-    for (const o of S.bar) if (!b.d && !o.dead && !b.hit.has(o) && Math.abs(b.x - o.x) < .2 + wide && Math.abs(b.z - o.z) < .07) { b.hit.add(o); if (!b.pierce) b.d = 1; if (b.k === 'rocket') blast(o.x, o.z, b.dmg); else dmgBarrel(o, b.dmg); }
-    if (!b.d) for (const e of S.ene) if (alive(e) && !b.hit.has(e) && Math.abs(b.x - e.x) < reach(e) + wide && Math.abs(b.z - e.z) < .06) {
-      b.hit.add(e); if (!b.pierce) b.d = 1; if (b.k === 'rocket') { blast(e.x, e.z, b.dmg * .6); dmgEnemy(e, b.dmg * .4, true); } else dmgEnemy(e, b.dmg, b.k === 'flame');
+    for (const o of S.bar) if (!b.d && !o.dead && !b.hit.has(o) && Math.abs(b.x - o.x) < .2 && Math.abs(b.z - o.z) < .07) { b.hit.add(o); if (!b.pierce) b.d = 1; dmgBarrel(o, b.dmg); }
+    if (!b.d) for (const e of S.ene) if (alive(e) && !b.hit.has(e) && Math.abs(b.x - e.x) < reach(e) && Math.abs(b.z - e.z) < .06) {
+      b.hit.add(e); if (!b.pierce) b.d = 1; dmgEnemy(e, b.dmg);
       if (!b.pierce) break;
     }
   });
@@ -314,10 +300,7 @@ function bombIc(s) {
 function specIc(k, s) {
   g.save(); g.scale(s, s); g.lineJoin = 'round'; g.lineCap = 'round';
   const poly = (pts, fill) => { g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fillStyle = fill; g.fill(); g.lineWidth = 1.8; g.strokeStyle = '#241014'; g.stroke(); };
-  if (k === 'shot') { g.rotate(-.35); poly([[-18, -2], [16, -7], [17, -2], [-2, 1], [-4, 5], [-10, 5], [-18, 9]], '#c9774a'); poly([[-2, -5], [16, -7], [17, -4], [-2, -1]], '#b9c0d4'); }
-  else if (k === 'rocket') { g.rotate(.75); poly([[0, -17], [7, -7], [7, 9], [-7, 9], [-7, -7]], '#e8e4da'); poly([[0, -17], [7, -7], [-7, -7]], '#ff5f6d'); poly([[-7, 2], [-13, 13], [-7, 10]], '#ff5f6d'); poly([[7, 2], [13, 13], [7, 10]], '#ff5f6d'); poly([[-4, 10], [0, 18], [4, 10]], '#ffd23a'); }
-  else if (k === 'flame') { g.beginPath(); g.moveTo(0, -17); g.bezierCurveTo(14, -4, 15, 14, 0, 15); g.bezierCurveTo(-15, 14, -13, -1, -6, -6); g.bezierCurveTo(-4, 0, -2, -6, 0, -17); g.fillStyle = '#ff7a1a'; g.fill(); g.lineWidth = 1.8; g.strokeStyle = '#5a1c00'; g.stroke(); g.fillStyle = '#ffe45a'; g.beginPath(); g.ellipse(0, 7, 5.5, 7, 0, 0, 7); g.fill(); }
-  else poly([[3, -17], [-11, 3], [-2, 3], [-5, 17], [11, -4], [1, -4]], '#ffe45a');
+  poly([[3, -17], [-11, 3], [-2, 3], [-5, 17], [11, -4], [1, -4]], '#ffe45a');
   g.restore();
 }
 function icon(kind, x, y, s) {
@@ -608,9 +591,6 @@ function coinObj(c) {
 function drawFx() {
   g.save();
   for (const b of S.bul) {
-    if (b.k === 'flame') { const s = sc(b.z), q = clamp((b.z - .1) / .36, 0, 1); g.fillStyle = q < .35 ? 'rgba(255,230,120,.8)' : q < .7 ? 'rgba(255,140,30,.65)' : 'rgba(220,60,20,.4)'; g.beginPath(); g.arc(sx(b.x, b.z), sy(b.z) - 30 * s, (9 + q * 22) * s, 0, 7); g.fill(); continue; }
-    if (b.k === 'rocket') { const s = sc(b.z); g.save(); g.translate(sx(b.x, b.z), sy(b.z) - 32 * s); g.scale(s, s); g.fillStyle = '#ffb52e'; g.beginPath(); g.moveTo(-5, 12); g.lineTo(0, 30 + Math.random() * 10); g.lineTo(5, 12); g.fill(); g.rotate(-.75); specIc('rocket', 1); g.restore(); continue; }
-    if (b.k === 'shot') { const s = sc(b.z); g.fillStyle = '#ffd9a0'; g.strokeStyle = '#c2501a'; g.lineWidth = 2 * s; g.beginPath(); g.arc(sx(b.x, b.z), sy(b.z) - 30 * s, 4.6 * s, 0, 7); g.fill(); g.stroke(); continue; }
     const s = sc(b.z), X = sx(b.x, b.z), Y = sy(b.z) - 30 * s, L = (b.pierce ? 58 : 38) * s, w = (b.pierce ? 6.5 : 4) * s, col = b.pierce ? ['40,170,255', '235,250,255'] : ['255,110,0', '255,238,150'];
     const gr = g.createLinearGradient(X, Y, X, Y - L); gr.addColorStop(0, `rgba(${col[0]},0)`); gr.addColorStop(.7, `rgba(${col[0]},.75)`); gr.addColorStop(1, `rgba(${col[1]},1)`);
     g.lineCap = 'round'; g.strokeStyle = gr; g.lineWidth = w * 2.2; g.globalAlpha = .4; g.beginPath(); g.moveTo(X, Y); g.lineTo(X, Y - L); g.stroke();

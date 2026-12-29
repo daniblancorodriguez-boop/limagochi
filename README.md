@@ -345,6 +345,11 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.112.0 · Lima Ruta: arma máxima nivel 6
+
+- El arma llega como mucho al nivel 6: simple, doble, triple, cuádruple, rayo perforante y rayo eléctrico.
+- Se retiran la escopeta, el lanzacohetes y el lanzallamas. La dificultad no cambia.
+
 ## v3.111.0 · Lima Ruta: un solo escudo, más difícil y más larga
 
 - Como máximo un escudo (no se acumulan) y salen menos.
