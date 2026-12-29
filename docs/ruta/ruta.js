@@ -4,7 +4,7 @@
    · Muévete arrastrando el dedo (o con ← →).
    · Los barriles llevan monedas, mejoras de arma, escudo o bomba.
    · Las armas van en escalera (un barril = un nivel, no se pierde): del disparo simple al rayo perforante y después se SUMAN escopeta, cohetes, rayo y fuego.
-   · Según avanzas salen monstruos nuevos. Con 10 monedas (y a partir de la oleada 7) aparece el JEFE FINAL, con tres fases: al vencerlo (o morir) acaba la partida.
+   · Según avanzas salen monstruos nuevos. Con 10 monedas (y a partir de la oleada 20) aparece el JEFE FINAL, con tres fases: al vencerlo (o morir) acaba la partida.
    · Monedas: máximo 30 de verdad al día (las que suman al juego principal); pasado el límite salen AZULES (virtuales: solo cuentan para llegar a 10).
    · Felicidad: +1 por moneda y un bonus grande al juntar las 10 (sin tope diario: solo el dinero está limitado). Se entrega al juego principal por localStorage ('limaruta.pending').
    ========================================================================== */
@@ -41,10 +41,10 @@ const EXTRA_GUN = { 6: 'shot', 7: 'rocket', 8: 'zap', 9: 'flame' };          // 
 const RATE = { shot: .55, rocket: .9, zap: .4, flame: .045 };
 const DPS = [0, 6, 13, 24, 40, 80, 100, 120, 145, 165];                      // orientativo: la vida del jefe va en proporción
 /* monstruos: oleada (contando desde 0) en la que aparece cada uno, vida y velocidad */
-const MON = { bug: { n: '¡Escarabajos veloces!', from: 1, hp: () => 1, v: 1.75 }, bat: { n: '¡Murciélagos mutantes!', from: 2, hp: n => 1 + Math.floor(n / 4), v: 1.25 },
-  spit: { n: '¡Babosas escupidoras!', from: 3, hp: n => 3 + Math.floor(n / 3), v: .9 }, boomer: { n: '¡Sapos explosivos! Revientan a los de al lado', from: 4, hp: n => 3 + Math.floor(n / 3), v: .85 },
-  brute: { n: '¡Ogro de chatarra!', from: 5, hp: n => 10 + Math.round(n * 1.5), v: .6 } };
-const BOSS_WAVE = 9;
+const MON = { bug: { n: '¡Escarabajos veloces!', from: 2, hp: () => 1, v: 1.75 }, bat: { n: '¡Murciélagos mutantes!', from: 4, hp: n => 1 + Math.floor(n / 4), v: 1.25 },
+  spit: { n: '¡Babosas escupidoras!', from: 6, hp: n => 3 + Math.floor(n / 3), v: .9 }, boomer: { n: '¡Sapos explosivos! Revientan a los de al lado', from: 8, hp: n => 3 + Math.floor(n / 3), v: .85 },
+  brute: { n: '¡Ogro de chatarra!', from: 10, hp: n => 10 + Math.round(n * 1.5), v: .6 } };
+const BOSS_WAVE = 20;
 
 
 /* sonido sintetizado (Web Audio): un disparo por cada bala de la ráfaga, explosiones, golpes y monedas */
@@ -85,11 +85,11 @@ const hitFx = (x, z, wood) => { if (S.t - lastHit < .07 && S.t >= lastHit) retur
 const boom = (x, z, big) => { sfxBoom(big); ring(x, z, 28, 6, big ? 52 : 26, big ? .42 : .32, '255,150,30'); ring(x, z, 28, 2, big ? 34 : 18, .24, '255,236,160', 1); puff(x, z, big ? 6 : 3); fx(x, z, '#ffb347', big ? 16 : 7); fx(x, z, '#ffe9a0', big ? 8 : 3); };
 const pickType = () => S.types[Math.floor(Math.random() * Math.min(S.types.length, 4 + S.wave))] || 'child_good';     // más variedad cuanto más avanzas
 
-function addMon(kind, x, z, n) { const m = MON[kind], hp = m.hp(n); S.ene.push({ x, z, hp, max: hp, mon: kind, v: m.v, ph: rnd(0, 6), hit: 0, cls: 'nature', shots: 0, cd: rnd(.4, 1.2) }); }
+function addMon(kind, x, z, n) { const m = MON[kind], hp = Math.round(m.hp(n) * (1 + n * n * .006)); S.ene.push({ x, z, hp, max: hp, mon: kind, v: m.v, ph: rnd(0, 6), hit: 0, cls: 'nature', shots: 0, cd: rnd(.4, 1.2) }); }
 function spawn() {
   const n = S.wave++;
-  const extra = Math.min(5, Math.floor((n + 1) / 2)), k = Math.max(3, Math.min(20, 4 + Math.round(n * 1.6)) - extra);
-  for (let i = 0; i < k; i++) { const id = pickType(), c = clsOf(id); S.ene.push({ x: rnd(-.9, .9), z: 1.05 + rnd(0, .5), hp: 1 + Math.floor(n / 2.5) + (c === 'rock' ? 1 : 0), sh: id, cls: c, v: c === 'fire' ? 1.15 : c === 'rock' ? .92 : 1, ph: rnd(0, 6), hit: 0 }); }      // Roca aguanta más; Fuego corre más
+  const extra = Math.min(7, Math.floor(n / 2)), k = Math.max(4, Math.min(26, 5 + Math.round(n * 1.4)) - extra);
+  for (let i = 0; i < k; i++) { const id = pickType(), c = clsOf(id); S.ene.push({ x: rnd(-.9, .9), z: 1.05 + rnd(0, .5), hp: 1 + Math.floor(n * .4 + n * n * .025) + (c === 'rock' ? 1 : 0), sh: id, cls: c, v: c === 'fire' ? 1.15 : c === 'rock' ? .92 : 1, ph: rnd(0, 6), hit: 0 }); }      // Roca aguanta más; Fuego corre más
   const open = Object.keys(MON).filter(m => n >= MON[m].from), fresh = open.find(m => !S.seen[m]);
   let brutes = 0;
   for (let i = 0; i < extra; i++) {
@@ -100,16 +100,17 @@ function spawn() {
   if (fresh) { S.seen[fresh] = 1; say(MON[fresh].n); }
   const side = Math.random() < .5 ? -1 : 1, barrel = (kind, x, z, hp) => S.bar.push({ x, z, hp, max: hp, hit: 0, kind });
   const upgrading = S.w + S.bar.filter(b => b.kind === 'weapon').length < MAXW;
-  if (upgrading) barrel('weapon', side * rnd(.35, .65), 1.05, Math.round(10 + n * 5));
+  const behind = S.w < Math.floor(n / 2);                                    // si se te escapan barriles, hay otro en la oleada siguiente
+  if (upgrading && (n % 2 === 0 || behind)) barrel('weapon', side * rnd(.35, .65), 1.05, Math.round(10 + n * 5));
   let kind = null;
-  if (n % 2 === 1) kind = S.coinsG < MAXG ? 'coin' : 'shield';
-  else if (!upgrading) kind = S.coinsG < MAXG && Math.random() < .6 ? 'coin' : 'shield';
+  if (n % 2 === 1) kind = S.coinsG < MAXG ? 'coin' : n % 6 === 3 ? 'shield' : n % 6 === 5 ? 'bomb' : null;
+  else if (!upgrading) kind = S.coinsG < MAXG ? 'coin' : n % 4 === 0 ? 'shield' : null;
   else if (n >= 4 && Math.random() < .4) kind = Math.random() < .5 ? 'shield' : 'bomb';
   if (kind) barrel(kind, -side * rnd(.35, .65), 1.25, Math.round(14 + n * 6 + rnd(0, 10)));
 }
 function spawnBoss() {
   S.boss = true; S.ene.forEach(e => { e.dead = 1; fx(e.x, e.z, '#fff', 3); }); S.bar = S.bar.filter(b => b.kind === 'coin' && b.z < .7);
-  const hp = 100 + 10 * DPS[S.w]; S.shield = Math.min(3, S.shield + 1); S.ene.push({ x: 0, z: 1.1, hp, max: hp, boss: 1, ph: 0, hit: 0, t: 0, atk: 2.2, lunge: 0, rage: false, chomp: 0 }); S.flash = .35; S.shake = .8; say('¡LA LIMA MONSTRUO!'); sfxRoar();
+  const hp = 150 + 18 * DPS[S.w]; S.shield = Math.min(3, S.shield + 1); S.ene.push({ x: 0, z: 1.1, hp, max: hp, boss: 1, ph: 0, hit: 0, t: 0, atk: 2.2, lunge: 0, rage: false, chomp: 0 }); S.flash = .35; S.shake = .8; say('¡LA LIMA MONSTRUO!'); sfxRoar();
   S.rocks = []; S.waves = [];
 }
 function drop(x, z) {                                   // oro mientras queden monedas de hoy; después azules (virtuales, solo cuentan para las 10)
@@ -190,7 +191,7 @@ function step(dt) {
   S.dec.forEach(d => { d.z -= dt * sp * .8; if (d.z < -.2) { d.z += 1.25; d.x = (Math.random() < .5 ? 1 : -1) * rnd(1.9, 4.2); d.k = Math.random() < .5 ? 0 : 1; d.s = rnd(.8, 1.35); } });
   if (tx !== null) S.x += (tx - S.x) * Math.min(1, dt * 12);
   if (keys.ArrowLeft) S.x -= dt * 1.6; if (keys.ArrowRight) S.x += dt * 1.6; S.x = Math.max(-.95, Math.min(.95, S.x));
-  if (!S.boss) { S.next -= dt; if (S.next <= 0) { spawn(); S.next = Math.max(2.6, 4.4 - S.wave * .1); } }
+  if (!S.boss) { S.next -= dt; if (S.next <= 0) { spawn(); S.next = Math.max(3.4, 4.5 - S.wave * .06); } }
   shoot(dt);
   S.bul.forEach(b => { b.z += dt * (b.k === 'rocket' ? 1.15 : b.k === 'flame' ? 1.1 : 1.6 + S.w * .12); if (b.vx) b.x += b.vx * dt; if (b.max && b.z > b.max) b.d = 1; }); S.bar.forEach(b => { b.z -= dt * sp * .8; b.hit = Math.max(0, b.hit - dt); });
   S.arcs.forEach(a => a.l -= dt); S.arcs = S.arcs.filter(a => a.l > 0);
@@ -716,5 +717,5 @@ cv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'to
 addEventListener('pagehide', () => { if (!S.over && S.t > 0) leave(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !S.over && S.t > 0) leave(); });
 let last = performance.now(); (function loop(n) { const dt = Math.min(.05, (n - last) / 1000); last = n; step(dt); draw(); requestAnimationFrame(loop); })(last);
-window.__ruta = { S: () => S, daily: () => daily, spawnBoss, spawn, openBarrel, dmgEnemy, WEAP, MON };
+window.__ruta = { S: () => S, daily: () => daily, spawnBoss, spawn, step, openBarrel, dmgEnemy, WEAP, MON, BOSS_WAVE };
 })();

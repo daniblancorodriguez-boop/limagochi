@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.110.0 · Lima Ruta: partida más larga y menos fácil
+
+- Las armas llegan cada dos oleadas (antes, cada una). Si te quedas muy atrás, sale un barril extra.
+- El jefe sale en la oleada 20 (antes, 9): la partida pasa de unos 45 s a algo más de minuto y medio.
+- Enemigos, monstruos y jefe más resistentes, sobre todo al final. Los monstruos se estrenan más repartidos.
+
 ## v3.109.0 · Lima Ruta: armas en escalera
 
 - Cada barril de arma sube un nivel y ya no se pierde: simple, doble, triple, cuádruple, rayo perforante y después se suman escopeta, lanzacohetes, rayo eléctrico y lanzallamas.
