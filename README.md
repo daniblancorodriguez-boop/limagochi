@@ -345,6 +345,10 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.107.2 · Enlace para poner a 0 los errores de cuidado
+
+- Código secreto con caducidad (31-1-2027), una vez por partida, con el mismo sistema de la recuperación.
+
 ## v3.107.1 · Lima Ruta: el jefe ya no ralentiza y es más asequible
 
 - Los destellos al recibir disparos ya no usan `ctx.filter` (dejaba el juego casi parado con el jefe en pantalla) y los efectos de impacto se limitan.

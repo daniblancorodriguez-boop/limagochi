@@ -1403,6 +1403,23 @@ test('tareas: se puede mirar otro cuarto sin dejar la tarea; cocinando no juega 
   noErrors(p);
 });
 
+test('código para poner los errores a 0: una sola vez por partida', async () => {
+  const p = await fresh();
+  const code = process.env.CERO_CODE || '';
+  const r = await p.evaluate(async code => {
+    const a = LIMA.api, s = a.S(), out = {}; s.stage = 'child'; s.mistakes = 7; s.mistakes0 = 3;
+    out.bad = !(await LIMA.recover.redeem('nada')).ok && s.mistakes === 7;
+    if (code) {
+      out.moon = !(await LIMA.recover.redeemMoon(code)).ok && a.S().mistakes === 7;
+      out.good = (await LIMA.recover.redeem('https://x/#recupera=' + code)).ok && a.S().mistakes === 0 && a.S().mistakes0 === 0;
+      a.S().mistakes = 2; out.once = !(await LIMA.recover.redeem(code)).ok && a.S().mistakes === 2;
+    }
+    return out;
+  }, code);
+  for (const k of Object.keys(r)) ok(r[k], k);
+  noErrors(p);
+});
+
 test('recuperación de objetos: un código erróneo no da nada, el bueno da todo menos horno y radio una sola vez', async () => {
   const p = await fresh();
   const code = process.env.REC_CODE || '';

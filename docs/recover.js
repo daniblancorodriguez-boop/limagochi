@@ -8,6 +8,8 @@
     hash: '29505ed01db43954d8ac1d5ed2a7261cd6b7d24f1f6987bfdead0d18efae458e', until: Date.parse('2027-01-04T23:59:59+01:00'),
     items: ['ball', 'plush', 'sofa', 'bed', 'tv', 'lamp', 'plant', 'picture', 'rug', 'can', 'lounger', 'plot', 'apple', 'pool', 'rod', 'stove', 'coffee', 'easel', 'desk', 'piano', 'robodog',
       'skin_estrellas_lila', 'skin_galaxia', 'skin_navidad', 'skin_dragon_rojo_verde', 'skin_sakura', 'skin_dragon_rojo', 'skin_dragon_violeta', 'skin_naruto', 'skin_dragonball', 'skin_pokemon', 'skin_pesadilla']
+  }, {                                              // poner a 0 los errores de cuidado (una vez por partida)
+    hash: 'ba713eceffe7694fe04d300cd1674e6de8660e9b2619d6ba19b5d39554ecd534', until: Date.parse('2027-01-31T23:59:59+01:00'), reset: true
   }];
   const codeFrom = t => { const s = String(t || '').trim(), m = s.match(/recupera=([a-z0-9]+)/i); return (m ? m[1] : s).toLowerCase(); };
   const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -17,6 +19,12 @@
     if (!pack) return { ok: false, msg: 'Ese código no es válido' };
     if (now > pack.until) return { ok: false, msg: 'Ese código ha caducado' };
     const a = A(), s = a.S(), key = 'rec_' + pack.hash.slice(0, 12);
+    if (pack.reset) {
+      if (s.meta.stats[key]) return { ok: false, msg: 'Ya usaste este enlace en esta partida' };
+      s.mistakes = 0; s.mistakes0 = 0; s.meta.stats[key] = now;
+      a.sound.play('win'); a.save(); a.render();
+      return { ok: true, msg: '✨ Errores de cuidado a 0' };
+    }
     if (s.meta.stats[key]) return { ok: false, msg: 'Ya recuperaste esos objetos en esta partida' };
     const got = pack.items.filter(i => !s.owned.includes(i));
     s.owned.push(...got); s.meta.stats[key] = now;
@@ -28,7 +36,7 @@
   /** Devuelve la Lima Luna de bebé (una vez): sustituye a la mascota actual. */
   async function redeemMoon(text, now = Date.now()) {
     const h = await sha(codeFrom(text)), pack = PACKS.find(p => p.hash === h);
-    if (!pack) return { ok: false, msg: 'Ese código no es válido' };
+    if (!pack || pack.reset) return { ok: false, msg: 'Ese código no es válido' };
     if (now > pack.until) return { ok: false, msg: 'Ese código ha caducado' };
     const a = A(), key = 'rec_luna_' + pack.hash.slice(0, 12);
     if (a.S().meta.stats[key]) return { ok: false, msg: 'Ya recuperaste tu Lima Luna en esta partida' };
@@ -39,6 +47,10 @@
 
   function confirmOpen(code) {
     const a = A(), done = async fn => { a.closePanel(); const r = await fn(code); a.setMsg(r.msg, 5000); return r; };
+    sha(code).then(h => { if (PACKS.some(p => p.hash === h && p.reset)) a.openPanel([a.p('✨ Poner a 0 los errores de cuidado'),
+      a.p(`Ahora tienes ${a.S().mistakes}. Vale una vez por partida.`), a.btn('Poner a 0', () => done(redeem)), a.btn('Ahora no', a.closePanel, 'ghost')], { full: true }); else recoverPanel(a, done); });
+  }
+  function recoverPanel(a, done) {
     a.openPanel([a.p('🎁 Recuperar lo perdido'), a.p('Objetos: muebles, jardín, cocina, estudio, juguetes, Lima robot y carcasas. Se añaden sin borrar nada.'),
       a.p('Lima Luna bebé: sustituye a tu Lima actual. Conservas objetos y monedas.'),
       a.btn('🌙 Objetos y Lima Luna bebé', async () => { await done(redeem); await done(redeemMoon); }),
