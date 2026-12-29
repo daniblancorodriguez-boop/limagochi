@@ -893,6 +893,27 @@ test('Lima Ruta: entrega monedas y felicidad; las cosquillas tienen tope', async
     const d = R.daily(); d.gold = 30;                                  // límite diario superado → las monedas nuevas son azules
     return { blue: JSON.stringify(d) };
   });
+  const armas = await k.evaluate(async () => {
+    const R = window.__ruta, out = [], wait = ms => new Promise(r => setTimeout(r, ms));
+    for (const kind of Object.keys(R.SPEC)) {                          // cada arma especial dispara y mata
+      let S = R.S(); S.next = 999; S.ene.length = 0; S.bar.length = 0; S.x = 0; S.hp = 5;
+      R.openBarrel({ x: 0, z: .5, kind }); S.ene.push({ x: 0, z: .3, hp: 1, sh: 'child_good', cls: 'nature', v: .01, ph: 0, hit: 0 });
+      await wait(700);
+      if (!S.spec || S.spec.k !== kind) out.push(kind + ': no se activa');
+      if (S.ene.length) out.push(kind + ': no mata');
+    }
+    let S = R.S(); S.spec = null; S.wave = 0; S.seen = {}; for (let i = 0; i < 7; i++) { S.ene.length = 0; R.spawn(); }
+    for (const m of Object.keys(R.MON)) if (!S.seen[m]) out.push('no sale el monstruo ' + m);
+    S.coinsG = 10; S.wave = 3; S.next = 999; await wait(200); if (S.boss) out.push('el jefe sale demasiado pronto');
+    S.wave = 7; await wait(200); if (!S.boss) out.push('con 10 monedas no sale el jefe');
+    const b = S.ene.find(e => e.boss);
+    for (const q of [.6, .3]) { b.hp = b.max * q; b.z = .5; await wait(150); b.atk = 0; await wait(150); }
+    if (b.phase !== 3) out.push('el jefe no llega a la fase 3');
+    S.hp = 5; R.dmgEnemy(b, 1e9); await wait(200); if (S.over) out.push('gana sin la explosión final');
+    await wait(2600); if (!S.over || !S.win) out.push('no da la victoria');
+    return out;
+  });
+  eq(armas.join(' | '), '', 'Lima Ruta: armas, monstruos y jefe');
   eq(errs.join(' | '), '', 'Lima Ruta sin errores');
   await k.close();
 });
