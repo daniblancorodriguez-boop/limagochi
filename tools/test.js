@@ -924,7 +924,7 @@ test('Lima Ruta: entrega monedas y felicidad; las cosquillas tienen tope', async
     for (let i = 0; i < 3; i++) R.openBarrel({ x: 0, z: .5, kind: "shield" }); if (S.shield !== 1) out.push("los escudos se acumulan");
     for (const m of Object.keys(R.MON)) if (!S.seen[m]) out.push('no sale el monstruo ' + m);
     S.coinsG = 10; S.wave = R.BOSS_WAVE - 2; S.next = 999; await wait(200); if (S.boss) out.push('el jefe sale demasiado pronto');
-    S.wave = R.BOSS_WAVE; await wait(200); if (!S.boss) out.push('con 10 monedas no sale el jefe');
+    S.wave = R.BOSS_WAVE; S.coinsG = 0; S.next = 0; await wait(200); if (!S.boss) out.push('tras la última oleada no sale el jefe');
     const b = S.ene.find(e => e.boss);
     for (const q of [.6, .3]) { b.hp = b.max * q; b.z = .5; await wait(150); b.atk = 0; await wait(150); }
     if (b.phase !== 3) out.push('el jefe no llega a la fase 3');

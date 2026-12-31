@@ -345,6 +345,12 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.114.0 · Lima Ruta: 15 oleadas y más zombis
+
+- Máximo 15 oleadas: después llega el jefe, tengas o no las 10 monedas.
+- Barricadas desde la oleada 5, cada dos; desde la 11, a veces dos a la vez.
+- Desde el arma nivel 4 salen un 40 % más de zombis, y enemigos algo más duros. Los monstruos se estrenan antes.
+
 ## v3.113.0 · Lima Ruta: barricadas y partida algo más corta
 
 - Los zombis empujan barricadas: mientras aguantan, los de detrás no reciben daño. Se rompen a tiros (o con bomba) o se esquivan; si te arrolla, pierdes un corazón.

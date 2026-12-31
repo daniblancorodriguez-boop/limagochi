@@ -5,7 +5,7 @@
    · Los barriles llevan monedas, mejoras de arma, escudo o bomba.
    · Las armas van en escalera (un barril = un nivel, no se pierde): del disparo simple al rayo perforante y al final (nivel 6) se le SUMA el rayo eléctrico.
    · Los zombis empujan barricadas que les hacen de escudo: hay que romperlas para poder matarlos (o esquivarlas).
-   · Según avanzas salen monstruos nuevos. Con 10 monedas (y a partir de la oleada 25) aparece el JEFE FINAL, con tres fases: al vencerlo (o morir) acaba la partida.
+   · Según avanzas salen monstruos nuevos. Tras 15 oleadas aparece el JEFE FINAL (haya o no 10 monedas), con tres fases: al vencerlo (o morir) acaba la partida.
    · Monedas: máximo 30 de verdad al día (las que suman al juego principal); pasado el límite salen AZULES (virtuales: solo cuentan para llegar a 10).
    · Felicidad: +1 por moneda y un bonus grande al juntar las 10 (sin tope diario: solo el dinero está limitado). Se entrega al juego principal por localStorage ('limaruta.pending').
    ========================================================================== */
@@ -42,11 +42,13 @@ const EXTRA_GUN = { 6: 'zap' };                                              // 
 const RATE = { zap: .4 };
 const DPS = [0, 6, 13, 24, 40, 80, 108];                      // orientativo: la vida del jefe va en proporción
 /* monstruos: oleada (contando desde 0) en la que aparece cada uno, vida y velocidad */
-const MON = { bug: { n: '¡Escarabajos veloces!', from: 3, hp: () => 1, v: 1.75 }, bat: { n: '¡Murciélagos mutantes!', from: 6, hp: n => 1 + Math.floor(n / 4), v: 1.25 },
-  spit: { n: '¡Babosas escupidoras!', from: 10, hp: n => 3 + Math.floor(n / 3), v: .9 }, boomer: { n: '¡Sapos explosivos! Revientan a los de al lado', from: 14, hp: n => 3 + Math.floor(n / 3), v: .85 },
-  brute: { n: '¡Ogro de chatarra!', from: 18, hp: n => 10 + Math.round(n * 1.5), v: .6 } };
-const BOSS_WAVE = 25;
-const WALL_FROM = 6;                                                        // desde esta oleada los zombis empujan barricadas
+const MON = { bug: { n: '¡Escarabajos veloces!', from: 2, hp: () => 1, v: 1.75 }, bat: { n: '¡Murciélagos mutantes!', from: 4, hp: n => 1 + Math.floor(n / 4), v: 1.25 },
+  spit: { n: '¡Babosas escupidoras!', from: 6, hp: n => 3 + Math.floor(n / 3), v: .9 }, boomer: { n: '¡Sapos explosivos! Revientan a los de al lado', from: 8, hp: n => 3 + Math.floor(n / 3), v: .85 },
+  brute: { n: '¡Ogro de chatarra!', from: 10, hp: n => 10 + Math.round(n * 1.5), v: .6 } };
+const BOSS_WAVE = 15;                                                       // la partida tiene 15 oleadas; después llega el jefe, haya o no 10 monedas
+const HARD = 1.15;                                                           // dureza por oleada (vida y velocidad)
+const HORDE = 1.4;                                                          // desde el arma nivel 4, más zombis
+const WALL_FROM = 4;                                                        // desde esta oleada los zombis empujan barricadas
 
 
 /* sonido sintetizado (Web Audio): un disparo por cada bala de la ráfaga, explosiones, golpes y monedas */
@@ -83,12 +85,12 @@ const hitFx = (x, z, wood) => { if (S.t - lastHit < .07 && S.t >= lastHit) retur
 const boom = (x, z, big) => { sfxBoom(big); ring(x, z, 28, 6, big ? 52 : 26, big ? .42 : .32, '255,150,30'); ring(x, z, 28, 2, big ? 34 : 18, .24, '255,236,160', 1); puff(x, z, big ? 6 : 3); fx(x, z, '#ffb347', big ? 16 : 7); fx(x, z, '#ffe9a0', big ? 8 : 3); };
 const pickType = () => S.types[Math.floor(Math.random() * Math.min(S.types.length, 4 + S.wave))] || 'child_good';     // más variedad cuanto más avanzas
 
-function addMon(kind, x, z, n) { const m = MON[kind], hp = Math.round(m.hp(n) * (1 + n * n * .006)), v = m.v * (1 + n * .01); S.ene.push({ x, z, hp, max: hp, mon: kind, v, ph: rnd(0, 6), hit: 0, cls: 'nature', shots: 0, cd: rnd(.4, 1.2) }); }
+function addMon(kind, x, z, n) { const m = MON[kind], d = n * HARD, hp = Math.round(m.hp(d) * (1 + d * d * .006)), v = m.v * (1 + d * .01); S.ene.push({ x, z, hp, max: hp, mon: kind, v, ph: rnd(0, 6), hit: 0, cls: 'nature', shots: 0, cd: rnd(.4, 1.2) }); }
 /** barricada empujada por zombis: mientras aguanta, los de detrás no reciben daño */
 function addWall(n, x) {
-  const hp = Math.round(14 + n * n * .36), w = { x, z: 1.14, hw: .36, hp, max: hp, hit: 0 };
+  const d = n * HARD, hp = Math.round(14 + d * d * .36), w = { x, z: 1.14, hw: .36, hp, max: hp, hit: 0 };
   S.walls.push(w);
-  for (const off of [-.22, 0, .22]) { const id = pickType(); S.ene.push({ x: x + off, off, wall: w, z: w.z + .07, hp: 1 + Math.floor(n * .3 + n * n * .02), sh: id, cls: clsOf(id), v: 1, ph: rnd(0, 6), hit: 0 }); }
+  for (const off of [-.22, 0, .22]) { const id = pickType(); S.ene.push({ x: x + off, off, wall: w, z: w.z + .07, hp: 1 + Math.floor(d * .3 + d * d * .02), sh: id, cls: clsOf(id), v: 1, ph: rnd(0, 6), hit: 0 }); }
 }
 function freeCrew(w) { for (const e of S.ene) if (e.wall === w) e.wall = null; }
 function dmgWall(w, dmg) {
@@ -97,8 +99,8 @@ function dmgWall(w, dmg) {
 }
 function spawn() {
   const n = S.wave++;
-  const extra = n < MON.bug.from ? 0 : Math.min(7, Math.floor(n / 2)), k = Math.max(4, Math.min(26, 5 + Math.round(n * 1.05)) - extra);
-  for (let i = 0; i < k; i++) { const id = pickType(), c = clsOf(id); S.ene.push({ x: rnd(-.9, .9), z: 1.05 + rnd(0, .5), hp: 1 + Math.floor(n * .3 + n * n * .034) + (c === 'rock' ? 1 : 0), sh: id, cls: c, v: (c === 'fire' ? 1.15 : c === 'rock' ? .92 : 1) * (1 + n * .014), ph: rnd(0, 6), hit: 0 }); }      // Roca aguanta más; Fuego corre más
+  const extra = n < MON.bug.from ? 0 : Math.min(7, Math.floor(n / 2)), k = Math.max(4, Math.min(26, 5 + Math.round(n * 1.05)) - extra), crowd = S.w >= 4 ? Math.round(k * HORDE) : k, d = n * HARD;
+  for (let i = 0; i < crowd; i++) { const id = pickType(), c = clsOf(id); S.ene.push({ x: rnd(-.9, .9), z: 1.05 + rnd(0, .5), hp: 1 + Math.floor(d * .3 + d * d * .034) + (c === 'rock' ? 1 : 0), sh: id, cls: c, v: (c === 'fire' ? 1.15 : c === 'rock' ? .92 : 1) * (1 + d * .014), ph: rnd(0, 6), hit: 0 }); }      // Roca aguanta más; Fuego corre más
   const open = Object.keys(MON).filter(m => n >= MON[m].from), fresh = open.find(m => !S.seen[m]);
   let brutes = 0;
   for (let i = 0; i < extra; i++) {
@@ -108,9 +110,9 @@ function spawn() {
   }
   if (fresh) { S.seen[fresh] = 1; say(MON[fresh].n); }
   // barricadas: cada tres oleadas al principio, cada dos después; al final, a veces dos a la vez
-  if (n >= WALL_FROM && (n < 14 ? (n - WALL_FROM) % 3 === 0 : n % 2 === 0)) {
+  if (n >= WALL_FROM && (n - WALL_FROM) % 2 === 0) {
     const x = [-.55, 0, .55][Math.floor(Math.random() * 3)];
-    addWall(n, x); if (n >= 20 && x) addWall(n, -x);                        // dos: solo queda libre el centro
+    addWall(n, x); if (n >= 10 && x) addWall(n, -x);                        // dos: solo queda libre el centro
     if (!S.seen.wall) { S.seen.wall = 1; say('¡Barricada! Rómpela para darles'); }
   }
   const side = Math.random() < .5 ? -1 : 1, barrel = (kind, x, z, hp) => S.bar.push({ x, z, hp, max: hp, hit: 0, kind });
@@ -192,12 +194,11 @@ function extra(k) {
 function step(dt) {
   S.msgT -= dt; S.flash = Math.max(0, S.flash - dt);
   if (S.over) { S.overT += dt; return; }
-  if (!S.boss && S.coinsG >= MAXG && S.wave >= BOSS_WAVE) spawnBoss();
   S.t += dt; const sp = S.sp * (1 + Math.min(.7, S.t / 140)); S.scroll += dt * sp * .8; S.muz = Math.max(0, S.muz - dt);
   S.dec.forEach(d => { d.z -= dt * sp * .8; if (d.z < -.2) { d.z += 1.25; d.x = (Math.random() < .5 ? 1 : -1) * rnd(1.9, 4.2); d.k = Math.random() < .5 ? 0 : 1; d.s = rnd(.8, 1.35); } });
   if (tx !== null) S.x += (tx - S.x) * Math.min(1, dt * 12);
   if (keys.ArrowLeft) S.x -= dt * 1.6; if (keys.ArrowRight) S.x += dt * 1.6; S.x = Math.max(-.95, Math.min(.95, S.x));
-  if (!S.boss) { S.next -= dt; if (S.next <= 0) { spawn(); S.next = Math.max(3.4, 4.5 - S.wave * .06); } }
+  if (!S.boss) { S.next -= dt; if (S.next <= 0 && S.wave >= BOSS_WAVE) spawnBoss(); else if (S.next <= 0) { spawn(); S.next = Math.max(3.4, 4.5 - S.wave * .06); } }
   shoot(dt);
   S.bul.forEach(b => { b.z += dt * (1.6 + S.w * .12); }); S.bar.forEach(b => { b.z -= dt * sp * .8; b.hit = Math.max(0, b.hit - dt); });
   S.arcs.forEach(a => a.l -= dt); S.arcs = S.arcs.filter(a => a.l > 0);
@@ -673,7 +674,7 @@ function hud() {
   glass(W - 132, 10, 122, 30, 14); for (let i = 0; i < 5; i++) heart(W - 24 - i * 22, 26, 8.2, i < S.hp);
   for (let i = 0; i < S.shield; i++) { g.save(); g.translate(W - 22 - i * 22, 92); shieldIc(.8); g.restore(); }
   // arma y oleada
-  const w = `${S.boss ? 'JEFE' : 'Oleada ' + S.wave} · Arma ${S.w}/${MAXW}`; g.font = '700 12px system-ui'; const tw = g.measureText(w).width, pw = tw + 42;
+  const w = `${S.boss ? 'JEFE' : 'Oleada ' + S.wave + '/' + BOSS_WAVE} · Arma ${S.w}/${MAXW}`; g.font = '700 12px system-ui'; const tw = g.measureText(w).width, pw = tw + 42;
   glass(W - 10 - pw, 46, pw, 24, 12); g.save(); g.translate(W - 10 - pw + 18, 58); gunIc(.4); g.restore(); g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText(w, W - 10 - pw + 32, 62);
   g.textAlign = 'center';
   if (daily.gold >= MAXD && !S.over) { const m = 'Monedas azules: virtuales (no suman dinero), sí felicidad'; g.font = '700 11px system-ui'; const mw = g.measureText(m).width + 22; glass(W / 2 - mw / 2, 76, mw, 22, 11, .5); g.fillStyle = '#9fd0ff'; g.fillText(m, W / 2, 91); }
