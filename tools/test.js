@@ -906,7 +906,7 @@ test('Lima Ruta: entrega monedas y felicidad; las cosquillas tienen tope', async
     }
     {                                                                  // barricada: protege a los zombis hasta romperla
       const S = R.S(); S.next = 999; S.ene.length = 0; S.bar.length = 0; S.walls.length = 0; S.bul.length = 0; S.x = .9; S.hp = 5; S.shield = 0; S.w = 6; S.fire = 0; S.cd = {};
-      R.addWall(20, -.5); const wl = S.walls[0]; wl.z = .6; await wait(200);
+      R.addWall(5, -.5); const wl = S.walls[0]; wl.z = .6; await wait(200);
       const crew = S.ene.filter(e => e.wall === wl), vida = crew.map(e => e.hp);
       if (crew.length !== 3) out.push('la barricada no lleva zombis');
       crew.forEach(e => R.dmgEnemy(e, 999)); await wait(200);
@@ -917,6 +917,16 @@ test('Lima Ruta: entrega monedas y felicidad; las cosquillas tienen tope', async
       S.ene.length = 0; S.x = 0; S.w = 1; R.addWall(8, 0); S.walls[0].z = .12; S.walls[0].hp = 1e6; const hp = S.hp; await wait(600);
       if (S.hp !== hp - 1 || S.walls.length) out.push('la barricada no hace daño al chocar');
       S.ene.length = 0; S.hp = 5;
+    }
+    {                                                                  // arma 5 y 6: blindados de metal, más duros
+      const S = R.S(); S.next = 999;
+      for (const w of [4, 6]) {
+        S.ene.length = 0; S.bar.length = 0; S.walls.length = 0; S.w = w; S.wave = 11; R.spawn(); R.addWall(8, 0);
+        const metal = S.ene.filter(e => e.metal).length, wl = S.walls[S.walls.length - 1];
+        if (w === 4 && (metal || wl.metal)) out.push('salen blindados con el arma 4');
+        if (w === 6 && (!metal || !wl.metal)) out.push('no salen blindados con el arma 6');
+      }
+      S.ene.length = 0; S.walls.length = 0; S.bar.length = 0;
     }
     let S = R.S(); S.w = 1; for (let i = 0; i < 12; i++) R.openBarrel({ x: 0, z: .5, kind: 'weapon' });
     if (S.w !== R.WEAP.length - 1) out.push('los barriles no suben de nivel hasta el máximo');

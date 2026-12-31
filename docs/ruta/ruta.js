@@ -85,12 +85,17 @@ const hitFx = (x, z, wood) => { if (S.t - lastHit < .07 && S.t >= lastHit) retur
 const boom = (x, z, big) => { sfxBoom(big); ring(x, z, 28, 6, big ? 52 : 26, big ? .42 : .32, '255,150,30'); ring(x, z, 28, 2, big ? 34 : 18, .24, '255,236,160', 1); puff(x, z, big ? 6 : 3); fx(x, z, '#ffb347', big ? 16 : 7); fx(x, z, '#ffe9a0', big ? 8 : 3); };
 const pickType = () => S.types[Math.floor(Math.random() * Math.min(S.types.length, 4 + S.wave))] || 'child_good';     // más variedad cuanto más avanzas
 
-function addMon(kind, x, z, n) { const m = MON[kind], d = n * HARD, hp = Math.round(m.hp(d) * (1 + d * d * .006)), v = m.v * (1 + d * .01); S.ene.push({ x, z, hp, max: hp, mon: kind, v, ph: rnd(0, 6), hit: 0, cls: 'nature', shots: 0, cd: rnd(.4, 1.2) }); }
+function addMon(kind, x, z, n) { const m = MON[kind], d = n * HARD, hp = Math.round(m.hp(d) * (1 + d * d * .006) * (METAL_WALL[S.w] ? METAL_MON : 1)), v = m.v * (1 + d * .01); S.ene.push({ x, z, hp, max: hp, mon: kind, v, ph: rnd(0, 6), hit: 0, cls: 'nature', shots: 0, cd: rnd(.4, 1.2) }); }
+/* blindados de metal: aparecen con el arma 5 y 6. Aguantan mucho más y paran hasta las balas perforantes */
+const METAL_SHARE = { 5: .25, 6: .5 };                                      // parte de los zombis que salen blindados
+const METAL_HP = { 5: 2, 6: 3.2 };                                        // vida de un zombi blindado
+const METAL_WALL = { 5: 1.7, 6: 2.8 };                                      // vida de una barricada de metal
+const METAL_MON = 1.6;                                                      // vida extra de los monstruos
 /** barricada empujada por zombis: mientras aguanta, los de detrás no reciben daño */
 function addWall(n, x) {
-  const d = n * HARD, hp = Math.round(14 + d * d * .36), w = { x, z: 1.14, hw: .36, hp, max: hp, hit: 0 };
-  S.walls.push(w);
-  for (const off of [-.22, 0, .22]) { const id = pickType(); S.ene.push({ x: x + off, off, wall: w, z: w.z + .07, hp: 1 + Math.floor(d * .3 + d * d * .02), sh: id, cls: clsOf(id), v: 1, ph: rnd(0, 6), hit: 0 }); }
+  const d = n * HARD, hp = Math.round(14 + d * d * .36), steel = !!METAL_WALL[S.w], w = { x, z: 1.14, hw: .36, hp: Math.round(hp * (METAL_WALL[S.w] || 1)), hit: 0, metal: steel };
+  w.max = w.hp; S.walls.push(w);
+  for (const off of [-.22, 0, .22]) { const id = pickType(); S.ene.push({ x: x + off, off, wall: w, z: w.z + .07, metal: steel, hp: Math.round((1 + Math.floor(d * .3 + d * d * .02)) * (steel ? METAL_HP[S.w] : 1)), sh: id, cls: clsOf(id), v: 1, ph: rnd(0, 6), hit: 0 }); }
 }
 function freeCrew(w) { for (const e of S.ene) if (e.wall === w) e.wall = null; }
 function dmgWall(w, dmg) {
@@ -100,7 +105,7 @@ function dmgWall(w, dmg) {
 function spawn() {
   const n = S.wave++;
   const extra = n < MON.bug.from ? 0 : Math.min(7, Math.floor(n / 2)), k = Math.max(4, Math.min(26, 5 + Math.round(n * 1.05)) - extra), crowd = S.w >= 4 ? Math.round(k * HORDE) : k, d = n * HARD;
-  for (let i = 0; i < crowd; i++) { const id = pickType(), c = clsOf(id); S.ene.push({ x: rnd(-.9, .9), z: 1.05 + rnd(0, .5), hp: 1 + Math.floor(d * .3 + d * d * .034) + (c === 'rock' ? 1 : 0), sh: id, cls: c, v: (c === 'fire' ? 1.15 : c === 'rock' ? .92 : 1) * (1 + d * .014), ph: rnd(0, 6), hit: 0 }); }      // Roca aguanta más; Fuego corre más
+  for (let i = 0; i < crowd; i++) { const id = pickType(), c = clsOf(id), metal = Math.random() < (METAL_SHARE[S.w] || 0); S.ene.push({ x: rnd(-.9, .9), z: 1.05 + rnd(0, .5), metal, hp: Math.round((1 + Math.floor(d * .3 + d * d * .034) + (c === 'rock' ? 1 : 0)) * (metal ? METAL_HP[S.w] : 1)), sh: id, cls: c, v: (metal ? .9 : 1) * (c === 'fire' ? 1.15 : c === 'rock' ? .92 : 1) * (1 + d * .014), ph: rnd(0, 6), hit: 0 }); }      // Roca aguanta más; Fuego corre más
   const open = Object.keys(MON).filter(m => n >= MON[m].from), fresh = open.find(m => !S.seen[m]);
   let brutes = 0;
   for (let i = 0; i < extra; i++) {
@@ -109,6 +114,7 @@ function spawn() {
     addMon(kind, rnd(-.8, .8), 1.1 + rnd(0, .5), n);
   }
   if (fresh) { S.seen[fresh] = 1; say(MON[fresh].n); }
+  if (METAL_SHARE[S.w] && !S.seen.metal) { S.seen.metal = 1; say('¡Vienen blindados de metal!'); }
   // barricadas: cada tres oleadas al principio, cada dos después; al final, a veces dos a la vez
   if (n >= WALL_FROM && (n - WALL_FROM) % 2 === 0) {
     const x = [-.55, 0, .55][Math.floor(Math.random() * 3)];
@@ -232,8 +238,8 @@ function step(dt) {
     for (const w of S.walls) if (!b.d && !w.dead && Math.abs(b.x - w.x) < w.hw && Math.abs(b.z - w.z) < .06) { b.d = 1; dmgWall(w, b.dmg); }   // la barricada para hasta las perforantes
     for (const o of S.bar) if (!b.d && !o.dead && !b.hit.has(o) && Math.abs(b.x - o.x) < .2 && Math.abs(b.z - o.z) < .07) { b.hit.add(o); if (!b.pierce) b.d = 1; dmgBarrel(o, b.dmg); }
     if (!b.d) for (const e of S.ene) if (alive(e) && !b.hit.has(e) && Math.abs(b.x - e.x) < reach(e) && Math.abs(b.z - e.z) < .06) {
-      b.hit.add(e); if (!b.pierce) b.d = 1; dmgEnemy(e, b.dmg);
-      if (!b.pierce) break;
+      const stop = !b.pierce || e.metal; b.hit.add(e); if (stop) b.d = 1; dmgEnemy(e, b.dmg);      // el metal para hasta las perforantes
+      if (stop) break;
     }
   });
   S.bul = S.bul.filter(b => !b.d && b.z < 1.2); S.bar = S.bar.filter(o => !o.dead && o.z > -.1);
@@ -439,9 +445,27 @@ function zombie(e) {
   const float = e.cls === 'cosmos' ? Math.sin(e.ph * .4) * 4 * s - 4 * s : 0;
   if (im) {
     const fr = ((Math.floor(e.ph / 1.1) % 8) + 8) % 8, row = biting || e.near ? 1 : 0, lunge = biting ? Math.abs(Math.sin(e.ph)) * 6 : 0;
-    g.drawImage(e.hit > 0 ? flash(e.sh, im) : im, fr * 64, row * 64, 64, 64, X - cell / 2 - (biting ? e.side * lunge : 0), Y - cell * .9 + float, cell, cell);
+    g.drawImage(e.hit > 0 ? flash(e.sh, im) : e.metal ? steelSheet(e.sh, im) : im, fr * 64, row * 64, 64, 64, X - cell / 2 - (biting ? e.side * lunge : 0), Y - cell * .9 + float, cell, cell);
   } else { g.fillStyle = e.hit > 0 ? '#fff' : '#8fa07c'; g.beginPath(); g.ellipse(X, Y - 16 * s, 16 * s, 20 * s, 0, 0, 7); g.fill(); }
+  if (e.metal) armor(X, Y + float, s);
   g.restore();
+}
+/** casco y peto de chapa */
+function armor(X, Y, s) {
+  g.save(); g.translate(X, Y); g.scale(s, s); g.lineJoin = 'round'; g.strokeStyle = '#22252e'; g.lineWidth = 2;
+  g.fillStyle = '#6f7a8e'; g.beginPath(); g.moveTo(-16, -34); g.quadraticCurveTo(-13, -47, 0, -47); g.quadraticCurveTo(13, -47, 16, -34); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#c3ccda'; g.fillRect(-19, -35.5, 38, 4.5); g.strokeRect(-19, -35.5, 38, 4.5); g.beginPath(); g.ellipse(-6, -42, 2.6, 3.6, .7, 0, 7); g.fill();
+  g.fillStyle = '#ffd23a'; g.fillRect(-2, -45, 4, 7);
+  g.fillStyle = '#8b94a5'; g.beginPath(); g.moveTo(-13, -13); g.lineTo(13, -13); g.lineTo(9, -1); g.lineTo(-9, -1); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#22252e'; for (const [x, y] of [[-9, -9], [9, -9], [0, -4]]) { g.beginPath(); g.arc(x, y, 1.5, 0, 7); g.fill(); }
+  g.restore();
+}
+const STEEL = {};
+function steelSheet(id, im) {                                             // copia del sprite teñida de acero (se hace una sola vez)
+  if (STEEL[id]) return STEEL[id];
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d');
+  x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(70,88,128,.5)'; x.fillRect(0, 0, c.width, c.height);
+  return (STEEL[id] = c);
 }
 
 /** monstruos del camino, dibujados a trazo (baratos de pintar) */
@@ -561,11 +585,16 @@ function barricade(w) {
   g.save(); g.globalAlpha = a; g.lineJoin = 'round'; g.translate(X, Y);
   g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, 0, half * 1.05, 8 * s, 0, 0, 7); g.fill();
   const box = (x, y, bw, bh, fill, rot) => { g.save(); g.translate(x, y); g.rotate(rot || 0); g.fillStyle = w.hit > 0 ? '#fff' : fill; g.strokeStyle = ink; g.lineWidth = Math.max(1, 2.4 * s); g.beginPath(); g.rect(-bw / 2, -bh / 2, bw, bh); g.fill(); g.stroke(); g.restore(); };
-  for (const k of [-.82, 0, .82]) box(k * half, -h * .5, 9 * s, h, '#6b4527');          // postes
-  box(0, -h * .72, half * 2, 14 * s, '#b07a44', -.04); box(0, -h * .4, half * 2.04, 14 * s, '#97653a', .05);
-  box(-half * .38, -h * .55, half * .62, h * .56, '#8a93a3', -.09);                       // chapa
+  for (const k of [-.82, 0, .82]) box(k * half, -h * .5, 9 * s, h, w.metal ? '#4d5566' : '#6b4527');   // postes
+  box(0, -h * .72, half * 2, 14 * s, w.metal ? '#c3ccda' : '#b07a44', -.04); box(0, -h * .4, half * 2.04, 14 * s, w.metal ? '#9aa4b5' : '#97653a', .05);
+  box(-half * .38, -h * .55, half * .62, h * .56, w.metal ? '#707a8d' : '#8a93a3', -.09);   // chapa
   for (const k of [-.72, .66]) { g.fillStyle = '#2c2a30'; g.strokeStyle = ink; g.lineWidth = Math.max(1, 2 * s); g.beginPath(); g.arc(k * half, -13 * s, 13 * s, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#77727c'; g.beginPath(); g.arc(k * half, -13 * s, 5 * s, 0, 7); g.fill(); }
-  box(half * .1, -9 * s, half * .7, 17 * s, '#c2a878', .02);                              // saco
+  box(half * .1, -9 * s, half * .7, 17 * s, w.metal ? '#8b94a5' : '#c2a878', .02);    // saco
+  if (w.metal) {                                                          // remaches y franja de aviso
+    box(half * .42, -h * .56, half * .66, h * .5, '#aab3c3', .07);
+    g.fillStyle = ink; for (let i = -4; i <= 4; i++) for (const y of [-h * .72, -h * .4]) { g.beginPath(); g.arc(i / 4.4 * half, y, Math.max(1, 2.2 * s), 0, 7); g.fill(); }
+    for (let i = -3; i < 3; i++) { g.fillStyle = i % 2 ? '#22252e' : '#ffd23a'; g.fillRect(i / 3 * half, -h * .98, half / 3, 9 * s); }
+  }
   if (q < .66) { g.strokeStyle = ink; g.lineWidth = Math.max(1, 2 * s); g.beginPath(); g.moveTo(half * .3, -h * .85); g.lineTo(half * .18, -h * .6); g.lineTo(half * .42, -h * .45); if (q < .33) { g.moveTo(-half * .15, -h * .8); g.lineTo(half * .05, -h * .45); g.lineTo(-half * .1, -h * .2); } g.stroke(); }
   g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(-half * .7, -h - 14 * s, half * 1.4, Math.max(4, 7 * s)); g.fillStyle = q > .5 ? '#ffd24a' : '#ff6a3a'; g.fillRect(-half * .7 + 1, -h - 14 * s + 1, (half * 1.4 - 2) * clamp(q, 0, 1), Math.max(2, 7 * s - 2));
   g.restore();
