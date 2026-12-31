@@ -345,6 +345,11 @@ Se quita el estampado de la pared del salón (`tools/build_bg.py` deja un degrad
 - `python3 tools/build_hd_items.py` (lo llama `tools/build_hd.py`) dibuja los objetos (`tools/hd/items.py`), los ajusta a su hueco y escribe `docs/hd/items.png` + `LIMA.HDI` en `docs/hd.js`.
 - La prueba del HD comprueba que cada objeto HD tiene el mismo tamaño que el clásico. Pendiente: fondos de las salas, objetos de cocina/estudio/jardín y el resto de formas.
 
+## v3.116.0 · Lima Ruta: un poco más difícil
+
+- Más zombis desde el arma nivel 4 (un 50 % más, antes 40 %).
+- El jefe final tiene un 20 % más de vida.
+
 ## v3.115.0 · Lima Ruta: blindados de metal
 
 - Con el arma 5 y 6 salen zombis con casco y peto de metal (un cuarto con el 5, la mitad con el 6): aguantan mucho más y paran las balas perforantes.

@@ -47,7 +47,7 @@ const MON = { bug: { n: '¡Escarabajos veloces!', from: 2, hp: () => 1, v: 1.75 
   brute: { n: '¡Ogro de chatarra!', from: 10, hp: n => 10 + Math.round(n * 1.5), v: .6 } };
 const BOSS_WAVE = 15;                                                       // la partida tiene 15 oleadas; después llega el jefe, haya o no 10 monedas
 const HARD = 1.15;                                                           // dureza por oleada (vida y velocidad)
-const HORDE = 1.4;                                                          // desde el arma nivel 4, más zombis
+const HORDE = 1.5;                                                          // desde el arma nivel 4, más zombis
 const WALL_FROM = 4;                                                        // desde esta oleada los zombis empujan barricadas
 
 
@@ -133,7 +133,7 @@ function spawn() {
 }
 function spawnBoss() {
   S.boss = true; S.ene.forEach(e => { e.dead = 1; fx(e.x, e.z, '#fff', 3); }); S.bar = S.bar.filter(b => b.kind === 'coin' && b.z < .7);
-  const hp = 250 + 30 * DPS[S.w]; S.ene.push({ x: 0, z: 1.1, hp, max: hp, boss: 1, ph: 0, hit: 0, t: 0, atk: 2.2, lunge: 0, rage: false, chomp: 0 }); S.flash = .35; S.shake = .8; say('¡LA LIMA MONSTRUO!'); sfxRoar();
+  const hp = 300 + 36 * DPS[S.w]; S.ene.push({ x: 0, z: 1.1, hp, max: hp, boss: 1, ph: 0, hit: 0, t: 0, atk: 2.2, lunge: 0, rage: false, chomp: 0 }); S.flash = .35; S.shake = .8; say('¡LA LIMA MONSTRUO!'); sfxRoar();
   S.rocks = []; S.waves = []; S.walls = [];
 }
 function drop(x, z) {                                   // oro mientras queden monedas de hoy; después azules (virtuales, solo cuentan para las 10)
