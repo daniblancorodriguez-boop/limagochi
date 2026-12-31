@@ -4,7 +4,8 @@
    · Muévete arrastrando el dedo (o con ← →).
    · Los barriles llevan monedas, mejoras de arma, escudo o bomba.
    · Las armas van en escalera (un barril = un nivel, no se pierde): del disparo simple al rayo perforante y al final (nivel 6) se le SUMA el rayo eléctrico.
-   · Según avanzas salen monstruos nuevos. Con 10 monedas (y a partir de la oleada 30) aparece el JEFE FINAL, con tres fases: al vencerlo (o morir) acaba la partida.
+   · Los zombis empujan barricadas que les hacen de escudo: hay que romperlas para poder matarlos (o esquivarlas).
+   · Según avanzas salen monstruos nuevos. Con 10 monedas (y a partir de la oleada 25) aparece el JEFE FINAL, con tres fases: al vencerlo (o morir) acaba la partida.
    · Monedas: máximo 30 de verdad al día (las que suman al juego principal); pasado el límite salen AZULES (virtuales: solo cuentan para llegar a 10).
    · Felicidad: +1 por moneda y un bonus grande al juntar las 10 (sin tope diario: solo el dinero está limitado). Se entrega al juego principal por localStorage ('limaruta.pending').
    ========================================================================== */
@@ -44,7 +45,8 @@ const DPS = [0, 6, 13, 24, 40, 80, 108];                      // orientativo: la
 const MON = { bug: { n: '¡Escarabajos veloces!', from: 3, hp: () => 1, v: 1.75 }, bat: { n: '¡Murciélagos mutantes!', from: 6, hp: n => 1 + Math.floor(n / 4), v: 1.25 },
   spit: { n: '¡Babosas escupidoras!', from: 10, hp: n => 3 + Math.floor(n / 3), v: .9 }, boomer: { n: '¡Sapos explosivos! Revientan a los de al lado', from: 14, hp: n => 3 + Math.floor(n / 3), v: .85 },
   brute: { n: '¡Ogro de chatarra!', from: 18, hp: n => 10 + Math.round(n * 1.5), v: .6 } };
-const BOSS_WAVE = 30;
+const BOSS_WAVE = 25;
+const WALL_FROM = 6;                                                        // desde esta oleada los zombis empujan barricadas
 
 
 /* sonido sintetizado (Web Audio): un disparo por cada bala de la ráfaga, explosiones, golpes y monedas */
@@ -68,7 +70,7 @@ function sfxChomp() { if (!AC) return; const t = AC.currentTime; for (const d of
 function sfxHurt() { if (!AC) return; const t = AC.currentTime; tone(t, 220, 70, .3, .12, 'sawtooth'); noise(t, .25, 800, 120, .2); }
 
 let S, tx = null;
-function reset() { S = { x: 0, hp: 5, shield: 0, w: 1, coinsG: 0, t: 0, fire: 0, bul: [], bar: [], ene: [], coi: [], fx: [], txt: [], over: false, overT: 0, win: false, sp: .13, next: 0, wave: 0, kills: 0, flash: 0, msg: '', msgT: 0, boss: false, gotH: 0, cd: {}, arcs: [], waves: [], seen: {}, got10: false, sinceCoin: 0, goldRun: 0, saved: false, scroll: 0, muz: 0, pf: [], rg: [], rocks: [], shake: 0, dec: initDec(), types: pickTypes() }; S.types.forEach(zsheet); }
+function reset() { S = { x: 0, hp: 5, shield: 0, w: 1, coinsG: 0, t: 0, fire: 0, bul: [], bar: [], ene: [], coi: [], fx: [], txt: [], over: false, overT: 0, win: false, sp: .13, next: 0, wave: 0, kills: 0, flash: 0, msg: '', msgT: 0, boss: false, gotH: 0, cd: {}, arcs: [], walls: [], waves: [], seen: {}, got10: false, sinceCoin: 0, goldRun: 0, saved: false, scroll: 0, muz: 0, pf: [], rg: [], rocks: [], shake: 0, dec: initDec(), types: pickTypes() }; S.types.forEach(zsheet); }
 function initDec() { const a = []; for (let i = 0; i < 14; i++) a.push({ x: (i % 2 ? 1 : -1) * rnd(1.9, 4.2), z: i / 14 * 1.1, k: Math.floor(Math.random() * 4), s: rnd(.8, 1.35) }); return a; }
 reset();
 const say = m => { S.msg = m; S.msgT = 2.2; };
@@ -82,6 +84,17 @@ const boom = (x, z, big) => { sfxBoom(big); ring(x, z, 28, 6, big ? 52 : 26, big
 const pickType = () => S.types[Math.floor(Math.random() * Math.min(S.types.length, 4 + S.wave))] || 'child_good';     // más variedad cuanto más avanzas
 
 function addMon(kind, x, z, n) { const m = MON[kind], hp = Math.round(m.hp(n) * (1 + n * n * .006)), v = m.v * (1 + n * .01); S.ene.push({ x, z, hp, max: hp, mon: kind, v, ph: rnd(0, 6), hit: 0, cls: 'nature', shots: 0, cd: rnd(.4, 1.2) }); }
+/** barricada empujada por zombis: mientras aguanta, los de detrás no reciben daño */
+function addWall(n, x) {
+  const hp = Math.round(14 + n * n * .36), w = { x, z: 1.14, hw: .36, hp, max: hp, hit: 0 };
+  S.walls.push(w);
+  for (const off of [-.22, 0, .22]) { const id = pickType(); S.ene.push({ x: x + off, off, wall: w, z: w.z + .07, hp: 1 + Math.floor(n * .3 + n * n * .02), sh: id, cls: clsOf(id), v: 1, ph: rnd(0, 6), hit: 0 }); }
+}
+function freeCrew(w) { for (const e of S.ene) if (e.wall === w) e.wall = null; }
+function dmgWall(w, dmg) {
+  if (w.dead) return; w.hp -= dmg; w.hit = .12; hitFx(w.x, w.z, true);
+  if (w.hp <= 0) { w.dead = 1; freeCrew(w); boom(w.x, w.z, true); puff(w.x, w.z, 6, '150,120,90'); pop(w.x, w.z, '¡Barricada rota!', '#ffd9a0'); }
+}
 function spawn() {
   const n = S.wave++;
   const extra = n < MON.bug.from ? 0 : Math.min(7, Math.floor(n / 2)), k = Math.max(4, Math.min(26, 5 + Math.round(n * 1.05)) - extra);
@@ -94,6 +107,12 @@ function spawn() {
     addMon(kind, rnd(-.8, .8), 1.1 + rnd(0, .5), n);
   }
   if (fresh) { S.seen[fresh] = 1; say(MON[fresh].n); }
+  // barricadas: cada tres oleadas al principio, cada dos después; al final, a veces dos a la vez
+  if (n >= WALL_FROM && (n < 14 ? (n - WALL_FROM) % 3 === 0 : n % 2 === 0)) {
+    const x = [-.55, 0, .55][Math.floor(Math.random() * 3)];
+    addWall(n, x); if (n >= 20 && x) addWall(n, -x);                        // dos: solo queda libre el centro
+    if (!S.seen.wall) { S.seen.wall = 1; say('¡Barricada! Rómpela para darles'); }
+  }
   const side = Math.random() < .5 ? -1 : 1, barrel = (kind, x, z, hp) => S.bar.push({ x, z, hp, max: hp, hit: 0, kind });
   const upgrading = S.w + S.bar.filter(b => b.kind === 'weapon').length < MAXW;
   const behind = S.w < Math.floor((n + 1) / 3);                                    // si se te escapan barriles, hay otro en la oleada siguiente
@@ -107,7 +126,7 @@ function spawn() {
 function spawnBoss() {
   S.boss = true; S.ene.forEach(e => { e.dead = 1; fx(e.x, e.z, '#fff', 3); }); S.bar = S.bar.filter(b => b.kind === 'coin' && b.z < .7);
   const hp = 250 + 30 * DPS[S.w]; S.ene.push({ x: 0, z: 1.1, hp, max: hp, boss: 1, ph: 0, hit: 0, t: 0, atk: 2.2, lunge: 0, rage: false, chomp: 0 }); S.flash = .35; S.shake = .8; say('¡LA LIMA MONSTRUO!'); sfxRoar();
-  S.rocks = []; S.waves = [];
+  S.rocks = []; S.waves = []; S.walls = [];
 }
 function drop(x, z) {                                   // oro mientras queden monedas de hoy; después azules (virtuales, solo cuentan para las 10)
   const onField = S.coi.filter(c => !c.blue).length + 0;
@@ -119,7 +138,7 @@ function openBarrel(o) {
   if (o.kind !== 'coin' && o.kind !== 'bomb') sfxPower();
   if (o.kind === 'weapon') { S.w = Math.min(MAXW, S.w + 1); const nm = (EXTRA_GUN[S.w] ? '+ ' : '') + WEAP[S.w]; pop(o.x, o.z, '¡' + nm + '!', '#8fe9ff'); say('Arma nivel ' + S.w + ': ' + nm); }
   if (o.kind === 'shield') { S.shield = 1; pop(o.x, o.z, '¡Escudo!', '#9fd8ff'); }
-  if (o.kind === 'bomb') { S.flash = .4; S.ene.forEach(e => { if (!e.boss) { e.dead = 1; S.kills++; boom(e.x, e.z, false); } else if (!e.dying) { e.hp = Math.max(1, e.hp - 30); e.hit = .2; } }); pop(o.x, o.z, '¡BOMBA!', '#ffb300'); }
+  if (o.kind === 'bomb') { S.flash = .4; S.ene.forEach(e => { if (!e.boss) { e.dead = 1; S.kills++; boom(e.x, e.z, false); } else if (!e.dying) { e.hp = Math.max(1, e.hp - 30); e.hit = .2; } }); pop(o.x, o.z, '¡BOMBA!', '#ffb300'); S.walls.forEach(w => { w.dead = 1; boom(w.x, w.z, false); }); S.walls = []; }
 }
 function finish(win) {
   if (S.over) return; S.over = true; S.overT = 0; S.win = win;
@@ -136,7 +155,7 @@ function getCoin(c) { sfxCoin();
 /* daño a enemigos y barriles (lo comparten todas las armas) */
 function dmgBarrel(o, dmg) { if (o.dead) return; o.hp = Math.max(0, o.hp - dmg); o.hit = .12; hitFx(o.x, o.z, true); if (o.hp <= 0) { o.dead = 1; openBarrel(o); } }
 function dmgEnemy(e, dmg, quiet) {
-  if (e.dead || e.dying) return;
+  if (e.dead || e.dying || e.wall) return;
   e.hp -= dmg; e.hit = .1; if (!quiet) hitFx(e.x, e.z, false);
   if (e.hp > 0) return;
   if (e.boss) { e.hp = 0; e.dying = 1.8; e.lunge = 0; S.rocks = []; S.waves = []; S.ene.forEach(o => { if (!o.boss) { o.dead = 1; puff(o.x, o.z, 3); } }); say('¡Jefe derrotado!'); sfxRoar(); return; }
@@ -144,7 +163,7 @@ function dmgEnemy(e, dmg, quiet) {
   if (e.mon === 'boomer') { boom(e.x, e.z, true); ring(e.x, e.z, 20, 10, 90, .45, '190,255,90'); for (const o of S.ene) if (!o.boss && !o.dead && Math.abs(o.x - e.x) < .5 && Math.abs(o.z - e.z) < .2) dmgEnemy(o, 8, true); }
 }
 const reach = e => e.boss ? .3 : e.mon === 'brute' ? .2 : e.mon === 'bug' ? .09 : .11;
-const alive = e => !e.dead && !e.dying && !(e.biting > 0);
+const alive = e => !e.dead && !e.dying && !e.wall && !(e.biting > 0);
 
 /* disparo: el normal (según nivel) y, a la vez, cada arma añadida con su propio ritmo */
 function shoot(dt) {
@@ -159,13 +178,13 @@ function shoot(dt) {
 function extra(k) {
   sfxZap();
   {                                                                          // rayo: salta del Limagochi al enemigo más cercano y encadena
-    const pool = [...S.ene.filter(alive), ...S.bar], pts = [[S.x, .1]]; let cur = { x: S.x, z: .1 };
+    const pool = [...S.ene.filter(alive), ...S.bar, ...S.walls], pts = [[S.x, .1]]; let cur = { x: S.x, z: .1 };
     for (let i = 0; i < 4; i++) {
       let best = null, bd = i ? .5 : .95;
       for (const o of pool) { if (o.z <= cur.z - .15 || o.z > .85) continue; const d = Math.hypot((o.x - cur.x) * .6, o.z - cur.z); if (d < bd) { bd = d; best = o; } }
       if (!best) break;
       pool.splice(pool.indexOf(best), 1); pts.push([best.x, best.z]); cur = best;
-      if (best.kind) dmgBarrel(best, 6); else dmgEnemy(best, 9);
+      if (best.hw) dmgWall(best, 9); else if (best.kind) dmgBarrel(best, 6); else dmgEnemy(best, 9);
     }
     if (pts.length > 1) S.arcs.push({ pts, l: .14 });
   }
@@ -186,6 +205,7 @@ function step(dt) {
   S.ene.forEach(e => {
     e.hit = Math.max(0, e.hit - dt);
     if (e.boss) { bossStep(e, dt, sp); return; }
+    if (e.wall) { e.x = e.wall.x + e.off; e.z = e.wall.z + .07; e.ph += dt * 8; return; }   // empujando la barricada
     if (e.biting > 0) { e.biting -= dt; e.ph += dt * 16; e.x = S.x + e.side * .09; e.z = .09; if (e.biting <= 0) { e.dead = 1; puff(e.x, e.z, 4, '128,170,110'); } return; }     // agarrado: muerde un momento y se deshace
     if (e.mon === 'spit' && e.z < .62 && e.shots < 3) {                     // la babosa se planta y escupe
       e.ph += dt * 5; e.cd -= dt; if (e.cd <= 0) { e.cd = 2.6; e.shots++; S.rocks.push({ acid: 1, x: e.x, z: e.z, vx: (S.x - e.x) / ((e.z - .1) / .42), a: 0 }); }
@@ -196,12 +216,19 @@ function step(dt) {
     e.z -= dt * sp * e.v * (near ? 1.25 : 1);                                                // de cerca se abalanza
     e.x += (S.x - e.x) * dt * (near ? .9 : .22) + (e.cls === 'moon' || e.cls === 'cosmos' ? Math.sin(e.ph * .5) * dt * .12 : 0);
   });
+  S.walls.forEach(w => {
+    w.z -= dt * sp * .8; w.hit = Math.max(0, w.hit - dt);
+    if (w.z < .11 && !w.dead && Math.abs(S.x - w.x) < w.hw + .04) { w.dead = 1; for (const e of S.ene) if (e.wall === w) { e.dead = 1; puff(e.x, e.z, 3, '128,170,110'); } puff(w.x, w.z, 6, '150,120,90'); hurt(); }   // te arrolla: un golpe, y los que empujaban caen con ella
+    else if (w.z < .02) { w.dead = 1; freeCrew(w); }                                       // pasa de largo
+  });
+  S.walls = S.walls.filter(w => !w.dead);
   S.waves.forEach(w => { w.z -= dt * .34; if (!w.d && w.z < .11) { w.d = 1; if (Math.abs(S.x - w.gap) > .27) hurt(); } });
   S.waves = S.waves.filter(w => w.z > -.05);
   S.rocks.forEach(r => { r.z -= dt * .42; r.x += r.vx * dt; r.a += dt * 6; if (r.z < .13 && r.z > .03 && Math.abs(r.x - S.x) < .14 && !r.d) { r.d = 1; puff(r.x, r.z, 5); hurt(); } });
   S.rocks = S.rocks.filter(r => !r.d && r.z > -.1);
   S.coi.forEach(c => { c.z -= dt * sp * .8; });
   S.bul.forEach(b => {
+    for (const w of S.walls) if (!b.d && !w.dead && Math.abs(b.x - w.x) < w.hw && Math.abs(b.z - w.z) < .06) { b.d = 1; dmgWall(w, b.dmg); }   // la barricada para hasta las perforantes
     for (const o of S.bar) if (!b.d && !o.dead && !b.hit.has(o) && Math.abs(b.x - o.x) < .2 && Math.abs(b.z - o.z) < .07) { b.hit.add(o); if (!b.pierce) b.d = 1; dmgBarrel(o, b.dmg); }
     if (!b.d) for (const e of S.ene) if (alive(e) && !b.hit.has(e) && Math.abs(b.x - e.x) < reach(e) && Math.abs(b.z - e.z) < .06) {
       b.hit.add(e); if (!b.pierce) b.d = 1; dmgEnemy(e, b.dmg);
@@ -209,7 +236,7 @@ function step(dt) {
     }
   });
   S.bul = S.bul.filter(b => !b.d && b.z < 1.2); S.bar = S.bar.filter(o => !o.dead && o.z > -.1);
-  for (const e of S.ene) if (!e.dead && !e.boss && !(e.biting > 0) && e.z < .12 && Math.abs(e.x - S.x) < (e.mon === 'brute' ? .24 : .16)) { e.biting = .75; e.side = e.x < S.x ? -1 : 1; bite(e.x, e.z); }
+  for (const e of S.ene) if (!e.dead && !e.boss && !e.wall && !(e.biting > 0) && e.z < .12 && Math.abs(e.x - S.x) < (e.mon === 'brute' ? .24 : .16)) { e.biting = .75; e.side = e.x < S.x ? -1 : 1; bite(e.x, e.z); }
   for (const o of S.bar) if (o.z < .1 && o.z > 0 && Math.abs(o.x - S.x) < .25 && !o.dead) { o.dead = 1; hurt(); }
   for (const c of S.coi) if (Math.abs(c.x - S.x) < .2 && c.z < .14 && c.z > 0 && S.coinsG < MAXG) { c.d = 1; getCoin(c); }
   S.ene = S.ene.filter(e => !e.dead && e.z > -.1); S.coi = S.coi.filter(c => !c.d && c.z > -.1);
@@ -527,6 +554,21 @@ function rock(r) {
 }
 
 /** onda sísmica: franja que cruza la carretera con un hueco seguro (marcado en verde) */
+function barricade(w) {
+  const a = fade(w.z); if (a <= 0) return;
+  const s = sc(w.z), X = sx(w.x, w.z), Y = sy(w.z), half = w.hw * lane(w.z), h = 62 * s, ink = '#1c120c', q = w.hp / w.max;
+  g.save(); g.globalAlpha = a; g.lineJoin = 'round'; g.translate(X, Y);
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, 0, half * 1.05, 8 * s, 0, 0, 7); g.fill();
+  const box = (x, y, bw, bh, fill, rot) => { g.save(); g.translate(x, y); g.rotate(rot || 0); g.fillStyle = w.hit > 0 ? '#fff' : fill; g.strokeStyle = ink; g.lineWidth = Math.max(1, 2.4 * s); g.beginPath(); g.rect(-bw / 2, -bh / 2, bw, bh); g.fill(); g.stroke(); g.restore(); };
+  for (const k of [-.82, 0, .82]) box(k * half, -h * .5, 9 * s, h, '#6b4527');          // postes
+  box(0, -h * .72, half * 2, 14 * s, '#b07a44', -.04); box(0, -h * .4, half * 2.04, 14 * s, '#97653a', .05);
+  box(-half * .38, -h * .55, half * .62, h * .56, '#8a93a3', -.09);                       // chapa
+  for (const k of [-.72, .66]) { g.fillStyle = '#2c2a30'; g.strokeStyle = ink; g.lineWidth = Math.max(1, 2 * s); g.beginPath(); g.arc(k * half, -13 * s, 13 * s, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#77727c'; g.beginPath(); g.arc(k * half, -13 * s, 5 * s, 0, 7); g.fill(); }
+  box(half * .1, -9 * s, half * .7, 17 * s, '#c2a878', .02);                              // saco
+  if (q < .66) { g.strokeStyle = ink; g.lineWidth = Math.max(1, 2 * s); g.beginPath(); g.moveTo(half * .3, -h * .85); g.lineTo(half * .18, -h * .6); g.lineTo(half * .42, -h * .45); if (q < .33) { g.moveTo(-half * .15, -h * .8); g.lineTo(half * .05, -h * .45); g.lineTo(-half * .1, -h * .2); } g.stroke(); }
+  g.fillStyle = 'rgba(0,0,0,.65)'; g.fillRect(-half * .7, -h - 14 * s, half * 1.4, Math.max(4, 7 * s)); g.fillStyle = q > .5 ? '#ffd24a' : '#ff6a3a'; g.fillRect(-half * .7 + 1, -h - 14 * s + 1, (half * 1.4 - 2) * clamp(q, 0, 1), Math.max(2, 7 * s - 2));
+  g.restore();
+}
 function quake(w) {
   const a = fade(w.z); if (a <= 0) return;
   const s = sc(w.z), Y = sy(w.z);
@@ -645,6 +687,7 @@ function draw() {
   S.bar.forEach(o => it.push([o.z, () => barrel(o)]));
   S.rocks.forEach(r => it.push([r.z, () => rock(r)]));
   S.waves.forEach(w => it.push([w.z, () => quake(w)]));
+  S.walls.forEach(w => it.push([w.z, () => barricade(w)]));
   S.ene.forEach(e => it.push([e.z, () => (e.boss ? monster(e) : e.mon ? creature(e) : zombie(e))]));
   S.coi.forEach(c => it.push([c.z, () => coinObj(c)]));
   it.sort((a, b) => b[0] - a[0]).forEach(i => i[1]());
@@ -697,5 +740,5 @@ cv.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'to
 addEventListener('pagehide', () => { if (!S.over && S.t > 0) leave(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && !S.over && S.t > 0) leave(); });
 let last = performance.now(); (function loop(n) { const dt = Math.min(.05, (n - last) / 1000); last = n; step(dt); draw(); requestAnimationFrame(loop); })(last);
-window.__ruta = { S: () => S, daily: () => daily, spawnBoss, spawn, step, openBarrel, dmgEnemy, WEAP, MON, BOSS_WAVE };
+window.__ruta = { S: () => S, daily: () => daily, spawnBoss, spawn, addWall, step, openBarrel, dmgEnemy, WEAP, MON, BOSS_WAVE };
 })();

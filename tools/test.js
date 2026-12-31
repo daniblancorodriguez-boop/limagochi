@@ -904,6 +904,20 @@ test('Lima Ruta: entrega monedas y felicidad; las cosquillas tienen tope', async
       const list = []; for (let w = 1; w < R.WEAP.length; w++) list.push(await dps(w, z));
       for (let i = 1; i < list.length; i++) if (z < .5 ? list[i] <= list[i - 1] * 1.03 : list[i] < list[i - 1] * .95) out.push(`a distancia ${z} el nivel ${i + 1} no mejora: ${list.map(Math.round).join(',')}`);
     }
+    {                                                                  // barricada: protege a los zombis hasta romperla
+      const S = R.S(); S.next = 999; S.ene.length = 0; S.bar.length = 0; S.walls.length = 0; S.bul.length = 0; S.x = .9; S.hp = 5; S.shield = 0; S.w = 6; S.fire = 0; S.cd = {};
+      R.addWall(20, -.5); const wl = S.walls[0]; wl.z = .6; await wait(200);
+      const crew = S.ene.filter(e => e.wall === wl), vida = crew.map(e => e.hp);
+      if (crew.length !== 3) out.push('la barricada no lleva zombis');
+      crew.forEach(e => R.dmgEnemy(e, 999)); await wait(200);
+      if (crew.some((e, i) => e.dead || e.hp !== vida[i])) out.push('los zombis reciben daño tras la barricada');
+      wl.z = .6; S.x = -.5; await wait(2500);
+      if (S.walls.includes(wl)) out.push('la barricada no se puede romper');
+      if (crew.some(e => e.wall)) out.push('los zombis siguen protegidos sin barricada');
+      S.ene.length = 0; S.x = 0; S.w = 1; R.addWall(8, 0); S.walls[0].z = .12; S.walls[0].hp = 1e6; const hp = S.hp; await wait(600);
+      if (S.hp !== hp - 1 || S.walls.length) out.push('la barricada no hace daño al chocar');
+      S.ene.length = 0; S.hp = 5;
+    }
     let S = R.S(); S.w = 1; for (let i = 0; i < 12; i++) R.openBarrel({ x: 0, z: .5, kind: 'weapon' });
     if (S.w !== R.WEAP.length - 1) out.push('los barriles no suben de nivel hasta el máximo');
     S = R.S(); S.wave = 0; S.seen = {}; for (let i = 0; i < 22; i++) { S.ene.length = 0; S.bar.length = 0; R.spawn(); }
